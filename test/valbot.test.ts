@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { test } from "node:test";
+import { parseLockfile, sessionLoopState } from "../agent/presence.ts";
+import type { Skin } from "../src/content.ts";
+import { cached, openDb } from "../src/db.ts";
+import { addFav, listFavs, removeFav, searchSkins } from "../src/favs.ts";
+import { computeSignals, formatMatch, type RecentGame } from "../src/match.ts";
+import { signWebhook } from "../src/openbot.ts";
+import type { CompetitiveUpdate, Storefront } from "../src/riot/api.ts";
+import { applySetCookie, AuthExpiredError, parseCookieInput, parseTokenRedirect } from "../src/riot/auth.ts";
+import { buildStoreView, formatDuration } from "../src/store.ts";
+
+const VP = "85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741";
+const tierName = (t: number) => `Tier ${t}`;
+
+function update(partial: Partial<CompetitiveUpdate>): CompetitiveUpdate {
+  return { MatchID: "m", MapID: "", MatchStartTime: 0, TierBeforeUpdate: 15, TierAfterUpdate: 15, RankedRatingAfterUpdate: 50, RankedRatingEarned: 20, AFKPenalty: 0, ...partial };
+}
+const game = (g: Partial<RecentGame>): RecentGame => ({ kills: 15, deaths: 14, assists: 5, acs: 210, roundsPlayed: 22, totalRounds: 22, ...g });
+
+test("cookie: aceita só o ssid, ou o header inteiro", () => {
+  assert.deepEqual(parseCookieInput("abc"), { ssid: "abc" });
+  assert.deepEqual(parseCookieInput("Cookie: ssid=abc; clid=uw1; tdid=x=y"), { ssid: "abc", clid: "uw1", tdid: "x=y" });
+  assert.throws(() => parseCookieInput("clid=uw1"));
+});
+
+test("cookie: guarda os cookies girados no reauth", () => {
+  const jar = { ssid: "old", clid: "uw1" };
+  applySetCookie(jar, ["ssid=new; Path=/; HttpOnly", "sub=puuid; Path=/", "empty=; Max-Age=0"]);
+  assert.deepEqual(jar, { ssid: "new", clid: "uw1", sub: "puuid" });
+});
+
+test("reauth: tira o access_token do redirect, ou acusa cookie expirado", () => {
+  assert.equal(parseTokenRedirect("https://playvalorant.com/opt_in#access_token=TOKEN&scope=openid&expires_in=3600"), "TOKEN");
+  assert.throws(() => parseTokenRedirect("https://authenticate.riotgames.com/login?x=1"), AuthExpiredError);
+  assert.throws(() => parseTokenRedirect(undefined), AuthExpiredError);
+});
+
+test("webhook: assinatura igual à do OpenBot", () => {
+  const expected = createHmac("sha256", "whsec_test").update("1700000000.abc.{}").digest("hex");
+  assert.equal(signWebhook("whsec_test", "1700000000", "abc", "{}"), `sha256=${expected}`);
+});
+
+test("loja: nomes, preços, mercado noturno e favoritas", () => {
+  const skin = (uuid: string, name: string): Skin => ({ uuid, name, icon: null, levelUuids: [`${uuid}-l1`] });
+  const skins = [skin("a", "Vandal Reaver"), skin("b", "Phantom Oni"), skin("c", "Sheriff Íon")];
+  const byLevel = new Map(skins.map((s) => [s.levelUuids[0]!, s]));
+  const offer = (id: string, price: number) => ({ OfferID: id, Cost: { [VP]: price }, Rewards: [{ ItemTypeID: "t", ItemID: id, Quantity: 1 }] });
+  const sf: Storefront = {
+    SkinsPanelLayout: { SingleItemOffers: ["a-l1", "b-l1"], SingleItemStoreOffers: [offer("a-l1", 1775), offer("b-l1", 1275)], SingleItemOffersRemainingDurationInSeconds: 3_900 },
+    BonusStore: { BonusStoreOffers: [{ BonusOfferID: "x", Offer: offer("c-l1", 1775), DiscountPercent: 40, DiscountCosts: { [VP]: 1065 } }], BonusStoreRemainingDurationInSeconds: 200_000 },
+  };
+  const view = buildStoreView(sf, byLevel, new Set(["c"]));
+  assert.deepEqual(view.daily.map((i) => [i.name, i.price]), [["Vandal Reaver", 1775], ["Phantom Oni", 1275]]);
+  assert.deepEqual(view.favoritesFound, ["Sheriff Íon"]);
+  assert.match(view.text, /FAVORITA NA LOJA: Sheriff Íon/);
+  assert.match(view.text, /Vandal Reaver: 1\.775 VP/);
+  assert.match(view.text, /vira em 1h 5min/);
+  assert.match(view.text, /Sheriff Íon: 1\.065 VP \(-40%, era 1\.775 VP\)/);
+  assert.equal(formatDuration(200_000), "2d 7h");
+});
+
+test("favoritas: busca aproximada sem acento, adicionar e remover", () => {
+  const all: Skin[] = ["Vandal Reaver", "Operator Reaver", "Sheriff Íon", "Vandal Prime"].map((name, i) => ({ uuid: `u${i}`, name, icon: null, levelUuids: [] }));
+  assert.deepEqual(searchSkins(all, "reaver").map((s) => s.name), ["Vandal Reaver", "Operator Reaver"]);
+  assert.deepEqual(searchSkins(all, "sheriff ion").map((s) => s.name), ["Sheriff Íon"]);
+  assert.deepEqual(searchSkins(all, "vandal reaver").map((s) => s.name), ["Vandal Reaver"]);
+  const db = openDb(":memory:");
+  addFav(db, all[2]!);
+  addFav(db, all[2]!);
+  assert.deepEqual(listFavs(db), [{ skinUuid: "u2", name: "Sheriff Íon" }]);
+  removeFav(db, "u2");
+  assert.deepEqual(listFavs(db), []);
+});
+
+test("cache: guarda e respeita o ttl", async () => {
+  const db = openDb(":memory:");
+  let calls = 0;
+  const load = async () => ++calls;
+  assert.equal(await cached(db, "k", null, load), 1);
+  assert.equal(await cached(db, "k", null, load), 1);
+  assert.equal(await cached(db, "t", -1, load), 2);
+  assert.equal(await cached(db, "t", -1, load), 3);
+});
+
+test("sinais: jogador estável não leva alerta", () => {
+  const updates = [update({ RankedRatingEarned: 18 }), update({ RankedRatingEarned: -15 }), update({ RankedRatingEarned: 20 })];
+  const r = computeSignals({ accountLevel: 120, updates, recent: [game({})] }, tierName);
+  assert.deepEqual(r.flags, []);
+  assert.equal(r.wins, 2);
+  assert.equal(r.losses, 1);
+});
+
+test("sinais: feeder, AFK e quem saiu da partida", () => {
+  const feeder = computeSignals({ accountLevel: 100, updates: [update({})], recent: [game({ kills: 2, deaths: 18, assists: 1, acs: 87 })] }, tierName);
+  assert.deepEqual(feeder.flags, [{ severity: "danger", text: "última partida 2/18/1, ACS 87" }]);
+  const left = computeSignals({ accountLevel: 100, updates: [update({})], recent: [game({}), game({ roundsPlayed: 8 })] }, tierName);
+  assert.equal(left.flags[0]?.text, "partida de 2 jogos atrás: jogou só 8 de 22 rounds");
+  const afk = computeSignals({ accountLevel: 100, updates: [update({ AFKPenalty: -3 })], recent: [] }, tierName);
+  assert.equal(afk.flags[0]?.text, "levou penalidade de AFK recente");
+});
+
+test("sinais: subiu de elo agora, sequência e smurf", () => {
+  const updates = [
+    update({ TierBeforeUpdate: 18, TierAfterUpdate: 18 }),
+    update({ TierBeforeUpdate: 17, TierAfterUpdate: 18 }),
+    update({}),
+    update({}),
+    update({}),
+  ];
+  const r = computeSignals({ accountLevel: 22, updates, recent: [] }, tierName);
+  assert.deepEqual(r.flags.map((f) => f.text), ["subiu pra Tier 18 há 2 partidas, 1 jogo no elo", "5 vitórias seguidas", "possível smurf: nível 22, 5V/0D"]);
+  const tilt = computeSignals({ accountLevel: null, updates: Array.from({ length: 4 }, () => update({ RankedRatingEarned: -17 })), recent: [] }, tierName);
+  assert.deepEqual(tilt.flags, [{ severity: "warn", text: "4 derrotas seguidas" }]);
+});
+
+test("mensagem da partida no formato do doc", () => {
+  const text = formatMatch("Ascent", "Competitivo", [
+    { hidden: false, name: "Fulano#BR1", tier: "Platina 2", rr: 45, wins: 6, losses: 4, flags: [] },
+    { hidden: false, name: "Beltrano#123", tier: "Platina 3", rr: null, wins: 1, losses: 3, flags: [{ severity: "danger", text: "última partida 2/18/1, ACS 87" }] },
+    { hidden: false, name: "Ciclano#000", tier: "Diamante 1", rr: 10, wins: 0, losses: 0, flags: [{ severity: "warn", text: "subiu pra Diamante 1 na última partida, 0 jogos no elo" }] },
+    { hidden: true },
+  ]);
+  assert.equal(
+    text,
+    [
+      "Partida encontrada: Ascent (Competitivo)",
+      "[ok] Fulano#BR1 · Platina 2 (45 RR) · 6V/4D · estável",
+      "[!!] Beltrano#123 · Platina 3 · 1V/3D · última partida 2/18/1, ACS 87",
+      "[!]  Ciclano#000 · Diamante 1 (10 RR) · subiu pra Diamante 1 na última partida, 0 jogos no elo",
+      "[?]  Jogador oculto · modo anônimo, sem análise",
+    ].join("\n"),
+  );
+});
+
+test("agente do PC: lockfile e estado da presença (formato novo e antigo)", () => {
+  assert.deepEqual(parseLockfile("Riot Client:1234:51234:s3cr3t:https"), { port: 51234, password: "s3cr3t" });
+  const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64");
+  const presences = [
+    { puuid: "me", product: "league_of_legends", private: null },
+    { puuid: "other", product: "valorant", private: enc({ sessionLoopState: "INGAME" }) },
+    { puuid: "me", product: "valorant", private: enc({ matchPresenceData: { sessionLoopState: "PREGAME" } }) },
+  ];
+  assert.equal(sessionLoopState(presences, "me"), "PREGAME");
+  assert.equal(sessionLoopState([{ puuid: "me", product: "valorant", private: enc({ sessionLoopState: "MENUS" }) }], "me"), "MENUS");
+  assert.equal(sessionLoopState([], "me"), null);
+});

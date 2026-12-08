@@ -1,0 +1,130 @@
+# valbot
+
+Bot pessoal de Valorant que fala pelo chat do OpenBot:
+
+- **Loja diária**: as 4 skins do dia e o Mercado Noturno, com preço.
+- **Skins favoritas**: `/fav <skin>` e aviso quando uma favorita aparece na loja.
+- **Análise da partida**: na seleção de agentes, elo e histórico recente de cada aliado, com alerta de risco
+  (troll ou feeder recente, saiu no meio, subiu de elo agora, sequência, possível smurf).
+
+Contexto e decisões: doc "Valorant Bot — Contexto do Projeto".
+
+## Como funciona
+
+```
+ PC (Windows)                       VPS                                   OpenBot (na VPS)
+ valbot-agent.exe                   valbot (Docker, 127.0.0.1:8787)       agente "Valorant"
+   lê o lockfile                      ← Caddy: valbot.vinivent.dev  ←───── skill: GET /store, /favs, /match
+   vê PREGAME na API local  ─POST /pregame→ analisa os aliados
+   (127.0.0.1, sem polling na Riot)          └── webhook assinado ───────→ rotina "Partida encontrada"
+                                                                          rotina agendada "Loja diária" → GET /store
+```
+
+- **VPS** guarda o cookie da Riot (nunca a senha), renova o token sozinha e atende a loja e as favoritas com o PC desligado.
+- **Agente do PC** só lê a API local do client. Quando você entra na seleção de agentes, manda os tokens do client
+  (valem 1h) pra VPS. Assim a análise da partida funciona mesmo se o cookie da VPS expirar.
+- **OpenBot** é a interface: a skill ensina o agente a chamar a API, uma rotina agendada manda a loja e uma rotina
+  webhook recebe a análise da partida.
+
+Stack: Node 24 rodando TypeScript direto, `node:sqlite` pro cache e as favoritas. Zero dependência em runtime.
+
+## Subir na VPS
+
+```sh
+git clone git@github.com:vinivent/valbot.git ~/valbot && cd ~/valbot
+cp .env.example .env
+sed -i "s/^VALBOT_TOKEN=.*/VALBOT_TOKEN=$(openssl rand -hex 32)/" .env
+docker compose up -d --build
+curl -s 127.0.0.1:8787/health
+```
+
+DNS: registro `A` de `valbot.vinivent.dev` pra IP da VPS. Caddy (`/etc/caddy/Caddyfile`):
+
+```
+valbot.vinivent.dev {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8787
+}
+```
+
+Atualizar: `git pull && docker compose up -d --build`.
+
+## Login da Riot (uma vez, no PC)
+
+A senha não vai pra VPS. Você loga no navegador e copia o cookie da sessão.
+
+1. Abra este link e faça login marcando **Manter login**:
+   `https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in&client_id=play-valorant-web-prod&response_type=token%20id_token&nonce=1&scope=account%20openid`
+2. Abra o DevTools (F12) na aba **Rede**, cole o mesmo link de novo e dê Enter.
+3. Clique na requisição `authorize`, em **Cabeçalhos de solicitação**, e copie o valor inteiro de `Cookie`.
+   O header inteiro dura umas 3 semanas; só o `ssid`, cerca de 1.
+4. Na VPS:
+
+```sh
+cd ~/valbot && docker compose exec valbot node src/cli.ts login   # cola o cookie e Enter
+docker compose exec valbot node src/cli.ts store                  # teste
+```
+
+A cada renovação a Riot gira os cookies e o valbot guarda os novos, então o uso diário estende a sessão.
+Quando expirar, o chat avisa e você repete esses passos.
+
+## OpenBot
+
+1. Crie um agente novo (ex.: "Valorant") e, em **API keys**, adicione `VALBOT_TOKEN` com o valor do `.env` da VPS.
+2. No chat do agente, cole o conteúdo de [`openbot/SKILL.md`](openbot/SKILL.md) e peça: "crie uma skill com isso".
+3. Rotina **Loja diária**: agendada, todo dia às 21:05 (a loja vira às 21h de Brasília). Instrução: "Use a skill valorant pra mandar a loja do dia".
+4. Rotina **Partida encontrada**: **When to run** = Webhook, event type `valorant.pregame`. Instrução: "Mande exatamente o texto de data.text, sem comentar".
+   Copie a URL e o segredo (`whsec_...`, aparece uma vez só) pro `.env` da VPS:
+
+```sh
+OPENBOT_WEBHOOK_URL=https://...
+OPENBOT_WEBHOOK_SECRET=whsec_...
+```
+
+   e rode `docker compose up -d` de novo. O **Send test event** do editor testa a rotina.
+
+## Agente do PC (Windows)
+
+```sh
+npm run agent:build   # gera dist/valbot-agent.exe (precisa do Bun)
+```
+
+Coloque o `valbot-agent.exe` numa pasta com um `valbot-agent.json` (modelo em `valbot-agent.example.json`):
+
+```json
+{ "url": "https://valbot.vinivent.dev", "token": "o VALBOT_TOKEN" }
+```
+
+Rode o exe. Pra abrir junto com o Windows, crie um atalho dele em `shell:startup`. A janela mostra o estado
+(`MENUS`, `PREGAME`, `INGAME`) e a análise que foi enviada.
+
+## API
+
+Todas as rotas, menos `/health`, pedem `Authorization: Bearer $VALBOT_TOKEN`.
+
+| Rota | O que faz |
+| --- | --- |
+| `GET /health` | `{ ok: true }` |
+| `GET /store` | Loja do dia + Mercado Noturno. `text` vem pronto pro chat; `favoritesFound` lista favoritas na loja. |
+| `GET /favs` | Lista as favoritas. |
+| `POST /favs` `{query}` | Busca a skin (pt-BR ou inglês). Uma só: salva (`added`). Várias: devolve `candidates`. |
+| `DELETE /favs` `{query}` | Tira uma favorita. |
+| `GET /match` | Analisa a seleção de agentes atual com a sessão da VPS. |
+| `POST /pregame` `{puuid, accessToken, entitlementsToken}` | Usado pelo agente do PC. Analisa e dispara o webhook do OpenBot uma vez por partida. |
+
+## Desenvolvimento
+
+```sh
+npm install        # só o typecheck (typescript, @types/node)
+npm test
+npm run typecheck
+VALBOT_TOKEN=dev npm start
+```
+
+Os limites da análise ficam em `LIMITS`, em [`src/match.ts`](src/match.ts). São um chute inicial: calibrar com partidas reais.
+
+## Riscos
+
+A API do client não é oficial e vai contra os termos da Riot, que tolera esse uso há anos, sem garantia. Por isso:
+jogador em modo anônimo nunca é consultado, a VPS não faz polling (a detecção é pela API local do PC), partidas antigas
+ficam em cache pra sempre e o histórico recente por 5 minutos (cerca de 20 requisições por análise).
