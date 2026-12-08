@@ -17,7 +17,7 @@ const RP_ICON = `https://media.valorant-api.com/currencies/${CURRENCY.rp}/displa
 const KC_ICON = `https://media.valorant-api.com/currencies/${CURRENCY.kc}/displayicon.png`;
 
 const CATEGORY_ORDER = ["Sidearm", "SMG", "Shotgun", "Rifle", "Sniper", "Heavy", "Melee", "Other"];
-const WEAPON_ORDER = ["Classic", "Shorty", "Frenzy", "Ghost", "Bandit", "Sheriff", "Stinger", "Spectre", "Bucky", "Judge", "Bulldog", "Guardian", "Phantom", "Vandal", "Marshal", "Outlaw", "Operator", "Ares", "Odin", "Melee"];
+const WEAPON_ORDER = ["Classic", "Shorty", "Frenzy", "Ghost", "Bandit", "Sheriff", "Stinger", "Spectre", "Bucky", "Judge", "Bulldog", "Guardian", "Warden", "Phantom", "Vandal", "Marshal", "Outlaw", "Operator", "Ares", "Odin", "Melee"];
 const weaponRank = (w: { category?: string | null; weapon?: string | null }) =>
   CATEGORY_ORDER.indexOf(w.category ?? "Other") * 100 + (WEAPON_ORDER.indexOf(w.weapon ?? "") + 1 || 99);
 

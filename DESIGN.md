@@ -268,8 +268,9 @@ Tactile plates, display-face uppercase, 40px tall (48px for the favourite action
 
 ### Chips (filters)
 - **Style:** square, 36px, night-800, bone-soft 14px 500; active is bone fill with night-950 text.
+- **Weapon chips:** the first filter row ("Arma"), standard chips in weapon-popularity order (Vandal, Phantom, Faca, Operator…) with a tabular count that follows the search and rarity; several can be on at once, and a weapon with no match dims to 35% and disables.
 - **Rarity filters:** 32px, uppercase 13px with rarity icon and a tabular count; resting text in rarityText on night-850, active filled with the pure rarity colour and night-950 text.
-- **Colour swatches:** 32px squares filled with the canonical colour (Preto to Marrom, 13 names), inset bone/15 ring; active gets a 2px bone ring offset by 2px. Swatches with no matching skin dim to 25% and disable.
+- **Colour swatches:** 32px squares filled with the canonical colour (Preto to Marrom, 13 names), inset bone/15 ring; active gets a 2px bone ring offset by 2px. A swatch only counts a skin when the colour defines it (at least 20% of the image, or the leading chromatic colour at 12%; neutrals need 30%). Swatches with no matching skin dim to 25% and disable.
 - **Palette chips:** a standard chip led by two overlapping 14px squares of the pair's colours, then "Preto e dourado" and a tabular count.
 - **Segmented sort:** a night-800 well holding three options; the bone fill slides between them with the nav spring.
 

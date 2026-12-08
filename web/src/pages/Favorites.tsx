@@ -48,7 +48,8 @@ const paletteLabel = (key: string) => {
   return b ? `${a} e ${b.toLowerCase()}` : `Só ${a!.toLowerCase()}`;
 };
 
-const WEAPON_POPULARITY = ["Vandal", "Phantom", "Melee", "Operator", "Sheriff", "Classic", "Spectre", "Ghost", "Marshal", "Outlaw", "Guardian", "Bulldog", "Judge", "Stinger", "Frenzy", "Shorty", "Bucky", "Bandit", "Odin", "Ares"];
+const WEAPON_POPULARITY = ["Vandal", "Phantom", "Melee", "Operator", "Sheriff", "Classic", "Spectre", "Ghost", "Marshal", "Outlaw", "Guardian", "Bulldog", "Warden", "Judge", "Stinger", "Frenzy", "Shorty", "Bucky", "Bandit", "Odin", "Ares"];
+const WEAPON_PT: Record<string, string> = { Melee: "Faca" };
 const popularity = (w: string | null) => {
   const i = WEAPON_POPULARITY.indexOf(w ?? "");
   return i < 0 ? 99 : i;
@@ -121,6 +122,7 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
   const [rarity, setRarity] = useSticky<string | null>("rarity", null);
   const [colors, setColors] = useSticky<string[]>("colors", []);
   const [palette, setPalette] = useSticky<string | null>("palette", null);
+  const [weapons, setWeapons] = useSticky<string[]>("weapons", []);
   const [limit, setLimit] = useSticky("limit", PAGE);
   const deferred = useDeferredValue(query);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -134,13 +136,22 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
     return () => clearInterval(id);
   }, [pending, reload]);
 
-  const base = useMemo(() => {
+  const searched = useMemo(() => {
     if (!skins) return [];
     const words = normalize(deferred).split(/\s+/).filter(Boolean);
     return skins.filter(
       (s) => (!rarity || s.rarity?.name === rarity) && (!words.length || [s.name, s.localName ?? ""].some((n) => words.every((w) => normalize(n).includes(w)))),
     );
   }, [skins, deferred, rarity]);
+
+  const weaponList = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of skins ?? []) if (s.weapon) counts.set(s.weapon, 0);
+    for (const s of searched) if (s.weapon) counts.set(s.weapon, (counts.get(s.weapon) ?? 0) + 1);
+    return [...counts].sort((a, b) => popularity(a[0]) - popularity(b[0]));
+  }, [skins, searched]);
+
+  const base = useMemo(() => (weapons.length ? searched.filter((s) => weapons.includes(s.weapon ?? "")) : searched), [searched, weapons]);
 
   const withColors = useMemo(() => base.filter((s) => colors.every((c) => hasColor(s.palette, c))), [base, colors]);
 
@@ -172,7 +183,7 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
     return (catalog.data?.rarities ?? []).map((r) => ({ ...r, n: counts.get(r.name) ?? 0 })).reverse();
   }, [skins, catalog.data]);
 
-  const filterKey = JSON.stringify([deferred, rarity, colors, palette, sort]);
+  const filterKey = JSON.stringify([deferred, rarity, weapons, colors, palette, sort]);
   const lastKey = useRef(filterKey);
   useEffect(() => {
     if (lastKey.current === filterKey) return;
@@ -188,14 +199,16 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
     return () => io.disconnect();
   }, [results.length, limit]);
 
-  const filtered = !!(query || rarity || colors.length || palette);
+  const filtered = !!(query || rarity || weapons.length || colors.length || palette);
   const clear = () => {
     setQuery("");
     setRarity(null);
+    setWeapons([]);
     setColors([]);
     setPalette(null);
   };
   const toggleColor = (c: string) => setColors((cs) => (cs.includes(c) ? cs.filter((x) => x !== c) : [...cs, c]));
+  const toggleWeapon = (w: string) => setWeapons((ws) => (ws.includes(w) ? ws.filter((x) => x !== w) : [...ws, w]));
 
   return (
     <section aria-labelledby="catalogo">
@@ -242,6 +255,21 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
                 <span className="relative">{SORTS[k].label}</span>
               </button>
             ))}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span className="w-14 shrink-0 text-[13px] font-600 tracking-[0.08em] text-bone-dim uppercase xl:w-auto">Arma</span>
+          <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]" role="group" aria-label="Arma">
+            {weaponList.map(([w, n]) => {
+              const on = weapons.includes(w);
+              return (
+                <button key={w} type="button" aria-pressed={on} disabled={!n && !on} onClick={() => toggleWeapon(w)} className={`${chip(on)} disabled:opacity-35`}>
+                  {WEAPON_PT[w] ?? w}
+                  <span className="num opacity-60">{n}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
