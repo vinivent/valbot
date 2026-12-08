@@ -1,0 +1,11 @@
+**/node_modules
+web/dist
+dist
+data
+.env
+*.db
+*.db-*
+valbot-agent.json
+extension
+.impeccable
+.git

@@ -10,7 +10,9 @@
     "cli": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/cli.ts",
     "test": "node --disable-warning=ExperimentalWarning --test 'test/**/*.test.ts'",
     "typecheck": "tsc",
-    "agent:build": "bun build agent/main.ts --compile --target=bun-windows-x64 --outfile dist/valbot-agent.exe"
+    "agent:build": "bun build agent/main.ts --compile --target=bun-windows-x64 --outfile dist/valbot-agent.exe",
+    "web:dev": "cd web && VALBOT_DEV_PROXY=1 npm run dev",
+    "web:build": "cd web && npm run build"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

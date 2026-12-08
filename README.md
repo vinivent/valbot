@@ -6,6 +6,11 @@ Bot pessoal de Valorant que fala pelo chat do OpenBot:
 - **Skins favoritas**: `/fav <skin>` e aviso quando uma favorita aparece na loja.
 - **Análise da partida**: na seleção de agentes, elo e histórico recente de cada aliado, com alerta de risco
   (troll ou feeder recente, saiu no meio, subiu de elo agora, sequência, possível smurf).
+- **Plataforma web** em `https://valbot.vinivent.dev`: loja com as imagens e a contagem, pacote em destaque, Mercado
+  Noturno, página de cada skin (variantes e vídeos dos níveis), favoritas com busca, coleção por arma e o histórico
+  das partidas analisadas. Pra entrar: `/painel` no chat (link de uso único) ou o `VALBOT_TOKEN`.
+
+Os nomes das skins ficam em inglês; a busca aceita o nome em português também.
 
 Contexto e decisões: doc "Valorant Bot — Contexto do Projeto".
 
@@ -26,7 +31,8 @@ Contexto e decisões: doc "Valorant Bot — Contexto do Projeto".
 - **OpenBot** é a interface: a skill ensina o agente a chamar a API, uma rotina agendada manda a loja e uma rotina
   webhook recebe a análise da partida.
 
-Stack: Node 24 rodando TypeScript direto, `node:sqlite` pro cache e as favoritas. Zero dependência em runtime.
+Stack: Node 24 rodando TypeScript direto, `node:sqlite` pro cache, as favoritas e as partidas. Zero dependência em
+runtime. O site (`web/`) é React + Vite + Tailwind + motion; o Docker gera o build e o servidor Node serve os arquivos.
 
 ## Subir na VPS
 
@@ -103,9 +109,17 @@ Coloque o `valbot-agent.exe` numa pasta com um `valbot-agent.json` (modelo em `v
 Rode o exe. Pra abrir junto com o Windows, crie um atalho dele em `shell:startup`. A janela mostra o estado
 (`MENUS`, `PREGAME`, `INGAME`) e a análise que foi enviada.
 
+## Plataforma web
+
+- Entrar: peça `/painel` no chat (link de uso único, vale 10 min) ou abra `/entrar` e cole o `VALBOT_TOKEN`.
+  A sessão é um cookie assinado com uma chave derivada do token, vale 30 dias. Trocar o token derruba todas.
+- Preço de skin só aparece quando ela está na sua loja: a Riot tirou do ar a rota que dava o preço de todas.
+- Rotas do site (`/`, `/favoritas`, `/colecao`, `/partidas`, `/skin/:id`, `/entrar`) e `/api/*` aceitam o cookie;
+  `/api/*` também aceita o Bearer. Pedidos que mudam algo pelo cookie precisam vir do próprio site (Origin).
+
 ## API
 
-Todas as rotas, menos `/health`, pedem `Authorization: Bearer $VALBOT_TOKEN`.
+Todas as rotas, menos `/health` e as do site, pedem `Authorization: Bearer $VALBOT_TOKEN`.
 
 | Rota | O que faz |
 | --- | --- |
@@ -121,6 +135,9 @@ Todas as rotas, menos `/health`, pedem `Authorization: Bearer $VALBOT_TOKEN`.
 | `POST /cookie` `{cookie}` | Usado pela extensão. Salva o cookie, testa e devolve `account`. |
 | `GET /skill` | O `openbot/SKILL.md`, pro agente do OpenBot criar a skill. |
 | `PUT /openbot/webhook` `{url, secret}` | Registra a rotina webhook do OpenBot e manda um teste por ela. |
+| `POST /panel/link` | Link de acesso único pro site (10 min), usado pelo `/painel` do chat. |
+| `GET /api/overview`, `/api/store`, `/api/skins`, `/api/skins/:id`, `/api/favs`, `/api/collection`, `/api/matches` | Dados do site. |
+| `POST /api/favs` `{uuid}`, `DELETE /api/favs/:uuid` | Favoritar e desfavoritar pelo site. |
 
 ## Desenvolvimento
 
@@ -129,6 +146,10 @@ npm install        # só o typecheck (typescript, @types/node)
 npm test
 npm run typecheck
 VALBOT_TOKEN=dev npm start
+
+cd web && npm install && cd ..
+npm run web:dev    # site em localhost:5173, com /api indo pra VPS com o token do valbot-agent.json
+npm run web:build  # gera web/dist, que o servidor serve
 ```
 
 Os limites da análise ficam em `LIMITS`, em [`src/match.ts`](src/match.ts). São um chute inicial: calibrar com partidas reais.

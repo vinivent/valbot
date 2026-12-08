@@ -149,8 +149,6 @@ export function createRiotApi(session: Session, clientVersion: string, region: s
     /** Itens que a conta tem, de um tipo (skins, chromas...). */
     entitlements: (itemType: string) =>
       call<{ Entitlements: { TypeID: string; ItemID: string }[] | null }>("GET", `${pd}/store/v1/entitlements/${puuid}/${itemType}`),
-    /** Preço de tudo que a loja vende. */
-    offers: () => call<{ Offers: Offer[] }>("GET", `${pd}/store/v1/offers/`),
   };
 }
 

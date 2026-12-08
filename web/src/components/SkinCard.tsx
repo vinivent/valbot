@@ -1,0 +1,163 @@
+import { Star } from "lucide-react";
+import { motion } from "motion/react";
+import { type CSSProperties, type ReactNode, useState } from "react";
+import type { Rarity } from "../lib/api";
+import { Link } from "../lib/router";
+import { Mesh, rarityMesh } from "./Mesh";
+
+/** A imagem da arma entra com um fade quando carrega. */
+export function WeaponImage({ src, alt, className = "", eager }: { src: string | null; alt: string; className?: string; eager?: boolean }) {
+  const [loaded, setLoaded] = useState(false);
+  if (!src) return <div className={`grid place-items-center text-[13px] text-bone-dim ${className}`}>Sem imagem</div>;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      onLoad={() => setLoaded(true)}
+      className={`object-contain transition-[opacity,filter] duration-500 ease-out-expo [filter:drop-shadow(0_18px_24px_rgb(7_12_17/0.55))] ${loaded ? "opacity-100" : "opacity-0"} ${className}`}
+    />
+  );
+}
+
+export function RarityTag({ rarity, className = "" }: { rarity: Rarity | null; className?: string }) {
+  if (!rarity) return null;
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-[13px] font-500 tracking-[0.06em] uppercase ${className}`} style={{ color: rarity.color }}>
+      <img src={rarity.icon} alt="" className="size-4" />
+      {rarity.name}
+    </span>
+  );
+}
+
+/** Card de skin da loja: palco com a malha da raridade, arma no centro, nome e preço embaixo. */
+export function StoreSkinCard({
+  uuid,
+  name,
+  weapon,
+  rarity,
+  icon,
+  favorite,
+  price,
+  badge,
+  index = 0,
+  size = "lg",
+}: {
+  uuid: string | null;
+  name: string;
+  weapon: string | null;
+  rarity: Rarity | null;
+  icon: string | null;
+  favorite: boolean;
+  price: ReactNode;
+  badge?: ReactNode;
+  index?: number;
+  size?: "lg" | "md";
+}) {
+  const mesh = rarityMesh(rarity?.color);
+  const body = (
+    <motion.article
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: index * 0.05, ease: [0.16, 1, 0.3, 1] }}
+      whileHover="hover"
+      className="group chamfer relative flex h-full flex-col bg-night-850"
+      style={{ "--cut": size === "lg" ? "18px" : "12px" } as CSSProperties}
+    >
+      <div className={`relative overflow-hidden ${size === "lg" ? "aspect-[16/10] sm:aspect-[4/3]" : "aspect-[16/10]"}`}>
+        <motion.div className="absolute inset-0" variants={{ hover: { scale: 1.06, filter: "saturate(1.25) brightness(1.12)" } }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
+          <Mesh colors={mesh.colors} base={mesh.base} />
+        </motion.div>
+        <motion.div
+          className="absolute inset-0 flex items-center justify-center px-[9%]"
+          variants={{ hover: { x: 6, rotate: -2, scale: 1.04 } }}
+          transition={{ type: "spring", stiffness: 220, damping: 22 }}
+        >
+          <WeaponImage src={icon} alt={name} className="max-h-[62%] w-full" eager={index < 4} />
+        </motion.div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-night-850/90 to-transparent" />
+        <div className="absolute top-3 left-3 flex flex-wrap gap-2">
+          {favorite && (
+            <span className="chamfer-sm inline-flex items-center gap-1.5 bg-red px-2.5 py-1 text-[12px] font-600 tracking-[0.08em] text-night-950 uppercase">
+              <Star className="size-3.5 fill-current" aria-hidden />
+              Favorita
+            </span>
+          )}
+          {badge}
+        </div>
+      </div>
+      <div className="relative flex flex-1 items-start justify-between gap-4 px-4 pt-3 pb-4">
+        <div className="min-w-0">
+          <h3 className={`line-clamp-2 font-display leading-[1.02] font-700 tracking-[0.02em] text-balance uppercase ${size === "lg" ? "text-[24px]" : "text-[20px]"}`} title={name}>
+            {name}
+          </h3>
+          <div className="mt-1.5 flex items-center gap-3 text-[14px] text-bone-dim">
+            {weapon && <span>{weapon}</span>}
+            <RarityTag rarity={rarity} />
+          </div>
+        </div>
+        <div className={`shrink-0 pt-0.5 font-display leading-none font-600 ${size === "lg" ? "text-[22px]" : "text-[19px]"}`}>{price}</div>
+      </div>
+      <span className="pointer-events-none absolute inset-0 ring-1 ring-bone/8 ring-inset transition-colors duration-300 group-hover:ring-bone/20" />
+    </motion.article>
+  );
+  if (!uuid) return body;
+  return (
+    <Link href={`/skin/${uuid}`} className="block h-full focus-visible:outline-offset-4" aria-label={`${name}, ver detalhes`}>
+      {body}
+    </Link>
+  );
+}
+
+/** Peça menor, pra coleção e busca: sem animação de malha (são muitas na tela). */
+export function SkinTile({
+  uuid,
+  name,
+  weapon,
+  rarity,
+  icon,
+  corner,
+  action,
+  highlight,
+}: {
+  uuid: string;
+  name: string;
+  weapon?: string | null;
+  rarity: Rarity | null;
+  icon: string | null;
+  corner?: ReactNode;
+  action?: ReactNode;
+  highlight?: boolean;
+}) {
+  const color = rarity?.color ?? "#5a6b7a";
+  return (
+    <div className="group chamfer relative flex h-full flex-col bg-night-850" style={{ "--cut": "12px" } as CSSProperties}>
+      <Link href={`/skin/${uuid}`} className="relative block aspect-[16/9] overflow-hidden" aria-label={`${name}, ver detalhes`}>
+        <div
+          className="absolute inset-0 transition-[opacity,transform] duration-500 ease-out-expo group-hover:scale-105"
+          style={{
+            background: `radial-gradient(120% 90% at 85% 10%, color-mix(in oklab, ${color} 55%, transparent), transparent 60%), radial-gradient(90% 80% at 0% 100%, color-mix(in oklab, ${color} 35%, #6b2d5c 30%), transparent 70%), color-mix(in oklab, ${color} 10%, #0f1923)`,
+          }}
+        />
+        <div className="absolute inset-0 flex items-center justify-center px-[10%] transition-transform duration-500 ease-out-expo group-hover:translate-x-1 group-hover:-rotate-2">
+          <WeaponImage src={icon} alt={name} className="max-h-[66%] w-full" />
+        </div>
+        {corner && <div className="absolute top-2 left-2">{corner}</div>}
+      </Link>
+      <div className="flex items-start justify-between gap-2 px-3 pt-2.5 pb-3">
+        <div className="min-w-0">
+          <p className="line-clamp-2 font-display text-[17px] leading-[1.05] font-600 tracking-[0.02em] break-words uppercase" title={name}>
+            {name}
+          </p>
+          <p className="mt-0.5 truncate text-[13px] text-bone-dim">
+            {weapon && <span>{weapon} · </span>}
+            <span style={{ color: rarity?.color }}>{rarity?.name ?? "Sem raridade"}</span>
+          </p>
+        </div>
+        {action}
+      </div>
+      <span className={`pointer-events-none absolute inset-0 ring-inset transition-colors duration-300 ${highlight ? "ring-2 ring-red" : "ring-1 ring-bone/8 group-hover:ring-bone/20"}`} />
+    </div>
+  );
+}

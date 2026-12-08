@@ -6,3 +6,5 @@ dist/
 *.db-*
 valbot-agent.json
 extension/config.js
+.impeccable/review/
+*.tsbuildinfo

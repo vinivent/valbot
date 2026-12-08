@@ -1,0 +1,139 @@
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-500.css";
+@import "@fontsource/barlow/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-500.css";
+@import "@fontsource/barlow-condensed/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-700.css";
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
+
+  /* Noite: o chão da plataforma, do mais fundo pro mais alto. */
+  --color-night-950: #070c11;
+  --color-night-900: #0b131a;
+  --color-night-850: #0f1923;
+  --color-night-800: #15212c;
+  --color-night-700: #1d2b38;
+  --color-night-600: #2a3a49;
+
+  /* Osso: o texto. */
+  --color-bone: #ece8e1;
+  --color-bone-soft: #c9c5bd;
+  --color-bone-dim: #959891;
+
+  /* Vermelho: ação, contagem regressiva, risco. Brasa e ameixa só nas malhas. */
+  --color-red: #ff4655;
+  --color-red-deep: #c8303e;
+  --color-ember: #ff8a4c;
+  --color-plum: #6b2d5c;
+
+  --color-ok: #3fd08f;
+  --color-warn: #f5b544;
+  --color-danger: #ff4655;
+
+  --font-weight-400: 400;
+  --font-weight-500: 500;
+  --font-weight-600: 600;
+  --font-weight-700: 700;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-night-900);
+    color: var(--color-bone);
+    color-scheme: dark;
+    scrollbar-color: var(--color-night-600) var(--color-night-900);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "lnum";
+    -webkit-font-smoothing: antialiased;
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--color-red);
+    color: var(--color-night-950);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-red);
+    outline-offset: 3px;
+  }
+  input {
+    caret-color: var(--color-red);
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Canto cortado: a assinatura das peças da plataforma. */
+@utility chamfer {
+  clip-path: polygon(0 0, calc(100% - var(--cut, 14px)) 0, 100% var(--cut, 14px), 100% 100%, 0 100%);
+}
+@utility chamfer-sm {
+  --cut: 8px;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+}
+
+/* Malha: camadas de gradiente radial que derivam devagar, com grão por cima. */
+.mesh {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--mesh-base, var(--color-night-850));
+}
+.mesh-blob {
+  position: absolute;
+  width: var(--w, 90%);
+  aspect-ratio: 1;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c) 0%, color-mix(in oklab, var(--c) 45%, transparent) 45%, transparent 100%);
+  opacity: var(--o, 0.8);
+  animation: drift var(--t, 28s) ease-in-out infinite alternate;
+  animation-delay: var(--d, 0s);
+  will-change: transform;
+}
+.mesh-grain {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  pointer-events: none;
+}
+@keyframes drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--dx, 6%), var(--dy, -5%), 0) scale(1.12) rotate(8deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--dx, 6%) * -0.6), calc(var(--dy, -5%) * -0.8), 0) scale(0.94) rotate(-6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mesh-blob {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

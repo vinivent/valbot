@@ -26,8 +26,15 @@ curl -s https://valbot.vinivent.dev/store -H "Authorization: Bearer $TOKEN"
 | `/favs` | `GET /favs` | A lista `favs`, um nome por linha. |
 | "analisa minha partida", "quem tá comigo" | `GET /match` | O campo `text`, como veio. |
 | `/login`, "reconecta minha conta", "o login expirou" | `POST /login/request` | Veja abaixo. |
+| `/painel`, "abre o site", "link da plataforma" | `POST /panel/link` | Mande o `link` e diga que vale uma vez, por 10 minutos. |
 
-A busca de skin aceita nome em português ou inglês, sem acento.
+Os nomes das skins vêm em inglês (como no jogo em inglês). A busca aceita inglês ou português, sem acento.
+
+## Plataforma (/painel)
+
+O site `https://valbot.vinivent.dev` mostra a loja com as imagens, as favoritas, a coleção e as partidas analisadas.
+`POST /panel/link` devolve um `link` de acesso único: quem abrir entra no site por 30 dias naquele navegador.
+Mande o link só pro usuário, nunca em grupo.
 
 ## Login (/login)
 

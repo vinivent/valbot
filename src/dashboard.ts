@@ -61,14 +61,6 @@ export function createDashboard(app: App) {
     return new Set(levels.flatMap((l) => byLevel.get(l)?.uuid ?? []));
   }
 
-  async function prices(api: Awaited<ReturnType<App["vpsApi"]>>): Promise<Record<string, number>> {
-    return cached(db, "offers", 12 * 60 * 60_000, async () => {
-      const out: Record<string, number> = {};
-      for (const o of (await api.offers()).Offers) if (o.Cost[CURRENCY.vp]) out[o.OfferID] = o.Cost[CURRENCY.vp]!;
-      return out;
-    });
-  }
-
   return {
     /** Cabeçalho: conta, cartão, elo, carteira e estado da conexão com a Riot. */
     overview: () =>
@@ -148,12 +140,15 @@ export function createDashboard(app: App) {
       let inStore: "daily" | "night" | "bundle" | null = null;
       try {
         const api = await app.vpsApi();
-        const [p, o, view] = await Promise.all([settle(prices(api)), settle(owned(api)), settle(app.store())]);
-        price = p?.[skin.levelUuids[0] ?? ""] ?? null;
+        // A Riot tirou a rota de preços de todas as skins; o preço só é conhecido quando a skin está na loja.
+        const [o, view] = await Promise.all([settle(owned(api)), settle(app.store())]);
         isOwned = o ? o.has(uuid) : null;
-        if (view?.daily.some((i) => i.skinUuid === uuid)) inStore = "daily";
-        else if (view?.nightMarket?.some((i) => i.skinUuid === uuid)) inStore = "night";
-        else if (view?.bundles.some((b) => b.skins.some((i) => i.skinUuid === uuid))) inStore = "bundle";
+        const daily = view?.daily.find((i) => i.skinUuid === uuid);
+        const night = view?.nightMarket?.find((i) => i.skinUuid === uuid);
+        const bundled = view?.bundles.flatMap((b) => b.skins).find((i) => i.skinUuid === uuid);
+        if (daily) [inStore, price] = ["daily", daily.price];
+        else if (night) [inStore, price] = ["night", night.discountedPrice];
+        else if (bundled) [inStore, price] = ["bundle", bundled.price || null];
       } catch (error) {
         if (!(error instanceof AuthExpiredError)) throw error;
       }
