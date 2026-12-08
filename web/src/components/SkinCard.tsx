@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import type { Rarity } from "../lib/api";
 import { Link } from "../lib/router";
-import { Mesh, rarityMesh } from "./Mesh";
+import { Mesh, rarityMesh, rarityText } from "./Mesh";
 
 /** A imagem da arma entra com um fade quando carrega. */
 export function WeaponImage({ src, alt, className = "", eager }: { src: string | null; alt: string; className?: string; eager?: boolean }) {
@@ -24,7 +24,7 @@ export function WeaponImage({ src, alt, className = "", eager }: { src: string |
 export function RarityTag({ rarity, className = "" }: { rarity: Rarity | null; className?: string }) {
   if (!rarity) return null;
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[13px] font-500 tracking-[0.06em] uppercase ${className}`} style={{ color: rarity.color }}>
+    <span className={`inline-flex items-center gap-1.5 text-[13px] font-500 tracking-[0.06em] uppercase ${className}`} style={{ color: rarityText(rarity.color) }}>
       <img src={rarity.icon} alt="" className="size-4" />
       {rarity.name}
     </span>
@@ -130,16 +130,12 @@ export function SkinTile({
   action?: ReactNode;
   highlight?: boolean;
 }) {
-  const color = rarity?.color ?? "#5a6b7a";
   return (
     <div className="group chamfer relative flex h-full flex-col bg-night-850" style={{ "--cut": "12px" } as CSSProperties}>
       <Link href={`/skin/${uuid}`} className="relative block aspect-[16/9] overflow-hidden" aria-label={`${name}, ver detalhes`}>
-        <div
-          className="absolute inset-0 transition-[opacity,transform] duration-500 ease-out-expo group-hover:scale-105"
-          style={{
-            background: `radial-gradient(120% 90% at 85% 10%, color-mix(in oklab, ${color} 55%, transparent), transparent 60%), radial-gradient(90% 80% at 0% 100%, color-mix(in oklab, ${color} 35%, #6b2d5c 30%), transparent 70%), color-mix(in oklab, ${color} 10%, #0f1923)`,
-          }}
-        />
+        <div className="absolute inset-0 transition-[transform,filter] duration-500 ease-out-expo group-hover:scale-105 group-hover:brightness-110 group-hover:saturate-125">
+          <Mesh {...rarityMesh(rarity?.color)} animated={false} />
+        </div>
         <div className="absolute inset-0 flex items-center justify-center px-[10%] transition-transform duration-500 ease-out-expo group-hover:translate-x-1 group-hover:-rotate-2">
           <WeaponImage src={icon} alt={name} className="max-h-[66%] w-full" />
         </div>
@@ -150,9 +146,9 @@ export function SkinTile({
           <p className="line-clamp-2 font-display text-[17px] leading-[1.05] font-600 tracking-[0.02em] break-words uppercase" title={name}>
             {name}
           </p>
-          <p className="mt-0.5 truncate text-[13px] text-bone-dim">
-            {weapon && <span>{weapon} · </span>}
-            <span style={{ color: rarity?.color }}>{rarity?.name ?? "Sem raridade"}</span>
+          <p className="mt-1 flex flex-wrap gap-x-1.5 text-[13px] leading-tight text-bone-dim">
+            {weapon && <span>{weapon} ·</span>}
+            <span style={{ color: rarityText(rarity?.color) }}>{rarity?.name ?? "Sem raridade"}</span>
           </p>
         </div>
         {action}

@@ -62,7 +62,7 @@ export function FavoritesPage() {
   return (
     <div>
       <PageTitle title="Favoritas">
-        <p className="max-w-[46ch] text-[15px] leading-relaxed text-bone-soft">
+        <p className="max-w-[46ch] text-[15px] leading-relaxed text-bone">
           {list.length ? `${list.length} ${list.length === 1 ? "skin" : "skins"} na mira. ` : ""}O bot avisa no chat quando uma delas aparecer na sua loja.
         </p>
       </PageTitle>
@@ -151,7 +151,7 @@ export function FavoritesPage() {
         ) : (
           <div className="flex flex-col items-start gap-3 border border-dashed border-bone/12 px-6 py-8">
             <Star className="size-6 text-red" aria-hidden />
-            <p className="max-w-[52ch] text-[15px] leading-relaxed text-bone-soft">
+            <p className="max-w-[52ch] text-[15px] leading-relaxed text-bone">
               Nenhuma favorita ainda. Busque uma skin aqui em cima e toque na estrela. Também dá pelo chat: <span className="text-bone">/fav reaver vandal</span>.
             </p>
           </div>

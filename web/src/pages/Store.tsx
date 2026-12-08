@@ -1,7 +1,7 @@
 import { Moon } from "lucide-react";
 import { motion } from "motion/react";
 import type { CSSProperties } from "react";
-import { HOUSE_MESH, Mesh } from "../components/Mesh";
+import { HOUSE_MESH, Mesh, rarityText } from "../components/Mesh";
 import { StoreSkinCard, WeaponImage } from "../components/SkinCard";
 import { Countdown, ErrorPanel, Price, RiotDisconnected, SectionHeader, Skeleton } from "../components/ui";
 import { type Bundle, type Disconnected, type Overview, type Store, useApi, useCountdown } from "../lib/api";
@@ -98,7 +98,7 @@ function BundleFeature({ bundle, vpIcon }: { bundle: Bundle; vpIcon: string }) {
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Price amount={bundle.price} icon={vpIcon} className="font-display text-[30px] font-700" />
             {bundle.basePrice !== null && bundle.basePrice !== bundle.price && <Price amount={bundle.basePrice} icon={vpIcon} strike className="text-[18px]" />}
-            {bundle.discountPercent > 0 && <span className="chamfer-sm bg-red px-2.5 py-1 font-display text-[16px] font-700 text-night-950">-{bundle.discountPercent}%</span>}
+            {bundle.discountPercent > 0 && <span className="chamfer-sm bg-bone px-2.5 py-1 font-display text-[16px] font-700 text-night-950">-{bundle.discountPercent}%</span>}
             {left !== null && (
               <span className="num text-[15px] text-bone-soft">
                 Sai em <span className="font-600 text-bone">{formatClock(left)}</span>
@@ -108,7 +108,7 @@ function BundleFeature({ bundle, vpIcon }: { bundle: Bundle; vpIcon: string }) {
         </div>
       </div>
       {bundle.skins.length > 0 && (
-        <ul className="relative grid grid-cols-2 gap-px border-t border-bone/8 bg-bone/8 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
+        <ul className="relative grid grid-cols-2 gap-px border-t border-bone/8 bg-bone/8 max-sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
           {bundle.skins.map((s) => (
             <li key={s.skinUuid ?? s.name} className="bg-night-850">
               <Link href={s.skinUuid ? `/skin/${s.skinUuid}` : "#"} className="group flex h-full flex-col gap-2 p-4 transition-colors hover:bg-night-800">
@@ -118,7 +118,7 @@ function BundleFeature({ bundle, vpIcon }: { bundle: Bundle; vpIcon: string }) {
                 <p className="truncate font-display text-[16px] font-600 tracking-[0.02em] uppercase" title={s.name}>
                   {s.name}
                 </p>
-                <p className="-mt-1.5 text-[13px]" style={{ color: s.rarity?.color }}>
+                <p className="-mt-1.5 text-[13px]" style={{ color: rarityText(s.rarity?.color) }}>
                   {s.weapon}
                 </p>
               </Link>
@@ -213,7 +213,7 @@ export function StorePage() {
                 rarity={item.rarity}
                 icon={item.icon}
                 favorite={item.favorite}
-                badge={<span className="chamfer-sm bg-night-950/80 px-2.5 py-1 font-display text-[14px] font-700 text-red">-{item.discountPercent}%</span>}
+                badge={<span className="chamfer-sm bg-bone px-2.5 py-1 font-display text-[14px] font-700 text-night-950">-{item.discountPercent}%</span>}
                 price={
                   <span className="flex flex-col items-end leading-none">
                     <Price amount={item.discountedPrice} icon={data.vpIcon} />

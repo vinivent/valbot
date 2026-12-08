@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
+import { rarityText } from "../components/Mesh";
 import { SkinTile } from "../components/SkinCard";
 import { ErrorPanel, PageTitle, RiotDisconnected, Skeleton } from "../components/ui";
 import { type Collection, type Disconnected, useApi } from "../lib/api";
@@ -44,7 +45,7 @@ export function CollectionPage() {
   return (
     <div>
       <PageTitle title="Coleção">
-        <p className="text-[15px] text-bone-soft">
+        <p className="text-[15px] text-bone">
           <span className="num font-display text-[28px] font-700 text-bone">{data.total}</span> skins na conta
         </p>
       </PageTitle>
@@ -68,7 +69,7 @@ export function CollectionPage() {
               aria-pressed={rarity === r.name}
               onClick={() => setRarity(rarity === r.name ? null : r.name)}
               className={`inline-flex h-8 shrink-0 items-center gap-1.5 px-3 text-[13px] font-500 tracking-[0.04em] uppercase transition-colors ${rarity === r.name ? "text-night-950" : "bg-night-850 hover:bg-night-800"}`}
-              style={rarity === r.name ? { background: r.color } : { color: r.color }}
+              style={rarity === r.name ? { background: r.color } : { color: rarityText(r.color) }}
             >
               <img src={r.icon} alt="" className="size-4" />
               {r.name}

@@ -80,10 +80,13 @@ function MatchCard({ match, index }: { match: MatchReport; index: number }) {
             <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:flex sm:gap-5 sm:px-6">
               <Marker level={level} className="order-2 sm:order-none sm:w-[116px]" />
               {p.hidden ? (
-                <span className="order-1 text-[15px] text-bone-dim sm:order-none">Jogador oculto · modo anônimo, sem análise</span>
+                <span className="order-1 flex items-center gap-3 text-[15px] text-bone-dim sm:order-none">
+                  <span className="size-8 shrink-0" aria-hidden />
+                  Jogador oculto · modo anônimo, sem análise
+                </span>
               ) : (
                 <>
-                  <div className="order-1 flex min-w-0 items-center gap-3 sm:order-none sm:w-[300px]">
+                  <div className="order-1 flex min-w-0 items-center gap-3 sm:order-none sm:w-[280px] sm:shrink-0">
                     {p.tierIcon ? <img src={p.tierIcon} alt="" className="size-8 shrink-0" /> : <span className="size-8 shrink-0" />}
                     <div className="min-w-0">
                       <p className="truncate text-[15px] font-600">{p.name}</p>
@@ -113,7 +116,7 @@ export function MatchesPage() {
   return (
     <div>
       <PageTitle title="Partidas">
-        <p className="max-w-[52ch] text-[15px] leading-relaxed text-bone-soft">
+        <p className="max-w-[52ch] text-[15px] leading-relaxed text-bone">
           Na seleção de agentes, o valbot olha o histórico de cada aliado e marca quem merece atenção. A decisão de jogar é sua.
         </p>
       </PageTitle>

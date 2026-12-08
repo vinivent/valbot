@@ -120,7 +120,8 @@ export function SkinPage({ uuid }: { uuid: string }) {
                   transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                   className="absolute inset-0 flex items-center justify-center p-[8%]"
                 >
-                  <WeaponImage src={current?.render ?? skin.icon} alt={current?.name ?? skin.name} className="max-h-full w-full" eager />
+                  {/* As imagens da valorant-api têm 512 px: maior que isso fica borrado. */}
+                  <WeaponImage src={current?.render ?? skin.icon} alt={current?.name ?? skin.name} className="max-h-full w-full max-w-[600px]" eager />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -167,7 +168,7 @@ export function SkinPage({ uuid }: { uuid: string }) {
               <p className="max-w-[30ch] text-[14px] leading-snug text-bone-dim">{skin.owned ? "Já está na sua conta." : "O preço aparece quando ela estiver na sua loja."}</p>
             )}
             <div className="flex flex-wrap gap-2">
-              {skin.inStore && <span className="chamfer-sm bg-red px-2.5 py-1 text-[13px] font-600 tracking-[0.06em] text-night-950 uppercase">{IN_STORE[skin.inStore]}</span>}
+              {skin.inStore && <span className="chamfer-sm bg-bone px-2.5 py-1 text-[13px] font-600 tracking-[0.06em] text-night-950 uppercase">{IN_STORE[skin.inStore]}</span>}
               {skin.owned && (
                 <span className="inline-flex items-center gap-1.5 bg-ok/12 px-2.5 py-1 text-[13px] font-600 tracking-[0.06em] text-ok uppercase">
                   <Check className="size-3.5" aria-hidden />

@@ -1,13 +1,13 @@
 import type { CSSProperties } from "react";
 
-type Blob = { x: string; y: string; w: string; o: number; t: number; d: number; dx: string; dy: string };
+type Blob = { x: string; y: string; w: string; ar: number; r: string; o: number; t: number; d: number; dx: string; dy: string };
 
 // Posições das manchas de cor, no estilo "flow": campos grandes que se cruzam numa curva.
 const LAYOUT: Blob[] = [
-  { x: "82%", y: "18%", w: "125%", o: 0.95, t: 26, d: 0, dx: "-8%", dy: "6%" },
-  { x: "22%", y: "100%", w: "105%", o: 0.85, t: 31, d: -9, dx: "9%", dy: "-7%" },
-  { x: "62%", y: "78%", w: "55%", o: 0.6, t: 37, d: -17, dx: "-6%", dy: "8%" },
-  { x: "4%", y: "30%", w: "85%", o: 0.9, t: 29, d: -5, dx: "5%", dy: "-6%" },
+  { x: "84%", y: "16%", w: "120%", ar: 1.25, r: "0deg", o: 0.95, t: 26, d: 0, dx: "-7%", dy: "6%" }, // campo principal
+  { x: "40%", y: "74%", w: "170%", ar: 3.4, r: "-16deg", o: 0.8, t: 31, d: -9, dx: "8%", dy: "-6%" }, // faixa que cruza
+  { x: "66%", y: "50%", w: "60%", ar: 2.2, r: "28deg", o: 0.5, t: 37, d: -17, dx: "-6%", dy: "7%" }, // brilho
+  { x: "2%", y: "14%", w: "90%", ar: 1, r: "0deg", o: 0.85, t: 29, d: -5, dx: "5%", dy: "-6%" }, // sombra atrás do texto
 ];
 
 /** Malha de gradiente animada. `colors` vai do campo principal pro detalhe. */
@@ -27,7 +27,7 @@ export function Mesh({
   style?: CSSProperties;
 }) {
   return (
-    <div aria-hidden className={`mesh ${className}`} style={{ ...(base ? ({ "--mesh-base": base } as CSSProperties) : {}), ...style }}>
+    <div aria-hidden className={`mesh ${animated ? "" : "mesh-paused"} ${className}`} style={{ ...(base ? ({ "--mesh-base": base } as CSSProperties) : {}), ...style }}>
       {colors.slice(0, LAYOUT.length).map((c, i) => {
         const b = LAYOUT[i]!;
         return (
@@ -40,12 +40,13 @@ export function Mesh({
                 "--x": b.x,
                 "--y": b.y,
                 "--w": b.w,
+                "--ar": b.ar,
+                "--r": b.r,
                 "--o": b.o,
                 "--t": `${b.t}s`,
                 "--d": `${b.d}s`,
                 "--dx": b.dx,
                 "--dy": b.dy,
-                animationPlayState: animated ? "running" : "paused",
               } as CSSProperties
             }
           />
@@ -82,3 +83,6 @@ export const HOUSE_MESH = {
   base: "#0f1923",
   colors: ["#ff4655", "#6b2d5c", "#ff8a4c", "#0b131a"],
 };
+
+/** Cor da raridade clareada pra texto pequeno (contraste ≥ 4.5 sobre a noite). A cor pura fica pra malha. */
+export const rarityText = (color: string | undefined) => (color ? `color-mix(in oklab, ${color} 72%, #ece8e1)` : undefined);

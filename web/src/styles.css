@@ -95,16 +95,24 @@
 .mesh-blob {
   position: absolute;
   width: var(--w, 90%);
-  aspect-ratio: 1;
+  aspect-ratio: var(--ar, 1);
   left: var(--x, 50%);
   top: var(--y, 50%);
   translate: -50% -50%;
+  rotate: var(--r, 0deg);
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--c) 0%, color-mix(in oklab, var(--c) 45%, transparent) 45%, transparent 100%);
   opacity: var(--o, 0.8);
   animation: drift var(--t, 28s) ease-in-out infinite alternate;
   animation-delay: var(--d, 0s);
   will-change: transform;
+}
+/* Malhas em lista (coleção, busca): paradas, derivam só no hover. */
+.mesh-paused .mesh-blob {
+  animation-play-state: paused;
+}
+.group:hover .mesh-paused .mesh-blob {
+  animation-play-state: running;
 }
 .mesh-grain {
   position: absolute;

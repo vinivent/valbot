@@ -1,8 +1,9 @@
 import { LoaderCircle, Plug, RefreshCw } from "lucide-react";
 import { motion } from "motion/react";
-import { type ButtonHTMLAttributes, type ReactNode, useEffect, useState } from "react";
+import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { type Disconnected, invalidate, type LoginState, request } from "../lib/api";
 import { formatClock, formatNumber } from "../lib/format";
+import { HOUSE_MESH, Mesh } from "./Mesh";
 
 export function Button({
   variant = "primary",
@@ -53,11 +54,17 @@ export function SectionHeader({ title, aside, id }: { title: string; aside?: Rea
   );
 }
 
+/** Cabeçalho de página: a malha da casa numa faixa de canto cortado, o título grande em cima. */
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
-      <h1 className="font-display text-[44px] leading-[0.9] font-700 tracking-[0.01em] uppercase sm:text-[56px]">{title}</h1>
-      {children}
+    <header className="chamfer relative mb-8 overflow-hidden sm:mb-10" style={{ "--cut": "24px" } as CSSProperties}>
+      <Mesh colors={HOUSE_MESH.colors} base={HOUSE_MESH.base} />
+      {/* Escurece a base pra o texto ficar legível sobre o vermelho. */}
+      <div className="absolute inset-0 bg-linear-to-t from-night-900/85 via-night-900/35 to-transparent" />
+      <div className="relative flex min-h-[140px] flex-wrap items-end justify-between gap-x-8 gap-y-3 px-5 py-6 sm:px-8 sm:py-7">
+        <h1 className="font-display text-[44px] leading-[0.9] font-700 tracking-[0.01em] uppercase sm:text-[60px]">{title}</h1>
+        {children}
+      </div>
     </header>
   );
 }
