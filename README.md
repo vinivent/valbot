@@ -75,18 +75,18 @@ Quando expirar, o chat avisa e você pede `/login` de novo.
 
 ## OpenBot
 
-1. Crie um agente novo (ex.: "Valorant") e, em **API keys**, adicione `VALBOT_TOKEN` com o valor do `.env` da VPS.
-2. No chat do agente, cole o conteúdo de [`openbot/SKILL.md`](openbot/SKILL.md) e peça: "crie uma skill com isso".
-3. Rotina **Loja diária**: agendada, todo dia às 21:05 (a loja vira às 21h de Brasília). Instrução: "Use a skill valorant pra mandar a loja do dia".
-4. Rotina **Partida encontrada**: **When to run** = Webhook, event type `valorant.pregame`. Instrução: "Mande exatamente o texto de data.text, sem comentar".
-   Copie a URL e o segredo (`whsec_...`, aparece uma vez só) pro `.env` da VPS:
+O setup é feito pelo próprio chat, sem copiar segredo:
 
-```sh
-OPENBOT_WEBHOOK_URL=https://...
-OPENBOT_WEBHOOK_SECRET=whsec_...
-```
+1. Em qualquer agente que você já tem (ex.: Tintin), peça pra criar o agente "Valorant" (`openbot.create_agent`).
+2. No chat do Valorant, cole a mensagem de setup (abaixo). O agente:
+   - pede o `VALBOT_TOKEN` num formulário seguro (`openbot.request_api_key`), sem o token aparecer no chat;
+   - baixa a skill em `GET /skill` e cria a skill `valorant`;
+   - cria a rotina agendada **Loja diária** (21:05, a loja vira às 21h de Brasília);
+   - cria a rotina webhook **Partida encontrada** (evento `valorant.pregame`);
+   - depois que você aperta **Give the signing secret to Valorant** no card do webhook, registra URL e segredo no
+     valbot (`PUT /openbot/webhook`), que manda uma mensagem de teste pela rotina.
 
-   e rode `docker compose up -d` de novo. O **Send test event** do editor testa a rotina.
+Reserva: `OPENBOT_WEBHOOK_URL` e `OPENBOT_WEBHOOK_SECRET` no `.env` da VPS valem quando nada foi registrado pela API.
 
 ## Agente do PC (Windows)
 
@@ -119,6 +119,8 @@ Todas as rotas, menos `/health`, pedem `Authorization: Bearer $VALBOT_TOKEN`.
 | `POST /login/request` | Devolve o `link` de login da Riot e marca o login como pendente. |
 | `GET /login/status` | `status` (`idle` ou `pending`), `account` depois do login, ou `error`. |
 | `POST /cookie` `{cookie}` | Usado pela extensão. Salva o cookie, testa e devolve `account`. |
+| `GET /skill` | O `openbot/SKILL.md`, pro agente do OpenBot criar a skill. |
+| `PUT /openbot/webhook` `{url, secret}` | Registra a rotina webhook do OpenBot e manda um teste por ela. |
 
 ## Desenvolvimento
 

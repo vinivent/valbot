@@ -1,7 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createApp } from "./app.ts";
 import { config } from "./config.ts";
+import { kvGet, kvSet } from "./db.ts";
 import { addFav, listFavs, removeFav, searchSkins } from "./favs.ts";
 import { analyzePregame, type MatchReport } from "./match.ts";
 import { sendOpenBotEvent } from "./openbot.ts";
@@ -63,6 +65,14 @@ const LOGIN_URL =
   "https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in" +
   "&client_id=play-valorant-web-prod&response_type=token%20id_token&nonce=1&scope=account%20openid";
 
+/** Webhook do OpenBot: o que o agente registrou pela API, ou o .env como reserva. */
+function openbotWebhook(): { url: string; secret: string } | null {
+  const saved = kvGet(app.db, "openbot_webhook");
+  if (saved) return JSON.parse(saved) as { url: string; secret: string };
+  if (config.openbotWebhookUrl && config.openbotWebhookSecret) return { url: config.openbotWebhookUrl, secret: config.openbotWebhookSecret };
+  return null;
+}
+
 // A mesma seleção de agentes pode chegar duas vezes; analisa e avisa uma vez só.
 const pregames = new Map<string, Promise<{ report: MatchReport; pushed: boolean; pushError?: string }>>();
 
@@ -80,9 +90,10 @@ function analyzeAndPush(api: RiotApi, matchId: string) {
   if (job) return job;
   job = (async () => {
     const report = await analyzePregame({ api, db: app.db, content: app.content }, matchId);
-    if (!config.openbotWebhookUrl || !config.openbotWebhookSecret) return { report, pushed: false };
+    const webhook = openbotWebhook();
+    if (!webhook) return { report, pushed: false };
     try {
-      await sendOpenBotEvent(config.openbotWebhookUrl, config.openbotWebhookSecret, "valorant.pregame", report);
+      await sendOpenBotEvent(webhook.url, webhook.secret, "valorant.pregame", report);
       return { report, pushed: true };
     } catch (error) {
       console.error("[openbot]", error);
@@ -150,6 +161,27 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     case "POST /login/request": {
       loginState = { status: "pending", since: Date.now() };
       return send(res, 200, { link: LOGIN_URL });
+    }
+
+    // O agente do OpenBot baixa a skill daqui no setup.
+    case "GET /skill":
+      res.writeHead(200, { "Content-Type": "text/markdown; charset=utf-8" });
+      return void res.end(readFileSync(new URL("../openbot/SKILL.md", import.meta.url)));
+
+    // O agente do OpenBot registra a rotina webhook dele (URL + segredo) e a gente manda um teste por ela.
+    case "PUT /openbot/webhook": {
+      const body = await readJson(req);
+      const url = requireString(body, "url");
+      const secret = requireString(body, "secret");
+      if (!url.startsWith("https://")) throw new HttpError(400, "a URL do webhook precisa ser https");
+      if (!secret.startsWith("whsec_")) throw new HttpError(400, "o segredo do OpenBot começa com whsec_");
+      kvSet(app.db, "openbot_webhook", JSON.stringify({ url, secret }));
+      try {
+        await sendOpenBotEvent(url, secret, "valorant.pregame", { text: "✅ Teste do valbot: os avisos de partida vão chegar neste chat." });
+        return send(res, 200, { saved: true, test: "enviado" });
+      } catch (error) {
+        return send(res, 200, { saved: true, test: `falhou: ${(error as Error).message}` });
+      }
     }
 
     // Chat acompanha como foi o login.
