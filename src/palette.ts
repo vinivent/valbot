@@ -34,7 +34,7 @@ export function colorName(r: number, g: number, b: number): ColorName {
   else hue = ((r - g) / 255 / chroma + 4) * 60;
   if (hue < 0) hue += 360;
 
-  if (hue < 12 || hue >= 342) return "Vermelho";
+  if (hue < 12 || hue >= 342) return sat >= 0.45 ? "Vermelho" : max < 0.55 ? "Marrom" : "Rosa";
   if (hue < 30) return max >= 0.55 && sat >= 0.45 ? "Laranja" : "Marrom";
   if (hue < 50) return max >= 0.4 && sat >= 0.3 ? "Dourado" : "Marrom";
   if (hue < 66) return sat > 0.5 && max > 0.62 ? "Amarelo" : max < 0.38 ? "Marrom" : "Dourado";
@@ -78,6 +78,9 @@ export function paletteOf(image: Image): Swatch[] {
     .slice(0, 4);
 }
 
+const VERSION = 2;
+const sourceKey = (icon: string) => `v${VERSION} ${icon}`;
+
 export function createPaletteStore(db: Db) {
   const rows = db.prepare("SELECT skin_uuid, icon, palette FROM palettes").all() as { skin_uuid: string; icon: string; palette: string }[];
   const memory = new Map(rows.map((r) => [r.skin_uuid, { icon: r.icon, palette: JSON.parse(r.palette) as Swatch[] }]));
@@ -90,18 +93,18 @@ export function createPaletteStore(db: Db) {
     const res = await fetch(icon, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) throw new Error(`${res.status} em ${icon}`);
     const palette = paletteOf(decodePng(new Uint8Array(await res.arrayBuffer())));
-    memory.set(uuid, { icon, palette });
-    save.run(uuid, icon, JSON.stringify(palette));
+    memory.set(uuid, { icon: sourceKey(icon), palette });
+    save.run(uuid, sourceKey(icon), JSON.stringify(palette));
   }
 
   return {
     get(uuid: string, icon: string | null): Swatch[] | null {
       const hit = memory.get(uuid);
-      return hit && hit.icon === icon ? hit.palette : null;
+      return hit && icon && hit.icon === sourceKey(icon) ? hit.palette : null;
     },
     warm(skins: { uuid: string; icon: string | null }[]): Promise<void> {
       running ??= (async () => {
-        const queue = skins.filter((s): s is { uuid: string; icon: string } => !!s.icon && memory.get(s.uuid)?.icon !== s.icon);
+        const queue = skins.filter((s): s is { uuid: string; icon: string } => !!s.icon && memory.get(s.uuid)?.icon !== sourceKey(s.icon));
         let failed = 0;
         const worker = async () => {
           for (let s = queue.shift(); s; s = queue.shift()) await compute(s.uuid, s.icon).catch(() => failed++);

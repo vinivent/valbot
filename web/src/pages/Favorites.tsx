@@ -36,6 +36,13 @@ function paletteKey(p: Swatch[] | null): string | null {
   if (!accent) return main!.name;
   return [main!.name, accent.name].sort((a, b) => COLOR_ORDER.indexOf(a) - COLOR_ORDER.indexOf(b)).join("+");
 }
+function hasColor(p: Swatch[] | null, color: string): boolean {
+  const swatch = p?.find((s) => s.name === color);
+  if (!swatch) return false;
+  if (NEUTRAL.has(color)) return swatch.share >= 0.3;
+  return swatch.share >= 0.2 || (swatch.share >= 0.12 && p!.find((s) => !NEUTRAL.has(s.name)) === swatch);
+}
+
 const paletteLabel = (key: string) => {
   const [a, b] = key.split("+");
   return b ? `${a} e ${b.toLowerCase()}` : `Só ${a!.toLowerCase()}`;
@@ -135,11 +142,11 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
     );
   }, [skins, deferred, rarity]);
 
-  const withColors = useMemo(() => base.filter((s) => colors.every((c) => s.palette?.some((p) => p.name === c))), [base, colors]);
+  const withColors = useMemo(() => base.filter((s) => colors.every((c) => hasColor(s.palette, c))), [base, colors]);
 
   const colorCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const s of base) for (const p of s.palette ?? []) counts.set(p.name, (counts.get(p.name) ?? 0) + 1);
+    for (const s of base) for (const [c] of COLORS) if (hasColor(s.palette, c)) counts.set(c, (counts.get(c) ?? 0) + 1);
     return counts;
   }, [base]);
 
@@ -198,7 +205,7 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
         </h2>
         {skins && (
           <p className="text-[14px] text-bone-dim">
-            <span className="num text-bone">{skins.length}</span> Premium pra cima, todas com animação
+            <span className="num text-bone">{skins.length}</span> Premium pra cima que ainda podem cair na sua loja
           </p>
         )}
       </div>

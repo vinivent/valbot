@@ -1,5 +1,6 @@
 import type { App } from "./app.ts";
 import { settle } from "./async.ts";
+import { favoritableSkins, MIN_RARITY_RANK } from "./catalog.ts";
 import { whenConnected } from "./connection.ts";
 import type { Rarity, Skin } from "./content.ts";
 import { cached, listMatches } from "./db.ts";
@@ -19,9 +20,6 @@ const CATEGORY_ORDER = ["Sidearm", "SMG", "Shotgun", "Rifle", "Sniper", "Heavy",
 const WEAPON_ORDER = ["Classic", "Shorty", "Frenzy", "Ghost", "Bandit", "Sheriff", "Stinger", "Spectre", "Bucky", "Judge", "Bulldog", "Guardian", "Phantom", "Vandal", "Marshal", "Outlaw", "Operator", "Ares", "Odin", "Melee"];
 const weaponRank = (w: { category?: string | null; weapon?: string | null }) =>
   CATEGORY_ORDER.indexOf(w.category ?? "Other") * 100 + (WEAPON_ORDER.indexOf(w.weapon ?? "") + 1 || 99);
-
-const favoritable = (skin: Skin, rarities: Map<string, Rarity>) =>
-  (rarities.get(skin.rarity ?? "")?.rank ?? -1) >= 2 && ((skin.levels?.length ?? 0) > 1 || !!skin.levels?.some((l) => l.video));
 
 export function createDashboard(app: App) {
   const { db, content } = app;
@@ -105,19 +103,17 @@ export function createDashboard(app: App) {
       }),
 
     async catalog() {
-      const [{ all }, rarities] = await Promise.all([content.skins(), content.rarities()]);
-      const skins = all.filter((s) => favoritable(s, rarities));
+      const { skins, rarities } = await favoritableSkins(content);
       const list = skins
         .map((s) => ({ ...slim(s, rarities), palette: palettes.get(s.uuid, s.icon) }))
         .sort((a, b) => weaponRank(a) - weaponRank(b) || a.name.localeCompare(b.name));
       const pending = list.filter((s) => !s.palette && s.icon).length;
       if (pending) void palettes.warm(skins);
-      return { rarities: [...rarities.values()].filter((r) => r.rank >= 2).sort((a, b) => a.rank - b.rank), skins: list, pending };
+      return { rarities: [...rarities.values()].filter((r) => r.rank >= MIN_RARITY_RANK).sort((a, b) => a.rank - b.rank), skins: list, pending };
     },
 
     async warmPalettes() {
-      const [{ all }, rarities] = await Promise.all([content.skins(), content.rarities()]);
-      await palettes.warm(all.filter((s) => favoritable(s, rarities)));
+      await palettes.warm((await favoritableSkins(content)).skins);
     },
 
     async skin(uuid: string) {

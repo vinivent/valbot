@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { App } from "../app.ts";
+import { favoritableSkins } from "../catalog.ts";
 import { config } from "../config.ts";
 import { AppError } from "../errors.ts";
 import { addFav, listFavs, removeFav, searchSkins } from "../favs.ts";
@@ -18,8 +19,11 @@ export function botRoutes(app: App, sessions: Sessions, pregame: Pregame, guard:
     .get("/favs", async () => ({ favs: listFavs(app.db, await catalog()) }))
     .post("/favs", async ({ req }) => {
       const query = requireString(await readJson(req), "query");
-      const found = searchSkins((await app.content.skins()).all, query);
-      if (!found.length) throw new AppError("not_found", `Nenhuma skin encontrada pra "${query}"`);
+      const found = searchSkins((await favoritableSkins(app.content)).skins, query);
+      if (!found.length) {
+        const other = searchSkins((await app.content.skins()).all, query)[0];
+        throw new AppError("not_found", other ? `${other.name} não cai mais na loja (edição limitada, passe, Select ou Deluxe)` : `Nenhuma skin encontrada pra "${query}"`);
+      }
       if (found.length > 1) return { added: null, candidates: found.slice(0, 15).map((s) => s.name), total: found.length };
       addFav(app.db, found[0]!);
       return { added: found[0]!.name, favs: listFavs(app.db, await catalog()) };

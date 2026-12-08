@@ -12,6 +12,7 @@ export type Skin = {
   weaponUuid?: string;
   category?: string;
   rarity?: string | null;
+  theme?: string | null;
   icon: string | null;
   levelUuids: string[];
   chromas?: Chroma[];
@@ -58,6 +59,16 @@ function seasonName(text: string): string {
     .join("");
 }
 
+type RawBundle = { displayName: string; extraDescription: string | null; promoDescription: string | null };
+type RawReward = { type: string; uuid: string } | null;
+type RawContract = { content: { chapters: { levels: { reward: RawReward }[] | null; freeRewards: RawReward[] | null }[] | null } | null };
+
+const LIMITED_TEXT = /limited edition|won.t return|team capsules/i;
+
+export function isLimitedBundle(bundle: RawBundle): boolean {
+  return /^Champions \d{4}$/i.test(bundle.displayName) || LIMITED_TEXT.test(`${bundle.extraDescription ?? ""} ${bundle.promoDescription ?? ""}`);
+}
+
 function isDefaultSkin(name: string, rarity: string | null): boolean {
   return !rarity && (/^Standard /.test(name) || name === "Random Favorite Skin" || name === "Melee");
 }
@@ -91,6 +102,7 @@ export class Content {
       uuid: string;
       displayName: string;
       contentTierUuid: string | null;
+      themeUuid: string | null;
       displayIcon: string | null;
       chromas: { uuid: string; displayName: string; fullRender: string | null; displayIcon: string | null; swatch: string | null; streamedVideo: string | null }[];
       levels: { uuid: string; displayName: string; displayIcon: string | null; streamedVideo: string | null; levelItem: string | null }[];
@@ -114,6 +126,7 @@ export class Content {
           weaponUuid: w.uuid,
           category: CATEGORIES[w.category] ?? "Other",
           rarity: s.contentTierUuid,
+          theme: s.themeUuid,
           icon: s.levels[0]?.displayIcon ?? s.displayIcon ?? s.chromas[0]?.fullRender ?? null,
           levelUuids: s.levels.map((l) => l.uuid),
           chromas: s.chromas.map((c) => ({
@@ -142,6 +155,27 @@ export class Content {
       for (const chroma of skin.chromas ?? []) byChroma.set(chroma.uuid, skin);
     }
     return { all, byLevel, byUuid, byChroma };
+  });
+
+  limitedSkins = memo(12 * 60 * 60_000, async (): Promise<Set<string>> => {
+    const [bundles, themes, contracts, { all, byLevel }] = await Promise.all([
+      this.#get<RawBundle[]>("/bundles", "en-US"),
+      this.#get<{ uuid: string; displayName: string }[]>("/themes", "en-US"),
+      this.#get<RawContract[]>("/contracts", "en-US"),
+      this.skins(),
+    ]);
+    const limitedNames = new Set(bundles.filter(isLimitedBundle).map((b) => b.displayName.toLowerCase()));
+    const limitedThemes = new Set(themes.filter((t) => limitedNames.has(t.displayName.toLowerCase())).map((t) => t.uuid));
+    const limited = new Set(all.filter((s) => s.theme && limitedThemes.has(s.theme)).map((s) => s.uuid));
+    for (const contract of contracts) {
+      for (const chapter of contract.content?.chapters ?? []) {
+        for (const reward of [...(chapter.levels ?? []).map((l) => l.reward), ...(chapter.freeRewards ?? [])]) {
+          const skin = reward?.type === "EquippableSkinLevel" ? byLevel.get(reward.uuid) : undefined;
+          if (skin) limited.add(skin.uuid);
+        }
+      }
+    }
+    return limited;
   });
 
   tierTables = memo(12 * 60 * 60_000, async (): Promise<TierTables> => {

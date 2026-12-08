@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
 import { parseLockfile, sessionLoopState } from "../agent/presence.ts";
-import type { Skin } from "../src/content.ts";
+import type { Level, Skin } from "../src/content.ts";
 import { cached, openDb } from "../src/db.ts";
 import { addFav, listFavs, removeFav, searchSkins } from "../src/favs.ts";
 import { computeSignals, formatMatch, type RecentGame } from "../src/match.ts";
@@ -178,9 +178,36 @@ test("paleta: nomeia as cores e ignora o fundo transparente", async () => {
   assert.equal(colorName(212, 166, 64), "Dourado");
   assert.equal(colorName(58, 110, 232), "Azul");
   assert.equal(colorName(138, 74, 216), "Roxo");
+  assert.equal(colorName(139, 26, 26), "Vermelho");
+  assert.equal(colorName(100, 62, 58), "Marrom");
+  assert.equal(colorName(214, 150, 160), "Rosa");
   const data = new Uint8Array([0, 0, 0, 0, 255, 70, 85, 255, 255, 70, 85, 255, 250, 60, 80, 255]);
   const palette = paletteOf({ width: 2, height: 2, data });
   assert.deepEqual(palette.map((s) => [s.name, s.share]), [["Vermelho", 1]]);
+});
+
+test("catálogo: só Premium pra cima, animadas e que ainda caem na loja", async () => {
+  const { isLimitedBundle } = await import("../src/content.ts");
+  const { isFavoritable } = await import("../src/catalog.ts");
+  const bundle = (displayName: string, extraDescription: string | null = null) => ({ displayName, extraDescription, promoDescription: null });
+  assert.equal(isLimitedBundle(bundle("Champions 2021", "Items won't return to the Store or Night.Market.")), true);
+  assert.equal(isLimitedBundle(bundle("Arcane", "Items won’t return to the Store")), true);
+  assert.equal(isLimitedBundle(bundle("Champions 2022", "CNRerelease_2022Champions_Bundle_Store_Description")), true);
+  assert.equal(isLimitedBundle(bundle("VCT x 100T", "Support your favorite team with the VCT Team Capsules.")), true);
+  assert.equal(isLimitedBundle(bundle("EX.O", "From January 22 - January 30, 2025, 50% of Riot's proceeds will go to charity.")), false);
+  assert.equal(isLimitedBundle(bundle("Reaver")), false);
+
+  const rarities = new Map([
+    ["deluxe", { uuid: "deluxe", name: "Deluxe", color: "#000", icon: "", rank: 1 }],
+    ["premium", { uuid: "premium", name: "Premium", color: "#000", icon: "", rank: 2 }],
+  ]);
+  const level: Level = { uuid: "l", name: "", icon: null, video: "v.mp4", kind: null };
+  const skin = (uuid: string, rarity: string, levels = [level]): Skin => ({ uuid, name: uuid, rarity, icon: null, levelUuids: [], levels });
+  const limited = new Set(["champions"]);
+  assert.equal(isFavoritable(skin("reaver", "premium"), rarities, limited), true);
+  assert.equal(isFavoritable(skin("champions", "premium"), rarities, limited), false);
+  assert.equal(isFavoritable(skin("deluxe", "deluxe"), rarities, limited), false);
+  assert.equal(isFavoritable(skin("parada", "premium", [{ ...level, video: null }]), rarities, limited), false);
 });
 
 test("png: lê um PNG RGBA com filtro", async () => {
