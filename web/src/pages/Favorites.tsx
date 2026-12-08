@@ -205,7 +205,7 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
 
       <div className="mb-6 flex flex-col gap-4 border-b border-bone/8 bg-night-900 pb-5 lg:sticky lg:top-16 lg:z-20 lg:-mx-8 lg:px-8 lg:pt-4">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="chamfer-sm relative flex h-12 flex-1 items-center bg-night-800 ring-1 ring-bone/10 transition-shadow ring-inset focus-within:ring-2 focus-within:ring-red">
+          <div className="chamfer-sm relative flex h-12 shrink-0 items-center bg-night-800 sm:flex-1 ring-1 ring-bone/10 transition-shadow ring-inset focus-within:ring-2 focus-within:ring-red">
             <Search className="ml-4 size-5 shrink-0 text-bone-dim" aria-hidden />
             <input
               type="search"
@@ -216,7 +216,7 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
               className="h-full min-w-0 flex-1 bg-transparent px-3 text-[16px] text-bone outline-none placeholder:text-bone-dim [&::-webkit-search-cancel-button]:hidden"
             />
             {query && (
-              <button type="button" onClick={() => setQuery("")} className="mr-1.5 grid size-9 place-items-center text-bone-dim transition-colors hover:text-bone" aria-label="Limpar busca">
+              <button type="button" onClick={() => setQuery("")} className="mr-1 grid size-10 place-items-center text-bone-dim transition-colors hover:text-bone" aria-label="Limpar busca">
                 <X className="size-5" aria-hidden />
               </button>
             )}
