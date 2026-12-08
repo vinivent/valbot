@@ -7,7 +7,7 @@ Bot pessoal de Valorant que fala pelo chat do OpenBot:
 - **Análise da partida**: na seleção de agentes, elo e histórico recente de cada aliado, com alerta de risco
   (troll ou feeder recente, saiu no meio, subiu de elo agora, sequência, possível smurf).
 - **Plataforma web** em `https://valbot.vinivent.dev`: loja com as imagens e a contagem, pacote em destaque, Mercado
-  Noturno, página de cada skin (variantes e vídeos dos níveis), favoritas com o catálogo inteiro de Premium pra cima
+  Noturno, página de cada skin (variantes e vídeos dos níveis e das variantes), favoritas com o catálogo inteiro de Premium pra cima
   (busca, raridade, cor e paleta), coleção por arma e o histórico
   das partidas analisadas. Pra entrar: `/painel` no chat (link de uso único) ou o `VALBOT_TOKEN`.
 - **Perfil** (`/perfil`, clicando no seu nome): rank atual com RR, pico da carreira com o ato, resumo da carreira,

@@ -94,18 +94,26 @@ export function SkinPage({ uuid }: { uuid: string }) {
 
   const mesh = rarityMesh(base.rarity?.color);
   const image = chroma === 0 || !data ? base.icon : (data.chromas[chroma]?.render ?? base.icon);
-  const videos: Video[] = data
+  const videoGroups: { key: string; label: string; videos: Video[] }[] = data
     ? [
-        ...data.levels
-          .filter((l) => l.video)
-          .map((l, i) => ({
-            key: l.uuid,
-            title: `Nível ${data.levels.indexOf(l) + 1}`,
-            detail: l.kind ? (LEVEL_KIND_PT[l.kind] ?? l.kind) : i === 0 ? "Visual básico" : "",
-            src: l.video!,
-          })),
-        ...data.chromas.filter((c, i) => i > 0 && c.video).map((c) => ({ key: c.uuid, ...chromaLabel(c.name), src: c.video!, swatch: c.swatch })),
-      ]
+        {
+          key: "niveis",
+          label: "Níveis",
+          videos: data.levels
+            .filter((l) => l.video)
+            .map((l, i) => ({
+              key: l.uuid,
+              title: `Nível ${data.levels.indexOf(l) + 1}`,
+              detail: l.kind ? (LEVEL_KIND_PT[l.kind] ?? l.kind) : i === 0 ? "Visual básico" : "",
+              src: l.video!,
+            })),
+        },
+        {
+          key: "variantes",
+          label: "Variantes",
+          videos: data.chromas.filter((c, i) => i > 0 && c.video).map((c) => ({ key: c.uuid, ...chromaLabel(c.name), src: c.video!, swatch: c.swatch })),
+        },
+      ].filter((g) => g.videos.length > 0)
     : [];
   const chromaName = data && chroma > 0 ? chromaLabel(data.chromas[chroma]?.name ?? "") : null;
 
@@ -126,40 +134,62 @@ export function SkinPage({ uuid }: { uuid: string }) {
       </Link>
 
       <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div
-          className="chamfer relative aspect-[16/10] overflow-hidden bg-night-850 lg:col-start-1 lg:row-start-1"
-          style={{ "--cut": "28px", viewTransitionName: "skin-stage" } as CSSProperties}
-        >
-          <Mesh colors={mesh.colors} base={mesh.base} />
-          <AnimatePresence mode="wait" initial={false}>
-            {video ? (
-              <motion.div key={video.src} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="absolute inset-0 bg-night-950">
-                <video src={video.src} className="size-full object-contain" autoPlay controls playsInline loop aria-label={`${video.title}: ${video.detail}`} />
-                <button
-                  type="button"
-                  onClick={() => setVideo(null)}
-                  className="absolute top-3 right-3 grid size-10 place-items-center bg-night-950/80 text-bone transition-[background-color,transform] hover:bg-night-800 active:scale-95"
-                  aria-label="Fechar vídeo"
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-8">
+          <div
+            className="chamfer relative aspect-[16/10] overflow-hidden bg-night-850"
+            style={{ "--cut": "28px", viewTransitionName: "skin-stage" } as CSSProperties}
+          >
+            <Mesh colors={mesh.colors} base={mesh.base} />
+            <AnimatePresence mode="wait" initial={false}>
+              {video ? (
+                <motion.div key={video.src} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="absolute inset-0 bg-night-950">
+                  <video src={video.src} className="size-full object-contain" autoPlay controls playsInline loop aria-label={`${video.title}: ${video.detail}`} />
+                  <button
+                    type="button"
+                    onClick={() => setVideo(null)}
+                    className="absolute top-3 right-3 grid size-10 place-items-center bg-night-950/80 text-bone transition-[background-color,transform] hover:bg-night-800 active:scale-95"
+                    aria-label="Fechar vídeo"
+                  >
+                    <X className="size-5" aria-hidden />
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key={`variante-${chroma}`}
+                  initial={{ opacity: 0, x: 24, filter: "blur(6px)" }}
+                  animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, x: -24, filter: "blur(6px)" }}
+                  transition={{ duration: 0.45, ease: EASE }}
+                  className="absolute inset-0 flex items-center justify-center p-[8%]"
                 >
-                  <X className="size-5" aria-hidden />
-                </button>
-              </motion.div>
-            ) : (
-              <motion.div
-                key={`variante-${chroma}`}
-                initial={{ opacity: 0, x: 24, filter: "blur(6px)" }}
-                animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, x: -24, filter: "blur(6px)" }}
-                transition={{ duration: 0.45, ease: EASE }}
-                className="absolute inset-0 flex items-center justify-center p-[8%]"
-              >
-                <WeaponImage src={image} alt={chromaName ? `${base.name}, ${chromaName.title} ${chromaName.detail}` : base.name} className="max-h-full w-full max-w-[512px]" eager />
-              </motion.div>
-            )}
-          </AnimatePresence>
+                  <WeaponImage src={image} alt={chromaName ? `${base.name}, ${chromaName.title} ${chromaName.detail}` : base.name} className="max-h-full w-full max-w-[512px]" eager />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {videoGroups.length > 0 && (
+            <section aria-labelledby="previa" className="@container animate-enter min-w-0 max-lg:order-last">
+              <h2 id="previa" className="mb-4 text-[13px] font-600 tracking-[0.1em] text-bone-dim uppercase">
+                Prévia em vídeo
+              </h2>
+              <div className="flex flex-col gap-5">
+                {videoGroups.map((g) => (
+                  <div key={g.key}>
+                    <h3 className="mb-2 text-[14px] text-bone-soft">{g.label}</h3>
+                    <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
+                      {g.videos.map((v) => (
+                        <VideoPlate key={v.key} video={v} active={video?.src === v.src} onToggle={() => setVideo(video?.src === v.src ? null : v)} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
-        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <div className="lg:col-start-2 lg:row-start-1">
           <h1 className="font-display text-[44px] leading-[0.92] font-700 tracking-[0.01em] text-balance uppercase sm:text-[56px]">{base.name}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-bone-soft">
             {base.weapon && <span>{base.weapon}</span>}
@@ -240,38 +270,28 @@ export function SkinPage({ uuid }: { uuid: string }) {
           )}
         </div>
 
-        {videos.length > 0 && (
-          <section aria-labelledby="previa" className="animate-enter min-w-0 lg:col-start-1 lg:row-start-2">
-            <h2 id="previa" className="mb-3 text-[13px] font-600 tracking-[0.1em] text-bone-dim uppercase">
-              Prévia em vídeo
-            </h2>
-            <div className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(172px,1fr))] sm:overflow-visible sm:px-0 sm:pb-0">
-              {videos.map((v) => {
-                const active = video?.src === v.src;
-                return (
-                  <button
-                    key={v.key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setVideo(active ? null : v)}
-                    className={`group chamfer-sm relative flex h-[60px] shrink-0 snap-start items-center gap-3 pr-5 pl-2 text-left transition-[background-color,transform] duration-200 ease-out-expo active:scale-[0.97] ${active ? "bg-night-700" : "bg-night-850 hover:bg-night-800"}`}
-                  >
-                    <span className={`relative grid size-11 shrink-0 place-items-center overflow-hidden transition-colors duration-200 ${active ? "bg-red text-night-950" : "bg-night-700 text-bone group-hover:bg-night-600"}`}>
-                      {v.swatch && !active && <img src={v.swatch} alt="" className="absolute inset-0 size-full object-cover opacity-60 transition-opacity group-hover:opacity-80" />}
-                      <span className="relative">{active ? <Playing /> : <Play className="size-4 fill-current transition-transform duration-200 ease-out-expo group-hover:scale-110" aria-hidden />}</span>
-                    </span>
-                    <span className="min-w-0">
-                      <span className={`block font-display text-[17px] leading-tight font-600 tracking-[0.02em] uppercase ${active ? "text-bone" : "text-bone-soft group-hover:text-bone"}`}>{v.title}</span>
-                      {v.detail && <span className="block max-w-[22ch] truncate text-[13px] text-bone-dim">{v.detail}</span>}
-                    </span>
-                    <span className={`pointer-events-none absolute inset-0 ring-inset transition-[box-shadow] duration-200 ${active ? "ring-1 ring-red/70" : "ring-1 ring-bone/8 group-hover:ring-bone/18"}`} />
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        )}
       </div>
     </div>
+  );
+}
+
+function VideoPlate({ video, active, onToggle }: { video: Video; active: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onToggle}
+      className={`group chamfer-sm relative flex h-[60px] min-w-0 items-center gap-3 pr-4 pl-2 text-left transition-[background-color,transform] duration-200 ease-out-expo active:scale-[0.97] ${active ? "bg-night-700" : "bg-night-850 hover:bg-night-800"}`}
+    >
+      <span className={`relative grid size-11 shrink-0 place-items-center overflow-hidden transition-colors duration-200 ${active ? "bg-red text-night-950" : "bg-night-700 text-bone group-hover:bg-night-600"}`}>
+        {video.swatch && !active && <img src={video.swatch} alt="" className="absolute inset-0 size-full object-cover opacity-60 transition-opacity group-hover:opacity-80" />}
+        <span className="relative">{active ? <Playing /> : <Play className="size-4 fill-current transition-transform duration-200 ease-out-expo group-hover:scale-110" aria-hidden />}</span>
+      </span>
+      <span className="min-w-0">
+        <span className={`block truncate font-display text-[17px] leading-tight font-600 tracking-[0.02em] uppercase ${active ? "text-bone" : "text-bone-soft group-hover:text-bone"}`}>{video.title}</span>
+        {video.detail && <span className="block truncate text-[13px] text-bone-dim">{video.detail}</span>}
+      </span>
+      <span className={`pointer-events-none absolute inset-0 ring-inset transition-[box-shadow] duration-200 ${active ? "ring-1 ring-red/70" : "ring-1 ring-bone/8 group-hover:ring-bone/18"}`} />
+    </button>
   );
 }
