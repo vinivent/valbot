@@ -144,7 +144,7 @@ export function createRiotApi(session: Session, clientVersion: string, region: s
     matchDetails: (matchId: string) => call<MatchDetails>("GET", `${pd}/match-details/v1/matches/${matchId}`),
     names: (puuids: string[]) => call<NameEntry[]>("PUT", `${pd}/name-service/v2/players`, puuids),
     wallet: () => call<{ Balances: Record<string, number> }>("GET", `${pd}/store/v1/wallet/${puuid}`),
-    loadout: () => call<Loadout>("GET", `${pd}/personalization/v2/players/${puuid}/playerloadout`),
+    loadout: () => call<Loadout>("GET", `${pd}/personalization/v3/players/${puuid}/playerloadout`),
     accountXp: () => call<{ Progress: { Level: number; XP: number } }>("GET", `${pd}/account-xp/v1/players/${puuid}`),
     /** Itens que a conta tem, de um tipo (skins, chromas...). */
     entitlements: (itemType: string) =>
