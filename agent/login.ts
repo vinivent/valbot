@@ -108,15 +108,35 @@ function openWs(url: string): Promise<WebSocket> {
   });
 }
 
-async function pollForSession(cdp: Cdp, child: ChildProcess, log: Log): Promise<string> {
+/** O login terminou quando a Riot redireciona com o access_token no endereço (a página de destino dá 404, normal). */
+export function loginFinished(pageUrls: string[]): boolean {
+  return pageUrls.some((url) => url.includes("access_token="));
+}
+
+async function pageUrls(port: number): Promise<string[]> {
+  try {
+    const pages = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as { type: string; url: string }[];
+    return pages.filter((p) => p.type === "page").map((p) => p.url);
+  } catch {
+    return [];
+  }
+}
+
+async function pollForSession(cdp: Cdp, port: number, child: ChildProcess, log: Log): Promise<string> {
   const deadline = Date.now() + 5 * 60_000;
   let warned = false;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) throw new Error("A janela do navegador foi fechada antes do login terminar.");
     const cookies = await cdp.cookies().catch(() => [] as CdpCookie[]);
-    if (hasSession(cookies)) {
+    if (hasSession(cookies) || loginFinished(await pageUrls(port))) {
+      log("Login detectado. Lendo o cookie...");
       await sleep(2_000); // deixa o resto dos cookies assentarem
-      return buildCookieString(await cdp.cookies());
+      const final = await cdp.cookies();
+      if (!hasSession(final)) {
+        const names = [...new Set(final.filter((c) => c.domain.includes("riotgames.com")).map((c) => `${c.name}@${c.domain}`))];
+        throw new Error(`O login funcionou, mas a Riot não mandou o cookie ssid. Cookies que vieram: ${names.join(", ") || "nenhum"}`);
+      }
+      return buildCookieString(final);
     }
     if (!warned) {
       log("Faça o login na janela que abriu (com 2FA/captcha, se pedir). Esperando...");
@@ -150,7 +170,7 @@ export async function captureRiotCookie(log: Log): Promise<string> {
     const port = await waitForDebugPort(profile, child);
     const { webSocketDebuggerUrl } = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()) as { webSocketDebuggerUrl: string };
     ws = await openWs(webSocketDebuggerUrl);
-    return await pollForSession(new Cdp(ws), child, log);
+    return await pollForSession(new Cdp(ws), port, child, log);
   } finally {
     ws?.close();
     child.kill();

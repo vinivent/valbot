@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
-import { buildCookieString, type CdpCookie, hasSession } from "../agent/login.ts";
+import { buildCookieString, type CdpCookie, hasSession, loginFinished } from "../agent/login.ts";
 import { parseLockfile, sessionLoopState } from "../agent/presence.ts";
 import type { Skin } from "../src/content.ts";
 import { cached, openDb } from "../src/db.ts";
@@ -149,6 +149,8 @@ test("login: monta o cookie só com os domínios da Riot e detecta a sessão", (
   assert.equal(hasSession(cookies), true);
   assert.equal(hasSession([c("ssid", "curto", "auth.riotgames.com")]), false);
   assert.equal(hasSession([c("clid", "uw1", ".riotgames.com")]), false);
+  assert.equal(loginFinished(["https://authenticate.riotgames.com/?client_id=play-valorant-web-prod"]), false);
+  assert.equal(loginFinished(["https://playvalorant.com/opt_in#access_token=eyJ&scope=openid"]), true);
 });
 
 test("agente do PC: lockfile e estado da presença (formato novo e antigo)", () => {
