@@ -116,7 +116,7 @@ const chip = (active: boolean) =>
   `inline-flex h-9 shrink-0 items-center gap-2 px-3 text-[14px] font-500 transition-[color,background-color,transform] duration-150 ease-out-expo active:scale-[0.96] ${active ? "bg-bone text-night-950" : "bg-night-800 text-bone-soft hover:bg-night-700 hover:text-bone"}`;
 
 function Catalog({ favSet }: { favSet: Set<string> }) {
-  const catalog = useApi<Catalog>("/api/skins", 60 * 60_000);
+  const catalog = useApi<Catalog>(`/api/skins?v=${__BUILD_ID__}`, 60 * 60_000);
   const [query, setQuery] = useSticky("query", "");
   const [sort, setSort] = useSticky<SortKey>("sort", "usadas");
   const [rarity, setRarity] = useSticky<string | null>("rarity", null);

@@ -14,4 +14,5 @@ export default defineConfig({
   server: { proxy: devProxy() },
   preview: { proxy: devProxy() },
   build: { assetsInlineLimit: 0 },
+  define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
 });
