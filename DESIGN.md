@@ -1,0 +1,332 @@
+---
+name: valbot
+description: A private Valorant store you own; each skin sits on a living mesh of its rarity colour inside a quiet night shell.
+colors:
+  night-950: "#070c11"
+  night-900: "#0b131a"
+  night-850: "#0f1923"
+  night-800: "#15212c"
+  night-700: "#1d2b38"
+  night-600: "#2a3a49"
+  bone: "#ece8e1"
+  bone-soft: "#c9c5bd"
+  bone-dim: "#959891"
+  red: "#ff4655"
+  red-hover: "#ff5c69"
+  red-deep: "#c8303e"
+  ember: "#ff8a4c"
+  plum: "#6b2d5c"
+  ok: "#3fd08f"
+  warn: "#f5b544"
+  rarity-select: "#5a9fe2"
+  rarity-deluxe: "#009587"
+  rarity-premium: "#d1548d"
+  rarity-exclusive: "#f5955b"
+  rarity-ultra: "#fad663"
+typography:
+  display:
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, sans-serif"
+    fontSize: "64px"
+    fontWeight: 700
+    lineHeight: 0.9
+    letterSpacing: "0.01em"
+  headline:
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, sans-serif"
+    fontSize: "32px"
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "0.02em"
+  title:
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, sans-serif"
+    fontSize: "24px"
+    fontWeight: 700
+    lineHeight: 1.02
+    letterSpacing: "0.02em"
+  numeral:
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, sans-serif"
+    fontSize: "26px"
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: "0.04em"
+    fontFeature: "\"tnum\", \"lnum\""
+  body:
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.625
+    fontFeature: "\"lnum\""
+  body-sm:
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.375
+  label:
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+    letterSpacing: "0.1em"
+rounded:
+  none: "0px"
+  sm: "4px"
+  chamfer-sm: "8px"
+  chamfer-md: "12px"
+  chamfer: "14px"
+  chamfer-lg: "18px"
+  chamfer-xl: "24px"
+  chamfer-hero: "28px"
+spacing:
+  gap-tile: "16px"
+  gap-card: "20px"
+  card-pad: "16px"
+  panel-pad: "24px"
+  panel-pad-lg: "32px"
+  section: "48px"
+  gutter: "16px"
+  gutter-lg: "32px"
+components:
+  button-primary:
+    backgroundColor: "{colors.red}"
+    textColor: "{colors.night-950}"
+    typography: "{typography.label}"
+    rounded: "{rounded.chamfer-sm}"
+    padding: "0 16px"
+    height: "40px"
+  button-primary-hover:
+    backgroundColor: "{colors.red-hover}"
+  button-primary-active:
+    backgroundColor: "{colors.red-deep}"
+  button-primary-disabled:
+    backgroundColor: "{colors.night-700}"
+    textColor: "{colors.bone-dim}"
+  button-ghost:
+    backgroundColor: "{colors.night-700}"
+    textColor: "{colors.bone}"
+    rounded: "{rounded.chamfer-sm}"
+    padding: "0 16px"
+    height: "40px"
+  button-ghost-hover:
+    backgroundColor: "{colors.night-600}"
+  button-quiet:
+    textColor: "{colors.bone-soft}"
+    rounded: "{rounded.sm}"
+    padding: "0 16px"
+    height: "40px"
+  chip-filter:
+    backgroundColor: "{colors.night-800}"
+    textColor: "{colors.bone-soft}"
+    rounded: "{rounded.none}"
+    padding: "0 14px"
+    height: "36px"
+  chip-filter-active:
+    backgroundColor: "{colors.bone}"
+    textColor: "{colors.night-950}"
+  input-token:
+    backgroundColor: "{colors.night-800}"
+    textColor: "{colors.bone}"
+    rounded: "{rounded.chamfer-sm}"
+    height: "48px"
+  store-skin-card:
+    backgroundColor: "{colors.night-850}"
+    textColor: "{colors.bone}"
+    typography: "{typography.title}"
+    rounded: "{rounded.chamfer-lg}"
+    padding: "12px 16px 16px"
+  skin-tile:
+    backgroundColor: "{colors.night-850}"
+    textColor: "{colors.bone}"
+    rounded: "{rounded.chamfer-md}"
+    padding: "10px 12px 12px"
+  page-title-band:
+    textColor: "{colors.bone}"
+    typography: "{typography.display}"
+    rounded: "{rounded.chamfer-xl}"
+    padding: "28px 32px"
+  badge-favorite:
+    backgroundColor: "{colors.red}"
+    textColor: "{colors.night-950}"
+    rounded: "{rounded.chamfer-sm}"
+    padding: "4px 10px"
+  nav-top-link:
+    textColor: "{colors.bone-dim}"
+    padding: "0 16px"
+    height: "64px"
+  nav-top-link-active:
+    textColor: "{colors.bone}"
+  tab-bar-item:
+    backgroundColor: "{colors.night-900}"
+    textColor: "{colors.bone-dim}"
+    height: "64px"
+---
+
+# Design System: valbot
+
+## Overview
+
+**Creative North Star: "The Night Armory"**
+
+A quiet night-blue shell that holds still so the skins can move. Every weapon is staged on its own living gradient mesh in the colour of its rarity, drifting slowly under a film of grain; everything around it (navigation, wallet, lists, analysis) is flat night, bone text and thin hairlines. The interface reads as a store you own rather than an admin dashboard: big condensed uppercase names, prices set like scoreboard figures, and one cut corner repeated on every piece.
+
+Red is not decoration. It is the one voice that says "act now, time is running, this is risky, this is selected", and it appears nowhere else in the chrome. Colour richness lives in the meshes, where rarity palettes and the house mesh (red, plum and ember on night) carry the atmosphere. The system is dense but calm: the 80-second agent-select read on the matches page and the 21h store reset are both served by tabular numbers and a draining red bar, not by alarm styling.
+
+**Key Characteristics:**
+- Night ground in six steps, bone text in three, no white and no grey-neutral greys.
+- Red restricted to action, countdown, risk and selection.
+- Drifting radial-gradient meshes with grain as the only rich colour; per-rarity palettes and one house mesh.
+- Barlow Condensed uppercase for names, titles, prices and numbers; Barlow for UI copy.
+- A single top-right chamfer on cards, buttons, bands and panels.
+- 1px bone hairlines at 8-12% for structure; depth comes from meshes and gradients, not shadows.
+
+## Colors
+
+Cold, low-chroma night with warm bone text and a single hot red; all saturated colour beyond red belongs to the meshes.
+
+### Primary
+- **Valorant Red** (red): the action colour. Primary buttons, the favourite badge, the countdown bar, the nav and tab-bar active underline, selected-state rings (chroma swatch, highlighted tile, focused input), the focus outline, text selection, the input caret, risk markers and error text. Hover lifts to **Red Hover** (red-hover); press sinks to **Red Deep** (red-deep).
+
+### Secondary
+- **Ember** (ember) and **Plum** (plum): mesh-only colours. Together with red they make the house mesh behind the account banner, page title bands and login. Never used as text, fill or border in the chrome.
+
+### Tertiary
+- **Rarity colours** (rarity-select, rarity-deluxe, rarity-premium, rarity-exclusive, rarity-ultra): the Riot-supplied tier colours. Each owns a mesh palette for its skin stages (see Components). As small text they are never used pure: the **rarityText** tint mixes the rarity colour 72% with bone in oklab (`color-mix(in oklab, <rarity> 72%, #ece8e1)`) to hold 4.5:1 on night. The pure colour appears only as mesh, and as the fill of an active rarity filter chip with night-950 text.
+- **Status** (ok, warn, plus red for danger): the risk vocabulary of the matches page and the "Riot connected" pulse dot. Markers use the status colour as text over a 14% oklab tint of itself.
+
+### Neutral
+- **Night 950** (night-950): text on red and bone fills; deepest shadow tone.
+- **Night 900** (night-900): page ground, top bar, tab bar, sticky filter bar.
+- **Night 850** (night-850): card and panel bodies; default mesh base.
+- **Night 800** (night-800): inputs, inactive chips, skeletons, hovered rows.
+- **Night 700 / 600** (night-700, night-600): ghost button rest and hover; icon wells.
+- **Bone** (bone): primary text and the active filter chip fill.
+- **Bone Soft** (bone-soft): secondary copy and descriptions.
+- **Bone Dim** (bone-dim): meta text, inactive nav, labels, placeholder.
+- **Hairlines**: bone at 6-12% alpha (rings, dividers, borders); hover raises card rings to 20%.
+
+### Named Rules
+**The Red Means Now Rule.** Red appears only for action, countdown, risk and selection. A red element that is none of these is a defect.
+
+**The Colour Lives In The Mesh Rule.** Ember, plum and pure rarity colours are mesh pigments. Chrome stays night and bone; small rarity text always goes through rarityText.
+
+**The Neighbour Hues Rule.** A mesh palette uses neighbouring tones of one hue plus a dark anchor, never its complement (mixing complements turns brown).
+
+## Typography
+
+**Display Font:** Barlow Condensed (with Barlow, ui-sans-serif)
+**Body Font:** Barlow (with ui-sans-serif, system-ui)
+
+**Character:** A tall, compressed uppercase display that reads like a scoreboard or a weapon plate, paired with the same family's regular width for calm, legible UI copy. Lining numerals everywhere; tabular numerals wherever a number can change.
+
+### Hierarchy
+- **Display** (700, 44px mobile / 60-64px desktop, 0.9, uppercase): page title bands and the account name; 48/72px for the featured bundle name only.
+- **Headline** (700, 28px / 32px, 1, uppercase, 0.02em): section headers ("Loja do dia"), weapon group headers at 26px, map names at 36px.
+- **Title** (700, 24px lg card / 20px md card, 1.02, uppercase): skin names on store cards; 17px 600 on collection tiles; 18px 600 in video lists.
+- **Numeral** (600-700, 18-30px, tabular): prices, wallet, countdown clock (26px, 0.04em), RR and counts. Display face, always `num` (tabular + lining).
+- **Body** (400, 15px, 1.625, max 44-60ch): explanations, empty states, panel copy.
+- **Body small** (400, 13-14px): meta lines (weapon, queue, time ago), hints.
+- **Label** (600, 13px, 0.1em, uppercase, bone-dim): content-group headings such as "Variantes", "Prévia em vídeo", form labels and the matches legend. Buttons and nav use the display face at 15-16px, 600, 0.06-0.08em uppercase.
+
+### Named Rules
+**The Scoreboard Number Rule.** Every price, wallet amount, clock, RR or count is set with tabular lining numerals; changing digits never shift layout.
+
+**The Condensed Names Rule.** Skin names, titles, nav and buttons are Barlow Condensed uppercase; running copy is never uppercase and never condensed.
+
+## Layout
+
+Operate-style product shell: a sticky 64px top bar (wordmark, four nav links, wallet, rank and Riot ID, exit) over a content column capped at 1440px with 16px gutters on mobile and 32px from `sm`. Pages open with a hero band (account banner on the store, PageTitle elsewhere), then stacked sections 48px apart, each led by a SectionHeader with the title left and a complement (countdown, count, action) right-aligned on the baseline.
+
+Grids: store and favourite cards 1 / 2 (`sm`) / 4 (`xl`) columns at 20px gaps, so the four daily skins sit in one row at 1440; collection tiles 2 / 3 / 4 / 6 columns at 16px. The skin detail page uses a fluid stage plus a 400px side column from `lg`. Bundle contents use a 1px-gap grid on a bone/8 ground, so hairlines appear as gaps.
+
+Responsive: below `md` (768px) the top nav hides and a fixed bottom tab bar takes over (four icon + label tabs, 64px tall, safe-area padded); main content gets 96px bottom padding to clear it. The wallet collapses to VP only below `sm`; rank and name show from `lg`. Collection filter rows become horizontal scrollers with hidden scrollbars inside a sticky bar under the header.
+
+## Elevation & Depth
+
+Flat by default. Depth comes from the meshes, from bottom-up night gradients that seat text on imagery, and from hairline rings, not from box shadows. Two soft shadows exist, both functional: a drop-shadow under weapon renders so guns float over their mesh, and one ambient shadow under the login card where it floats over a full-bleed mesh.
+
+### Shadow Vocabulary
+- **Weapon lift** (`filter: drop-shadow(0 18px 24px rgb(7 12 17 / 0.55))`): every WeaponImage.
+- **Floating panel** (`box-shadow: 0 30px 80px -20px rgb(7 12 17 / 0.8)`): the login card over the house mesh only.
+
+### Named Rules
+**The Mesh Is The Light Rule.** Surfaces never get shadows to look raised; a piece earns presence by carrying a mesh, and hover answers by brightening and saturating that mesh (brightness 1.1-1.12, saturate 1.25), not by lifting the card.
+
+## Shapes
+
+One corner, cut: the top-right corner of a piece is chamfered with a 45° clip-path; the other three stay square. The cut scales with the piece: 8px on buttons, badges, swatches and inputs; 12px on collection tiles and md cards; 14px default; 18px on large store cards; 20px on match cards; 24px on page title bands, the bundle feature and the login card; 28px on the account banner. The valbot mark is the same shape (a red plate with an 8/32 cut and a crosshair).
+
+Everything else is square: filter chips, icon wells, markers, error and empty-state panels. A 4px radius appears only on the quiet button and the exit icon button. Circles are reserved for status dots. Because the chamfer is a clip-path, borders are drawn as inset rings on an overlay span, never as CSS borders, so the hairline follows the cut.
+
+**The One Cut Rule.** A piece has exactly one cut corner, top-right; never round a chamfered piece and never cut more than one corner.
+
+## Components
+
+### Buttons
+Tactile plates, display-face uppercase, 40px tall (48px for the favourite action on the skin page).
+- **Shape:** 8px top-right chamfer.
+- **Primary:** red fill, night-950 text, 15px 600 at 0.06em, 16px side padding, optional 16px icon before the label; spinner replaces the icon while loading.
+- **Hover / Active / Disabled:** red-hover, red-deep, night-700 fill with bone-dim text; 150ms colour transition.
+- **Ghost:** night-700 at 70% with an inset bone/12 ring; hover night-600. Used for retry and the "already favourite" state.
+- **Quiet:** no fill, bone-soft text, 4px radius, bone/6 wash on hover.
+
+### Chips (filters)
+- **Style:** square, 36px, night-800, bone-soft 14px 500; active is bone fill with night-950 text.
+- **Rarity filters:** 32px, uppercase 13px with rarity icon and a tabular count; resting text in rarityText on night-850, active filled with the pure rarity colour and night-950 text.
+
+### Cards / Containers
+- **Corner Style:** top-right chamfer sized per Shapes.
+- **Background:** night-850 body; stage area carries a mesh.
+- **Shadow Strategy:** none (see Elevation & Depth).
+- **Border:** inset bone/8 ring on an overlay, bone/20 on hover, 2px red when highlighted or selected.
+- **Internal Padding:** 16px on cards, 12px on tiles, 24-32px on panels.
+
+### Inputs / Fields
+- **Style:** 48px, night-800, 8px chamfer, inset bone/12 ring, leading 18px bone-dim icon, red caret.
+- **Focus / Error:** 2px inset red ring; error text in red 14px below with `role="alert"`.
+
+### Navigation
+- **Top bar:** night-900, bone/8 bottom hairline, links in display 16px 600 at 0.08em uppercase, bone-dim at rest, bone on hover and active. The active link carries a 3px red underline at the bottom edge that slides between links with a shared-layout spring (stiffness 500, damping 40).
+- **Mobile tab bar:** fixed bottom, night-900, bone/10 top hairline, four equal tabs with a 20px icon over a 12px uppercase label; active tab is bone with a red icon and a 3px red bar at the top edge, sliding with the same spring.
+
+### Mesh (signature)
+Four absolutely positioned radial blobs in a "flow" layout (a large main field top-right, a wide 3.4:1 band crossing low at -16°, a smaller glow at centre, a dark anchor top-left behind text), each a `radial-gradient(closest-side, c, c 45% mixed, transparent)`. Each blob drifts on its own `drift` keyframe (translate up to about 8%, scale 0.94-1.12, rotate -6° to 8°), ease-in-out, alternate, 26-37s with negative delays so they never sync. A 22% fractal-noise grain overlays in `overlay` blend. Palettes run main field to detail to highlight to dark anchor:
+- **House:** red, plum, ember, night-900 on night-850.
+- **Select:** blues on #0c1626; **Deluxe:** teals on #071a1d; **Premium:** pink and plum on #180d1a; **Exclusive:** ember and red-deep on #1c0f0e; **Ultra:** golds and amber on #1a1409. Unknown rarities derive a palette by oklab mixing.
+- **Paused mode:** in lists (collection, search, favourites tiles) the mesh renders paused and only drifts while its tile is hovered. Reduced motion stops all drift.
+
+### PageTitle band
+The house mesh in a 24px-chamfer band at least 140px tall, darkened by a night-900 gradient from the bottom (85% to 35% to clear), the Display title bottom-left and an optional complement (count, countdown) bottom-right.
+
+### StoreSkinCard
+A rarity-mesh stage (16:10, 4:3 from `sm` on lg) with the weapon centred at 62% max height, a night-850 fade over the lower third, an optional red Favorita badge top-left, then name (Title), weapon and RarityTag below with the Price right-aligned in the display face. Enters with a 14px rise and fade, staggered 50ms per index. On hover the mesh scales 1.06 and brightens, and the gun springs 6px right, -2° and 1.04 scale.
+
+### SkinTile
+The collection-density version: 16:9 paused mesh stage, 12px chamfer, 17px name, meta line "weapon · rarity" with the separator in bone-dim and the rarity in rarityText. Hover scales the mesh 1.05 and nudges the gun 4px right at -2° over 500ms expo-out. Optional corner badge (bone "Equipada" plate) and trailing action (favourite star toggle in a 36px square well, red tint when on).
+
+### Price
+Tabular numerals with the VP icon at 1em before the amount; "Grátis" for zero, "Preço indisponível" in bone-dim for null; struck-through bone-dim for base prices.
+
+### Countdown
+A 13px uppercase bone-dim label beside a 26px display tabular clock, over a full-width 3px track (bone/10) with a red bar that drains as time runs out, animating width over 800ms expo-out.
+
+### Marker
+The risk tag on the matches page: square, 28px tall, 12px 600 uppercase at 0.08em with a 16px status icon, coloured in its status colour over a 14% tint of itself (Risco red, Atenção warn, Ok ok, Sem dados and Oculto bone-dim). It sits at the end of each player row on desktop. The match-level Verdict is the solid version: an 8px-chamfer plate filled with the worst status colour and night-950 display text.
+
+### Motion grammar
+One easing, `cubic-bezier(0.16, 1, 0.3, 1)` (expo-out), for entrances, mesh hover, image fades and bars. Entrances rise 12-18px while fading in over 450-700ms, staggered 50ms; below-fold sections trigger once on scroll. Springs for things that move under the hand: card guns (220/22), nav underlines (500/40), star toggles (500/18, scale from 0.4-0.5). Colour state changes are 150ms; ring changes 300ms. Meshes drift continuously at 26-37s. Under `prefers-reduced-motion` mesh drift stops and all durations collapse.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep red for action, countdown, risk and selection; use ghost or quiet buttons for everything secondary.
+- **Do** stage every skin on its rarity mesh, and pass small rarity text through rarityText (72% rarity, 28% bone in oklab).
+- **Do** pause meshes in any list that shows many skins and let them drift only on hover.
+- **Do** cut exactly the top-right corner, sized to the piece (8px buttons up to 28px hero), and draw its hairline as an inset ring.
+- **Do** set every number in tabular lining numerals, and names, titles and prices in Barlow Condensed uppercase.
+- **Do** switch to the bottom tab bar below 768px and pad content to clear it.
+- **Do** animate with the expo-out curve and springs only for hand-driven movement.
+
+### Don't:
+- **Don't** use red as decoration, a section accent or a heading colour.
+- **Don't** mix a hue with its complement in a mesh palette.
+- **Don't** use ember, plum or a pure rarity colour as chrome text or fill.
+- **Don't** round chamfered pieces or add box shadows to cards to make them look raised.
+- **Don't** animate every mesh on a dense grid.
+- **Don't** use Riot logos, Riot fonts or agent art; skin, rank, map and card images appear only as data from valorant-api.

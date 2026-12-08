@@ -1,0 +1,632 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T07:37:33+00:00",
+  "title": "Design System: valbot",
+  "extensions": {
+    "colorMeta": {
+      "night-950": {
+        "role": "neutral",
+        "displayName": "Night 950",
+        "canonical": "#070c11",
+        "tonalRamp": [
+          "#070c11",
+          "#0b131a",
+          "#0f1923",
+          "#15212c",
+          "#1d2b38",
+          "#2a3a49",
+          "#959891",
+          "#ece8e1"
+        ]
+      },
+      "night-900": {
+        "role": "neutral",
+        "displayName": "Night 900",
+        "canonical": "#0b131a",
+        "tonalRamp": [
+          "#070c11",
+          "#0b131a",
+          "#0f1923",
+          "#15212c",
+          "#1d2b38",
+          "#2a3a49",
+          "#959891",
+          "#ece8e1"
+        ]
+      },
+      "night-850": {
+        "role": "neutral",
+        "displayName": "Night 850",
+        "canonical": "#0f1923",
+        "tonalRamp": [
+          "#070c11",
+          "#0b131a",
+          "#0f1923",
+          "#15212c",
+          "#1d2b38",
+          "#2a3a49",
+          "#959891",
+          "#ece8e1"
+        ]
+      },
+      "night-800": {
+        "role": "neutral",
+        "displayName": "Night 800",
+        "canonical": "#15212c",
+        "tonalRamp": [
+          "#070c11",
+          "#0b131a",
+          "#0f1923",
+          "#15212c",
+          "#1d2b38",
+          "#2a3a49",
+          "#959891",
+          "#ece8e1"
+        ]
+      },
+      "night-700": {
+        "role": "neutral",
+        "displayName": "Night 700",
+        "canonical": "#1d2b38",
+        "tonalRamp": [
+          "#070c11",
+          "#0b131a",
+          "#0f1923",
+          "#15212c",
+          "#1d2b38",
+          "#2a3a49",
+          "#959891",
+          "#ece8e1"
+        ]
+      },
+      "night-600": {
+        "role": "neutral",
+        "displayName": "Night 600",
+        "canonical": "#2a3a49",
+        "tonalRamp": [
+          "#070c11",
+          "#0b131a",
+          "#0f1923",
+          "#15212c",
+          "#1d2b38",
+          "#2a3a49",
+          "#959891",
+          "#ece8e1"
+        ]
+      },
+      "bone": {
+        "role": "neutral",
+        "displayName": "Bone",
+        "canonical": "#ece8e1",
+        "tonalRamp": [
+          "#070c11",
+          "#0b131a",
+          "#0f1923",
+          "#15212c",
+          "#1d2b38",
+          "#2a3a49",
+          "#959891",
+          "#ece8e1"
+        ]
+      },
+      "bone-soft": {
+        "role": "neutral",
+        "displayName": "Bone Soft",
+        "canonical": "#c9c5bd",
+        "tonalRamp": [
+          "#070c11",
+          "#0b131a",
+          "#0f1923",
+          "#15212c",
+          "#1d2b38",
+          "#2a3a49",
+          "#959891",
+          "#ece8e1"
+        ]
+      },
+      "bone-dim": {
+        "role": "neutral",
+        "displayName": "Bone Dim",
+        "canonical": "#959891",
+        "tonalRamp": [
+          "#070c11",
+          "#0b131a",
+          "#0f1923",
+          "#15212c",
+          "#1d2b38",
+          "#2a3a49",
+          "#959891",
+          "#ece8e1"
+        ]
+      },
+      "red": {
+        "role": "primary",
+        "displayName": "Valorant Red",
+        "canonical": "#ff4655",
+        "tonalRamp": [
+          "oklch(15% 0.088 21)",
+          "oklch(26% 0.121 21)",
+          "oklch(38% 0.155 21)",
+          "oklch(49% 0.188 21)",
+          "oklch(61% 0.218 21)",
+          "oklch(72% 0.184 21)",
+          "oklch(84% 0.151 21)",
+          "oklch(95% 0.117 21)"
+        ]
+      },
+      "red-hover": {
+        "role": "primary",
+        "displayName": "Red Hover",
+        "canonical": "#ff5c69",
+        "tonalRamp": [
+          "oklch(15% 0.079 19)",
+          "oklch(26% 0.109 19)",
+          "oklch(38% 0.139 19)",
+          "oklch(49% 0.169 19)",
+          "oklch(61% 0.196 19)",
+          "oklch(72% 0.166 19)",
+          "oklch(84% 0.136 19)",
+          "oklch(95% 0.105 19)"
+        ]
+      },
+      "red-deep": {
+        "role": "primary",
+        "displayName": "Red Deep",
+        "canonical": "#c8303e",
+        "tonalRamp": [
+          "oklch(15% 0.075 21)",
+          "oklch(26% 0.104 21)",
+          "oklch(38% 0.132 21)",
+          "oklch(49% 0.161 21)",
+          "oklch(61% 0.186 21)",
+          "oklch(72% 0.157 21)",
+          "oklch(84% 0.129 21)",
+          "oklch(95% 0.100 21)"
+        ]
+      },
+      "ember": {
+        "role": "secondary",
+        "displayName": "Ember",
+        "canonical": "#ff8a4c",
+        "tonalRamp": [
+          "oklch(15% 0.064 47)",
+          "oklch(26% 0.089 47)",
+          "oklch(38% 0.113 47)",
+          "oklch(49% 0.138 47)",
+          "oklch(61% 0.159 47)",
+          "oklch(72% 0.135 47)",
+          "oklch(84% 0.110 47)",
+          "oklch(95% 0.086 47)"
+        ]
+      },
+      "plum": {
+        "role": "secondary",
+        "displayName": "Plum",
+        "canonical": "#6b2d5c",
+        "tonalRamp": [
+          "oklch(15% 0.043 338)",
+          "oklch(26% 0.060 338)",
+          "oklch(38% 0.076 338)",
+          "oklch(49% 0.092 338)",
+          "oklch(61% 0.107 338)",
+          "oklch(72% 0.090 338)",
+          "oklch(84% 0.074 338)",
+          "oklch(95% 0.058 338)"
+        ]
+      },
+      "ok": {
+        "role": "tertiary",
+        "displayName": "Clear Green",
+        "canonical": "#3fd08f",
+        "tonalRamp": [
+          "oklch(15% 0.062 159)",
+          "oklch(26% 0.085 159)",
+          "oklch(38% 0.109 159)",
+          "oklch(49% 0.132 159)",
+          "oklch(61% 0.153 159)",
+          "oklch(72% 0.129 159)",
+          "oklch(84% 0.106 159)",
+          "oklch(95% 0.082 159)"
+        ]
+      },
+      "warn": {
+        "role": "tertiary",
+        "displayName": "Caution Amber",
+        "canonical": "#f5b544",
+        "tonalRamp": [
+          "oklch(15% 0.058 78)",
+          "oklch(26% 0.080 78)",
+          "oklch(38% 0.102 78)",
+          "oklch(49% 0.124 78)",
+          "oklch(61% 0.144 78)",
+          "oklch(72% 0.121 78)",
+          "oklch(84% 0.099 78)",
+          "oklch(95% 0.077 78)"
+        ]
+      },
+      "rarity-select": {
+        "role": "tertiary",
+        "displayName": "Select Blue",
+        "canonical": "#5a9fe2",
+        "tonalRamp": [
+          "oklch(15% 0.049 249)",
+          "oklch(26% 0.067 249)",
+          "oklch(38% 0.086 249)",
+          "oklch(49% 0.104 249)",
+          "oklch(61% 0.121 249)",
+          "oklch(72% 0.102 249)",
+          "oklch(84% 0.084 249)",
+          "oklch(95% 0.065 249)"
+        ]
+      },
+      "rarity-deluxe": {
+        "role": "tertiary",
+        "displayName": "Deluxe Teal",
+        "canonical": "#009587",
+        "tonalRamp": [
+          "oklch(15% 0.043 183)",
+          "oklch(26% 0.059 183)",
+          "oklch(38% 0.075 183)",
+          "oklch(49% 0.092 183)",
+          "oklch(61% 0.106 183)",
+          "oklch(72% 0.090 183)",
+          "oklch(84% 0.073 183)",
+          "oklch(95% 0.057 183)"
+        ]
+      },
+      "rarity-premium": {
+        "role": "tertiary",
+        "displayName": "Premium Pink",
+        "canonical": "#d1548d",
+        "tonalRamp": [
+          "oklch(15% 0.067 355)",
+          "oklch(26% 0.093 355)",
+          "oklch(38% 0.118 355)",
+          "oklch(49% 0.144 355)",
+          "oklch(61% 0.166 355)",
+          "oklch(72% 0.141 355)",
+          "oklch(84% 0.115 355)",
+          "oklch(95% 0.090 355)"
+        ]
+      },
+      "rarity-exclusive": {
+        "role": "tertiary",
+        "displayName": "Exclusive Ember",
+        "canonical": "#f5955b",
+        "tonalRamp": [
+          "oklch(15% 0.055 51)",
+          "oklch(26% 0.076 51)",
+          "oklch(38% 0.097 51)",
+          "oklch(49% 0.118 51)",
+          "oklch(61% 0.136 51)",
+          "oklch(72% 0.115 51)",
+          "oklch(84% 0.094 51)",
+          "oklch(95% 0.073 51)"
+        ]
+      },
+      "rarity-ultra": {
+        "role": "tertiary",
+        "displayName": "Ultra Gold",
+        "canonical": "#fad663",
+        "tonalRamp": [
+          "oklch(15% 0.055 92)",
+          "oklch(26% 0.077 92)",
+          "oklch(38% 0.098 92)",
+          "oklch(49% 0.119 92)",
+          "oklch(61% 0.137 92)",
+          "oklch(72% 0.116 92)",
+          "oklch(84% 0.095 92)",
+          "oklch(95% 0.074 92)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page title bands, account name; 48/72px for the featured bundle."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headers, weapon group and map names."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Skin names on store cards (20px on md cards, 17px/600 on tiles)."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Prices, wallet, countdown, RR: display face, tabular lining."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Explanatory copy, 44-60ch."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Meta lines and hints."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase content-group headings and form labels in bone-dim."
+      }
+    },
+    "shadows": [
+      {
+        "name": "weapon-lift",
+        "value": "drop-shadow(0 18px 24px rgb(7 12 17 / 0.55))",
+        "purpose": "Filter on every weapon render so it floats over its mesh."
+      },
+      {
+        "name": "floating-panel",
+        "value": "0 30px 80px -20px rgb(7 12 17 / 0.8)",
+        "purpose": "Login card over the full-bleed house mesh only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The single easing for entrances, mesh hover, image fades and bars."
+      },
+      {
+        "name": "enter",
+        "value": "opacity 0→1, y 12-18px→0, 450-700ms, stagger 50ms",
+        "purpose": "Card, section and panel entrances; below-fold once on scroll."
+      },
+      {
+        "name": "mesh-drift",
+        "value": "drift keyframe, 26-37s ease-in-out infinite alternate, negative delays",
+        "purpose": "Continuous blob drift; paused in lists until hover; off under reduced motion."
+      },
+      {
+        "name": "spring-gun",
+        "value": "spring stiffness 220 damping 22",
+        "purpose": "Weapon nudge on store card hover."
+      },
+      {
+        "name": "spring-nav",
+        "value": "spring stiffness 500 damping 40",
+        "purpose": "Shared-layout red underline in top nav and tab bar."
+      },
+      {
+        "name": "spring-toggle",
+        "value": "spring stiffness 500 damping 18",
+        "purpose": "Star toggle pop from scale 0.4-0.5."
+      },
+      {
+        "name": "state-color",
+        "value": "150ms",
+        "purpose": "Button, chip and link colour changes."
+      },
+      {
+        "name": "ring",
+        "value": "300ms",
+        "purpose": "Card hairline brighten on hover."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      },
+      {
+        "name": "container",
+        "value": "1440px"
+      }
+    ],
+    "meshPalettes": {
+      "house": {
+        "base": "#0f1923",
+        "colors": [
+          "#ff4655",
+          "#6b2d5c",
+          "#ff8a4c",
+          "#0b131a"
+        ]
+      },
+      "select": {
+        "base": "#0c1626",
+        "colors": [
+          "#4f8fe0",
+          "#233f82",
+          "#9cc8ff",
+          "#0f1923"
+        ]
+      },
+      "deluxe": {
+        "base": "#071a1d",
+        "colors": [
+          "#00a896",
+          "#0b4f5c",
+          "#6fe3cc",
+          "#0f1923"
+        ]
+      },
+      "premium": {
+        "base": "#180d1a",
+        "colors": [
+          "#d1548d",
+          "#6b2d5c",
+          "#ff9ac6",
+          "#140f1f"
+        ]
+      },
+      "exclusive": {
+        "base": "#1c0f0e",
+        "colors": [
+          "#f08a4b",
+          "#b8303c",
+          "#ffc79a",
+          "#1a0f14"
+        ]
+      },
+      "ultra": {
+        "base": "#1a1409",
+        "colors": [
+          "#f2c64e",
+          "#c7712a",
+          "#fff0b3",
+          "#17120a"
+        ]
+      },
+      "fallback": "base #0f1923; [rarity, color-mix(in oklab, rarity 60%, #0b131a), color-mix(in oklab, rarity 50%, white), #0f1923]",
+      "rarityText": "color-mix(in oklab, <rarity> 72%, #ece8e1)"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The action plate: red, chamfered, display-face uppercase. Only for the main action.",
+      "html": "<button class=\"ds-btn-primary\">Reconectar</button>",
+      "css": ".ds-btn-primary{font-family:'Barlow Condensed','Barlow',sans-serif;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:0;background:#ff4655;color:#070c11;font-size:15px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);transition:background-color 150ms}.ds-btn-primary:hover{background:#ff5c69}.ds-btn-primary:active{background:#c8303e}.ds-btn-primary:focus-visible{outline:2px solid #ff4655;outline-offset:3px}.ds-btn-primary:disabled{background:#1d2b38;color:#959891;cursor:not-allowed}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary action on night with an inset hairline.",
+      "html": "<button class=\"ds-btn-ghost\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/></svg>Tentar de novo</button>",
+      "css": ".ds-btn-ghost{font-family:'Barlow Condensed','Barlow',sans-serif;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:0;background:rgb(29 43 56/.7);color:#ece8e1;box-shadow:inset 0 0 0 1px rgb(236 232 225/.12);font-size:15px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);transition:background-color 150ms}.ds-btn-ghost:hover{background:#2a3a49}.ds-btn-ghost:focus-visible{outline:2px solid #ff4655;outline-offset:3px}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Text-only tertiary action with a faint wash on hover.",
+      "html": "<button class=\"ds-btn-quiet\">Ver tudo</button>",
+      "css": ".ds-btn-quiet{font-family:'Barlow Condensed','Barlow',sans-serif;height:40px;padding:0 16px;border:0;border-radius:4px;background:transparent;color:#c9c5bd;font-size:15px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:color 150ms,background-color 150ms}.ds-btn-quiet:hover{color:#ece8e1;background:rgb(236 232 225/.06)}.ds-btn-quiet:focus-visible{outline:2px solid #ff4655;outline-offset:3px}"
+    },
+    {
+      "name": "Token Input",
+      "kind": "input",
+      "refersTo": "input-token",
+      "description": "Chamfered field with inset ring; red ring on focus and error.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Token do valbot</span><span class=\"ds-input\"><input type=\"password\" placeholder=\"VALBOT_TOKEN\"></span></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:12px;font-family:'Barlow',sans-serif}.ds-field-label{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#959891}.ds-input{display:flex;height:48px;align-items:center;background:#15212c;box-shadow:inset 0 0 0 1px rgb(236 232 225/.12);clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}.ds-input:focus-within{box-shadow:inset 0 0 0 2px #ff4655}.ds-input input{flex:1;height:100%;padding:0 14px;border:0;outline:0;background:transparent;color:#ece8e1;caret-color:#ff4655;font:inherit;font-size:16px}.ds-input input::placeholder{color:#959891}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-top-link",
+      "description": "Top bar links with the sliding 3px red underline on the active page.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" class=\"ds-nav-link is-active\">Loja</a><a href=\"#\" class=\"ds-nav-link\">Favoritas</a><a href=\"#\" class=\"ds-nav-link\">Coleção</a><a href=\"#\" class=\"ds-nav-link\">Partidas</a></nav>",
+      "css": ".ds-nav{display:flex;height:64px;background:#0b131a;border-bottom:1px solid rgb(236 232 225/.08)}.ds-nav-link{font-family:'Barlow Condensed','Barlow',sans-serif;position:relative;display:flex;align-items:center;padding:0 16px;color:#959891;text-decoration:none;font-size:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;transition:color 150ms}.ds-nav-link:hover,.ds-nav-link.is-active{color:#ece8e1}.ds-nav-link.is-active::after{content:'';position:absolute;left:16px;right:16px;bottom:0;height:3px;background:#ff4655}.ds-nav-link:focus-visible{outline:2px solid #ff4655;outline-offset:3px}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip-filter",
+      "description": "Square filter chip; active state inverts to bone.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip is-active\">Todas</button><button class=\"ds-chip\">Pistolas</button><button class=\"ds-chip ds-chip-rarity\">Ultra <span>3</span></button></div>",
+      "css": ".ds-chips{display:flex;gap:8px;font-family:'Barlow',sans-serif}.ds-chip{height:36px;padding:0 14px;border:0;background:#15212c;color:#c9c5bd;font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background-color 150ms,color 150ms}.ds-chip:hover{background:#1d2b38;color:#ece8e1}.ds-chip.is-active{background:#ece8e1;color:#070c11}.ds-chip-rarity{height:32px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;background:#0f1923;color:color-mix(in oklab,#fad663 72%,#ece8e1)}.ds-chip-rarity span{opacity:.7;font-variant-numeric:tabular-nums}.ds-chip:focus-visible{outline:2px solid #ff4655;outline-offset:3px}"
+    },
+    {
+      "name": "Store Skin Card",
+      "kind": "card",
+      "refersTo": "store-skin-card",
+      "description": "Rarity-mesh stage with the weapon centred; name, rarity and price below; hover brightens the mesh.",
+      "html": "<article class=\"ds-skin-card\"><div class=\"ds-stage\"><span class=\"ds-blob b1\"></span><span class=\"ds-blob b2\"></span><span class=\"ds-blob b3\"></span><span class=\"ds-badge\">Favorita</span></div><div class=\"ds-skin-body\"><div><h3>Ora by Onetap Sheriff</h3><p>Sheriff <span class=\"ds-rarity\">Ultra</span></p></div><span class=\"ds-price\">2.475</span></div></article>",
+      "css": ".ds-skin-card{position:relative;width:300px;background:#0f1923;color:#ece8e1;font-family:'Barlow',sans-serif;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);box-shadow:inset 0 0 0 1px rgb(236 232 225/.08)}.ds-stage{position:relative;aspect-ratio:4/3;overflow:hidden;background:#1a1409;transition:filter 600ms cubic-bezier(.16,1,.3,1)}.ds-skin-card:hover .ds-stage{filter:saturate(1.25) brightness(1.12)}.ds-blob{position:absolute;border-radius:50%;translate:-50% -50%;animation:ds-drift 28s ease-in-out infinite alternate}.b1{left:84%;top:16%;width:120%;aspect-ratio:1.25;background:radial-gradient(closest-side,#f2c64e,transparent)}.b2{left:40%;top:74%;width:170%;aspect-ratio:3.4;rotate:-16deg;background:radial-gradient(closest-side,#c7712a,transparent);opacity:.8}.b3{left:2%;top:14%;width:90%;aspect-ratio:1;background:radial-gradient(closest-side,#17120a,transparent)}@keyframes ds-drift{50%{transform:translate3d(6%,-5%,0) scale(1.12) rotate(8deg)}100%{transform:translate3d(-3.6%,4%,0) scale(.94) rotate(-6deg)}}.ds-badge{position:absolute;top:12px;left:12px;padding:4px 10px;background:#ff4655;color:#070c11;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}.ds-skin-body{display:flex;justify-content:space-between;gap:16px;padding:12px 16px 16px}.ds-skin-body h3{margin:0;font-family:'Barlow Condensed',sans-serif;font-size:24px;line-height:1.02;font-weight:700;letter-spacing:.02em;text-transform:uppercase}.ds-skin-body p{margin:6px 0 0;font-size:14px;color:#959891}.ds-rarity{margin-left:10px;font-size:13px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in oklab,#fad663 72%,#ece8e1)}.ds-price{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums lining-nums}@media (prefers-reduced-motion:reduce){.ds-blob{animation:none}}"
+    },
+    {
+      "name": "Countdown",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Label, tabular clock and the draining red bar for the store reset.",
+      "html": "<div class=\"ds-countdown\"><div class=\"ds-cd-row\"><span class=\"ds-cd-label\">Vira em</span><span class=\"ds-cd-clock\">16:29:47</span></div><div class=\"ds-cd-track\"><div class=\"ds-cd-bar\"></div></div></div>",
+      "css": ".ds-countdown{display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:220px;font-family:'Barlow',sans-serif;color:#ece8e1}.ds-cd-row{display:flex;align-items:baseline;gap:10px}.ds-cd-label{font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:#959891}.ds-cd-clock{font-family:'Barlow Condensed',sans-serif;font-size:26px;line-height:1;font-weight:600;letter-spacing:.04em;font-variant-numeric:tabular-nums lining-nums}.ds-cd-track{position:relative;width:100%;height:3px;background:rgb(236 232 225/.1);overflow:hidden}.ds-cd-bar{position:absolute;inset:0 auto 0 0;width:68%;background:#ff4655;transition:width 800ms cubic-bezier(.16,1,.3,1)}"
+    },
+    {
+      "name": "Risk Marker",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Status tag at the end of each player row: status colour over a 14% tint of itself.",
+      "html": "<div class=\"ds-markers\"><span class=\"ds-marker\" style=\"--c:#ff4655\">Risco</span><span class=\"ds-marker\" style=\"--c:#f5b544\">Atenção</span><span class=\"ds-marker\" style=\"--c:#3fd08f\">Ok</span><span class=\"ds-marker\" style=\"--c:#959891\">Oculto</span></div>",
+      "css": ".ds-markers{display:flex;flex-direction:column;gap:8px;width:116px}.ds-marker{display:inline-flex;align-items:center;height:28px;padding:0 8px;font-family:'Barlow',sans-serif;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:var(--c);background:color-mix(in oklab,var(--c) 14%,transparent)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Night Armory",
+    "overview": "A quiet night-blue shell that holds still so the skins can move. Every weapon is staged on its own living gradient mesh in the colour of its rarity, drifting slowly under a film of grain; everything around it (navigation, wallet, lists, analysis) is flat night, bone text and thin hairlines. The interface reads as a store you own rather than an admin dashboard: big condensed uppercase names, prices set like scoreboard figures, and one cut corner repeated on every piece.\n\nRed is not decoration. It is the one voice that says \"act now, time is running, this is risky, this is selected\", and it appears nowhere else in the chrome. Colour richness lives in the meshes, where rarity palettes and the house mesh (red, plum and ember on night) carry the atmosphere. The system is dense but calm: the 80-second agent-select read on the matches page and the 21h store reset are both served by tabular numbers and a draining red bar, not by alarm styling.",
+    "keyCharacteristics": [
+      "Night ground in six steps, bone text in three, no white and no grey-neutral greys.",
+      "Red restricted to action, countdown, risk and selection.",
+      "Drifting radial-gradient meshes with grain as the only rich colour; per-rarity palettes and one house mesh.",
+      "Barlow Condensed uppercase for names, titles, prices and numbers; Barlow for UI copy.",
+      "A single top-right chamfer on cards, buttons, bands and panels.",
+      "1px bone hairlines at 8-12% for structure; depth comes from meshes and gradients, not shadows."
+    ],
+    "rules": [
+      {
+        "name": "The Red Means Now Rule",
+        "body": "Red appears only for action, countdown, risk and selection. A red element that is none of these is a defect.",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour Lives In The Mesh Rule",
+        "body": "Ember, plum and pure rarity colours are mesh pigments. Chrome stays night and bone; small rarity text always goes through rarityText.",
+        "section": "colors"
+      },
+      {
+        "name": "The Neighbour Hues Rule",
+        "body": "A mesh palette uses neighbouring tones of one hue plus a dark anchor, never its complement (mixing complements turns brown).",
+        "section": "colors"
+      },
+      {
+        "name": "The Scoreboard Number Rule",
+        "body": "Every price, wallet amount, clock, RR or count is set with tabular lining numerals; changing digits never shift layout.",
+        "section": "typography"
+      },
+      {
+        "name": "The Condensed Names Rule",
+        "body": "Skin names, titles, nav and buttons are Barlow Condensed uppercase; running copy is never uppercase and never condensed.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mesh Is The Light Rule",
+        "body": "Surfaces never get shadows to look raised; a piece earns presence by carrying a mesh, and hover answers by brightening and saturating that mesh (brightness 1.1-1.12, saturate 1.25), not by lifting the card.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One Cut Rule",
+        "body": "A piece has exactly one cut corner, top-right; never round a chamfered piece and never cut more than one corner.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** keep red for action, countdown, risk and selection; use ghost or quiet buttons for everything secondary.",
+      "**Do** stage every skin on its rarity mesh, and pass small rarity text through rarityText (72% rarity, 28% bone in oklab).",
+      "**Do** pause meshes in any list that shows many skins and let them drift only on hover.",
+      "**Do** cut exactly the top-right corner, sized to the piece (8px buttons up to 28px hero), and draw its hairline as an inset ring.",
+      "**Do** set every number in tabular lining numerals, and names, titles and prices in Barlow Condensed uppercase.",
+      "**Do** switch to the bottom tab bar below 768px and pad content to clear it.",
+      "**Do** animate with the expo-out curve and springs only for hand-driven movement."
+    ],
+    "donts": [
+      "**Don't** use red as decoration, a section accent or a heading colour.",
+      "**Don't** mix a hue with its complement in a mesh palette.",
+      "**Don't** use ember, plum or a pure rarity colour as chrome text or fill.",
+      "**Don't** round chamfered pieces or add box shadows to cards to make them look raised.",
+      "**Don't** animate every mesh on a dense grid.",
+      "**Don't** use Riot logos, Riot fonts or agent art; skin, rank, map and card images appear only as data from valorant-api."
+    ]
+  }
+}
