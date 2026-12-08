@@ -5,7 +5,6 @@ const REAUTH_URL =
   "https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in" +
   "&client_id=play-valorant-web-prod&response_type=token%20id_token&nonce=1&scope=account%20openid";
 
-// O auth.riotgames.com costuma devolver 403 pra impressão TLS padrão do Node; essa lista de cifras imita o client.
 const tlsAgent = new https.Agent({
   ciphers: [
     "TLS_CHACHA20_POLY1305_SHA256",
@@ -18,7 +17,7 @@ const tlsAgent = new https.Agent({
 });
 const USER_AGENT = "RiotClient/99.0.0.0000000.0000000 rso-auth (Windows;10;;Professional, x64)";
 const COOKIES_KEY = "riot_cookies";
-const TOKEN_TTL_MS = 55 * 60_000; // o access_token dura 1h
+const TOKEN_TTL_MS = 55 * 60_000;
 
 export class AuthExpiredError extends Error {}
 
@@ -26,7 +25,6 @@ export type Session = { accessToken: string; entitlementsToken: string; puuid: s
 type CookieJar = Record<string, string>;
 type RawResponse = { status: number; headers: Record<string, string | string[] | undefined>; body: string };
 
-/** Aceita só o valor do ssid, "ssid=...", ou o header Cookie inteiro (melhor: dura mais). */
 export function parseCookieInput(input: string): CookieJar {
   const text = input.trim().replace(/^cookie:\s*/i, "");
   if (!text.includes("=")) return { ssid: text };
@@ -39,7 +37,6 @@ export function parseCookieInput(input: string): CookieJar {
   return jar;
 }
 
-/** A Riot gira os cookies a cada reauth; guardar os novos estende a sessão. */
 export function applySetCookie(jar: CookieJar, setCookie: string[] | undefined): void {
   for (const line of setCookie ?? []) {
     const pair = line.split(";")[0] ?? "";
@@ -79,7 +76,6 @@ async function authJson<T>(method: string, url: string, accessToken: string): Pr
   return JSON.parse(res.body) as T;
 }
 
-/** Sessão da Riot na VPS a partir do cookie salvo. Não guarda senha em lugar nenhum. */
 export class RiotAuth {
   #db: Db;
   #session?: Session & { expiresAt: number };

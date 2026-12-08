@@ -7,8 +7,10 @@ import { Toaster } from "./components/ui";
 import { usePath } from "./lib/router";
 import { CollectionPage } from "./pages/Collection";
 import { FavoritesPage } from "./pages/Favorites";
+import { FriendsPage } from "./pages/Friends";
 import { LoginPage } from "./pages/Login";
 import { MatchesPage } from "./pages/Matches";
+import { ProfilePage } from "./pages/Profile";
 import { SkinPage } from "./pages/Skin";
 import { StorePage } from "./pages/Store";
 
@@ -17,6 +19,9 @@ const TITLES: [RegExp, string][] = [
   [/^\/colecao/, "Coleção"],
   [/^\/partidas/, "Partidas"],
   [/^\/skin\//, "Skin"],
+  [/^\/perfil/, "Perfil"],
+  [/^\/amigos/, "Amigos"],
+  [/^\/jogador\//, "Jogador"],
   [/^\/entrar/, "Entrar"],
 ];
 
@@ -26,6 +31,10 @@ function page(path: string) {
   if (path.startsWith("/favoritas")) return <FavoritesPage />;
   if (path.startsWith("/colecao")) return <CollectionPage />;
   if (path.startsWith("/partidas")) return <MatchesPage />;
+  const player = path.match(/^\/jogador\/([\w-]+)/);
+  if (player) return <ProfilePage puuid={player[1]!} />;
+  if (path.startsWith("/perfil")) return <ProfilePage />;
+  if (path.startsWith("/amigos")) return <FriendsPage />;
   return <StorePage />;
 }
 
@@ -37,7 +46,6 @@ function App() {
   }, [path]);
 
   if (path.startsWith("/entrar")) return <LoginPage />;
-  // A troca de página é animada pela transição de vista do navegador (lib/router).
   return (
     <>
       <Shell path={path}>

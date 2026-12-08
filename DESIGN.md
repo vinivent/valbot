@@ -231,11 +231,11 @@ Cold, low-chroma night with warm bone text and a single hot red; all saturated c
 
 ## Layout
 
-Operate-style product shell: a sticky 64px top bar (wordmark, four nav links, wallet, rank and Riot ID, exit) over a content column capped at 1440px with 16px gutters on mobile and 32px from `sm`. Pages open with a hero band (account banner on the store, PageTitle elsewhere), then stacked sections 48px apart, each led by a SectionHeader with the title left and a complement (countdown, count, action) right-aligned on the baseline.
+Operate-style product shell: a sticky 64px top bar (wordmark, five nav links, wallet, rank and Riot ID linking to the profile, the Grupo button, exit) over a content column capped at 1440px with 16px gutters on mobile and 32px from `sm`. Pages open with a hero band (account banner on the store, PageTitle elsewhere), then stacked sections 48px apart, each led by a SectionHeader with the title left and a complement (countdown, count, action) right-aligned on the baseline.
 
 Grids: store and favourite cards 1 / 2 (`sm`) / 4 (`xl`) columns at 20px gaps, so the four daily skins sit in one row at 1440; collection tiles 2 / 3 / 4 / 6 columns at 16px. The skin detail page uses a fluid stage plus a 400px side column from `lg`. Bundle contents use a 1px-gap grid on a bone/8 ground, so hairlines appear as gaps.
 
-Responsive: below `md` (768px) the top nav hides and a fixed bottom tab bar takes over (four icon + label tabs, 64px tall, safe-area padded); main content gets 96px bottom padding to clear it. The wallet collapses to VP only below `sm`; rank and name show from `lg`. Collection filter rows become horizontal scrollers with hidden scrollbars inside a sticky bar under the header.
+Responsive: below `md` (768px) the top nav hides and a fixed bottom tab bar takes over (five icon + label tabs, 64px tall, safe-area padded); main content gets 96px bottom padding to clear it. The wallet collapses to VP only below `sm`; rank and name show from `lg`. Collection filter rows become horizontal scrollers with hidden scrollbars inside a sticky bar under the header.
 
 ## Elevation & Depth
 
@@ -287,7 +287,7 @@ Tactile plates, display-face uppercase, 40px tall (48px for the favourite action
 ### Navigation
 - **Logo:** the red helmet-in-ring mark (`web/src/assets/valbot-mark.png`, transparent, #FF4655) at 32px in the top bar and 44px on the login card, beside the "valbot" wordmark in the display face. On hover it tilts -6° and scales 1.05. Favicons are the same mark (`favicon.png` transparent, `apple-touch-icon.png` on night-900).
 - **Top bar:** night-900, bone/8 bottom hairline; once the page scrolls past 8px it turns into glass (night-900 at 80%, 24px backdrop blur, a soft drop shadow), links in display 16px 600 at 0.08em uppercase, bone-dim at rest, bone on hover and active. The active link carries a 3px red underline at the bottom edge that slides between links with a shared-layout spring (stiffness 500, damping 40).
-- **Mobile tab bar:** fixed bottom, night-900, bone/10 top hairline, four equal tabs with a 20px icon over a 12px uppercase label; active tab is bone with a red icon and a 3px red bar at the top edge, sliding with the same spring.
+- **Mobile tab bar:** fixed bottom, night-900, bone/10 top hairline, five equal tabs with a 20px icon over a 12px uppercase label; active tab is bone with a red icon and a 3px red bar at the top edge, sliding with the same spring.
 
 ### Mesh (signature)
 Four absolutely positioned radial blobs in a "flow" layout (a large main field top-right, a wide 3.4:1 band crossing low at -16°, a smaller glow at centre, a dark anchor top-left behind text), each a `radial-gradient(closest-side, c, c 45% mixed, transparent)`. Each blob drifts on its own `drift` keyframe (translate up to about 8%, scale 0.94-1.12, rotate -6° to 8°), ease-in-out, alternate, 26-37s with negative delays so they never sync. A 22% fractal-noise grain overlays in `overlay` blend. Palettes run main field to detail to highlight to dark anchor:
@@ -316,6 +316,16 @@ A 13px uppercase bone-dim label beside a 26px display tabular clock whose digits
 ### Marker
 The risk tag on the matches page: square, 28px tall, 12px 600 uppercase at 0.08em with a 16px status icon, coloured in its status colour over a 14% tint of itself (Risco red, Atenção warn, Ok ok, Sem dados and Oculto bone-dim). It sits at the end of each player row on desktop. The match-level Verdict is the solid version: an 8px-chamfer plate filled with the worst status colour and night-950 display text.
 
+### Profile
+Same hero as the account banner (house mesh, player card wide art masked in from the right, 28px cut): Riot ID in Display, level and title below, and two RankPlates on the right, "Rank atual" with the RR bar in the tier's own colour and "Pico da carreira" with the act it happened in. Under it the career strip: one night-850 panel split by hairlines into "Competitivo, todos os atos", the current act and the recent matches, each a row of Label over a 30px tabular numeral. Then "Últimas partidas" beside "Maestria de agente" (400px column), and "Accolades" full width as a 1px-gap grid (6 columns at `lg`) of ×count numerals with the record line in bone-dim.
+### Match row
+A scoreboard strip in a night-850 list: a 3px result stripe on the left edge (ok for wins, bone/25 for losses, bone/10 for draws, never red), a 44px agent icon well, the map in 20px Display with "queue · time ago", the result word over the scoreline, then K/D/A, ACS, ADR and HS as Label over tabular numbers, and up to two accolade tags (square, bone/8, 12px uppercase) plus "+N". The map's list image sits behind the right 60% at 25% opacity, masked to the left. Deathmatch rows show dashes instead of per-round numbers.
+### Friend row
+Avatar (the player card's small art in an 8px-cut square, or the initial on night-700) with a status dot on its corner: ok for in a match (pinging) and online, warn for away, bone-dim for offline. Riot ID 16px 600 with the tag in bone-dim, the activity line below ("Na fila · Competitivo · 1:42", "Competitivo · Summit · 10–9", "Visto há 3 horas"), then RankInline (icon, name, RR) and PeakInline from `sm`/`lg`, a compact rank icon with RR on phones, a quiet message icon button and a chevron. The whole row links to the profile. Groups are "Em partida", "Online" and a collapsed "Offline".
+### Chat panel
+A right-hand 420px sheet (full screen below `md`) on night-850 with a bone/10 left hairline, sliding in over 450ms expo-out. Header "Conversa" label over the Riot ID. Messages are square plates: theirs night-700 with bone text, yours bone with night-950 text, grouped within 5 minutes, with day dividers in Label style. The composer is the input style with a red 36px send plate; Enter sends, Shift+Enter breaks the line.
+### Party dialog
+A native modal `dialog`, 640px max, night-850 with a 20px cut and a blurred night-950/70 backdrop. Phase label ("No lobby", "Procurando partida") over the queue name in 26px Display; while queueing the elapsed time runs in red tabular Display (a running clock). The owner gets the queue modes as filter chips. Members are rows with avatar, Riot ID, "Dono"/"Você"/"Não está pronto" and their rank and peak. The footer holds the one action: red "Procurar partida" in the lobby, ghost "Sair da fila" while queueing.
 ### Motion grammar
 One easing, `cubic-bezier(0.16, 1, 0.3, 1)` (expo-out), for entrances, mesh hover, image fades and bars. Entrances rise 12-18px while fading in over 450-700ms, staggered 50ms; below-fold sections trigger once on scroll. Springs for things that move under the hand: card guns (220/22), nav underlines (500/40), star toggles (500/18, scale from 0.4-0.5). Colour state changes are 150ms; ring changes 300ms. Meshes drift continuously at 26-37s. Page changes use the browser's View Transitions: the old page crossfades out over 280ms while the clicked card's stage morphs into the skin page stage over 550ms (and back into its card on return); the header and tab bar hold still. Cards prefetch the skin on hover so the page opens complete; when it has not arrived the page opens with the card's name, image and rarity and fills in. Content that replaces a skeleton enters with a 400ms fade and 6px rise. Favouriting bursts eight red sparks out of the star and raises a toast (night-700 plate, 8px chamfer, spring 420/32) above the tab bar; removing offers "Desfazer" for 6 seconds. Under `prefers-reduced-motion` view transitions, tilt and sheen are skipped, mesh drift stops and all durations collapse.
 
@@ -336,4 +346,5 @@ One easing, `cubic-bezier(0.16, 1, 0.3, 1)` (expo-out), for entrances, mesh hove
 - **Don't** use ember, plum or a pure rarity colour as chrome text or fill.
 - **Don't** round chamfered pieces or add box shadows to cards to make them look raised.
 - **Don't** animate every mesh on a dense grid.
-- **Don't** use Riot logos, Riot fonts or agent art; skin, rank, map and card images appear only as data from valorant-api.
+- **Don't** use Riot logos, Riot fonts or agent art; skin, rank, map, card and agent-icon images appear only as data from valorant-api (an agent icon identifies who was played, never decorates).
+- **Don't** colour a loss red: results use ok for wins and bone for everything else.

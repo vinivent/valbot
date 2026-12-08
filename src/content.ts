@@ -1,11 +1,9 @@
-// Dados estáticos (nomes, imagens, elos, mapas) da valorant-api.com: grátis e sem chave.
 const BASE = "https://valorant-api.com/v1";
 
 export type Chroma = { uuid: string; name: string; render: string | null; swatch: string | null; video: string | null };
 export type Level = { uuid: string; name: string; icon: string | null; video: string | null; kind: string | null };
 export type Rarity = { uuid: string; name: string; color: string; icon: string; rank: number };
 
-/** Skin com nome em inglês (como no jogo em inglês). `localName` é o nome em pt-BR, só pra busca. */
 export type Skin = {
   uuid: string;
   name: string;
@@ -21,6 +19,9 @@ export type Skin = {
 };
 
 export type Tier = { tier: number; name: string; icon: string | null; color: string | null };
+export type TierTables = { tables: Map<string, Map<number, Tier>>; latest: string };
+export type Act = { uuid: string; label: string; start: number; end: number; tiers: string | null };
+export type Agent = { uuid: string; name: string; icon: string | null; role: string | null };
 export type MapInfo = { name: string; splash: string | null; icon: string | null };
 export type Bundle = { uuid: string; name: string; image: string | null };
 
@@ -50,7 +51,13 @@ function titleCase(text: string): string {
   return text.toLocaleLowerCase("pt-BR").replace(/(^|\s)\p{L}/gu, (c) => c.toLocaleUpperCase("pt-BR"));
 }
 
-/** "Standard Vandal", "Random Favorite Skin": não são skins que dá pra comprar. */
+function seasonName(text: string): string {
+  return text
+    .split(/(\s+)/)
+    .map((word) => (/^(?:[ivx]+|v\d+)$/i.test(word) ? word.toUpperCase() : titleCase(word)))
+    .join("");
+}
+
 function isDefaultSkin(name: string, rarity: string | null): boolean {
   return !rarity && (/^Standard /.test(name) || name === "Random Favorite Skin" || name === "Melee");
 }
@@ -58,13 +65,12 @@ function isDefaultSkin(name: string, rarity: string | null): boolean {
 export class Content {
   #language: string;
 
-  /** `language` vale pra elos e mapas. Skins ficam sempre em inglês. */
   constructor(language: string) {
     this.#language = language;
   }
 
   async #get<T>(path: string, language: string | null = this.#language): Promise<T> {
-    const url = `${BASE}${path}${language ? `?language=${language}` : ""}`;
+    const url = `${BASE}${path}${language ? `${path.includes("?") ? "&" : "?"}language=${language}` : ""}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) throw new Error(`valorant-api.com ${path} → HTTP ${res.status}`);
     return ((await res.json()) as { data: T }).data;
@@ -90,7 +96,6 @@ export class Content {
       levels: { uuid: string; displayName: string; displayIcon: string | null; streamedVideo: string | null; levelItem: string | null }[];
     };
     type RawWeapon = { uuid: string; displayName: string; category: string; skins: RawSkin[] };
-    // Nome em pt-BR também, pra busca: "vandal saqueador" acha a Reaver Vandal.
     const [weapons, local] = await Promise.all([
       this.#get<RawWeapon[]>("/weapons", "en-US"),
       this.#get<{ uuid: string; displayName: string }[]>("/weapons/skins", "pt-BR").catch(() => []),
@@ -128,7 +133,6 @@ export class Content {
         });
       }
     }
-    // A loja devolve o UUID do nível da skin, não da skin.
     const byLevel = new Map<string, Skin>();
     const byUuid = new Map<string, Skin>();
     const byChroma = new Map<string, Skin>();
@@ -140,13 +144,49 @@ export class Content {
     return { all, byLevel, byUuid, byChroma };
   });
 
-  tiers = memo(12 * 60 * 60_000, async () => {
+  tierTables = memo(12 * 60 * 60_000, async (): Promise<TierTables> => {
     type Raw = { tier: number; tierName: string; smallIcon: string | null; largeIcon: string | null; color: string | null };
-    const episodes = await this.#get<{ tiers: Raw[] }[]>("/competitivetiers");
-    const latest = episodes.at(-1)?.tiers ?? [];
-    return new Map<number, Tier>(
-      latest.map((t) => [t.tier, { tier: t.tier, name: titleCase(t.tierName), icon: t.largeIcon ?? t.smallIcon, color: t.color ? `#${t.color.slice(0, 6)}` : null }]),
+    const episodes = await this.#get<{ uuid: string; tiers: Raw[] }[]>("/competitivetiers");
+    const tables = new Map(
+      episodes.map((e) => [
+        e.uuid,
+        new Map<number, Tier>(
+          e.tiers.map((t) => [t.tier, { tier: t.tier, name: titleCase(t.tierName), icon: t.largeIcon ?? t.smallIcon, color: t.color ? `#${t.color.slice(0, 6)}` : null }]),
+        ),
+      ]),
     );
+    return { tables, latest: episodes.at(-1)?.uuid ?? "" };
+  });
+
+  async tiers(): Promise<Map<number, Tier>> {
+    const { tables, latest } = await this.tierTables();
+    return tables.get(latest) ?? new Map();
+  }
+
+  acts = memo(12 * 60 * 60_000, async () => {
+    type RawSeason = { uuid: string; displayName: string; title: string | null; type: string | null; startTime: string; endTime: string; parentUuid: string | null };
+    const [seasons, competitive] = await Promise.all([
+      this.#get<RawSeason[]>("/seasons"),
+      this.#get<{ seasonUuid: string; competitiveTiersUuid: string }[]>("/seasons/competitive", null),
+    ]);
+    const byUuid = new Map(seasons.map((s) => [s.uuid, s]));
+    const tables = new Map(competitive.map((c) => [c.seasonUuid, c.competitiveTiersUuid]));
+    const label = (s: RawSeason) => {
+      if (s.title) return seasonName(s.title.replace(/\s*\/\/\s*/, " · "));
+      const parent = byUuid.get(s.parentUuid ?? "");
+      return parent ? `${seasonName(parent.displayName)} · ${seasonName(s.displayName)}` : seasonName(s.displayName);
+    };
+    return new Map<string, Act>(
+      seasons
+        .filter((s) => s.type === "EAresSeasonType::Act")
+        .map((s) => [s.uuid, { uuid: s.uuid, label: label(s), start: Date.parse(s.startTime), end: Date.parse(s.endTime), tiers: tables.get(s.uuid) ?? null }]),
+    );
+  });
+
+  agents = memo(12 * 60 * 60_000, async () => {
+    type Raw = { uuid: string; displayName: string; displayIcon: string | null; displayIconSmall: string | null; role: { displayName: string } | null };
+    const agents = await this.#get<Raw[]>("/agents?isPlayableCharacter=true");
+    return new Map<string, Agent>(agents.map((a) => [a.uuid, { uuid: a.uuid, name: a.displayName, icon: a.displayIconSmall ?? a.displayIcon, role: a.role?.displayName ?? null }]));
   });
 
   maps = memo(12 * 60 * 60_000, async () => {

@@ -27,7 +27,6 @@ export function kvSet(db: Db, key: string, value: string): void {
   db.prepare("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
 }
 
-/** Cache em SQLite. ttlMs null = para sempre (detalhes de partida antiga nunca mudam). */
 export async function cached<T>(db: Db, key: string, ttlMs: number | null, load: () => Promise<T>): Promise<T> {
   const row = db.prepare("SELECT value, expires_at FROM cache WHERE key = ?").get(key) as
     | { value: string; expires_at: number | null }
@@ -40,7 +39,6 @@ export async function cached<T>(db: Db, key: string, ttlMs: number | null, load:
   return value;
 }
 
-/** Histórico das análises de partida, pra plataforma. */
 export function saveMatch(db: Db, report: { matchId: string; analyzedAt?: number }): void {
   db.prepare(
     "INSERT INTO matches (match_id, analyzed_at, report) VALUES (?, ?, ?) ON CONFLICT(match_id) DO UPDATE SET analyzed_at = excluded.analyzed_at, report = excluded.report",

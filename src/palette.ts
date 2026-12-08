@@ -1,4 +1,3 @@
-// Paleta de uma skin: as cores que mais aparecem na imagem dela, com nome em português.
 import type { Db } from "./db.ts";
 import { decodePng, type Image } from "./png.ts";
 
@@ -21,7 +20,6 @@ export const COLORS = {
 } as const;
 export type ColorName = keyof typeof COLORS;
 
-/** Dá nome a um pixel. Neutros por luz e saturação; o resto pelo matiz. */
 export function colorName(r: number, g: number, b: number): ColorName {
   const max = Math.max(r, g, b) / 255;
   const min = Math.min(r, g, b) / 255;
@@ -50,10 +48,6 @@ export function colorName(r: number, g: number, b: number): ColorName {
 export const NEUTRAL = new Set<ColorName>(["Preto", "Cinza", "Branco"]);
 const hex = (n: number) => Math.round(n).toString(16).padStart(2, "0");
 
-/**
- * As cores com pelo menos 7% da imagem, da maior pra menor, no máximo quatro.
- * Pixel saturado pesa mais: o detalhe colorido é o que o olho guarda, não o metal escuro da arma.
- */
 export function paletteOf(image: Image): Swatch[] {
   const { width, height, data } = image;
   const step = Math.max(1, Math.floor(Math.sqrt((width * height) / 40_000)));
@@ -84,7 +78,6 @@ export function paletteOf(image: Image): Swatch[] {
     .slice(0, 4);
 }
 
-/** Paletas guardadas no SQLite: a imagem de uma skin não muda, então calcula uma vez só. */
 export function createPaletteStore(db: Db) {
   const rows = db.prepare("SELECT skin_uuid, icon, palette FROM palettes").all() as { skin_uuid: string; icon: string; palette: string }[];
   const memory = new Map(rows.map((r) => [r.skin_uuid, { icon: r.icon, palette: JSON.parse(r.palette) as Swatch[] }]));
@@ -106,7 +99,6 @@ export function createPaletteStore(db: Db) {
       const hit = memory.get(uuid);
       return hit && hit.icon === icon ? hit.palette : null;
     },
-    /** Calcula, em segundo plano e três por vez, as paletas que faltam. */
     warm(skins: { uuid: string; icon: string | null }[]): Promise<void> {
       running ??= (async () => {
         const queue = skins.filter((s): s is { uuid: string; icon: string } => !!s.icon && memory.get(s.uuid)?.icon !== s.icon);

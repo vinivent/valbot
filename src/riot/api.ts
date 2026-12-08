@@ -1,6 +1,5 @@
 import type { Session } from "./auth.ts";
 
-// Base64 fixo da doc da comunidade (techchrism/valorant-api-docs): PC, Windows 10.
 const CLIENT_PLATFORM =
   "ew0KCSJwbGF0Zm9ybVR5cGUiOiAiUEMiLA0KCSJwbGF0Zm9ybU9TIjogIldpbmRvd3MiLA0KCSJwbGF0Zm9ybU9TVmVyc2lvbiI6ICIxMC4wLjE5MDQyLjEuMjU2LjY0Yml0IiwNCgkicGxhdGZvcm1DaGlwc2V0IjogIlVua25vd24iDQp9";
 
@@ -78,15 +77,69 @@ export type CompetitiveUpdate = {
   AFKPenalty: number;
 };
 
+export type MatchPlayer = {
+  subject: string;
+  teamId: string;
+  characterId: string;
+  competitiveTier: number;
+  playerCard: string;
+  playerTitle: string;
+  accountLevel: number;
+  stats: { score: number; roundsPlayed: number; kills: number; deaths: number; assists: number } | null;
+};
+
+export type RoundDamage = { legshots: number; bodyshots: number; headshots: number; damage: number };
+
 export type MatchDetails = {
-  matchInfo: { matchId: string; queueID: string; gameStartMillis: number };
-  players: {
-    subject: string;
-    teamId: string;
-    stats: { score: number; roundsPlayed: number; kills: number; deaths: number; assists: number } | null;
-  }[];
-  teams: { teamId: string; won: boolean; roundsPlayed: number }[] | null;
-  roundResults: unknown[] | null;
+  matchInfo: { matchId: string; mapId: string; queueID: string; gameStartMillis: number; gameLengthMillis: number | null; isCompleted: boolean };
+  players: MatchPlayer[];
+  teams: { teamId: string; won: boolean; roundsPlayed: number; roundsWon: number; numPoints: number }[] | null;
+  roundResults: { playerStats: { subject: string; damage: RoundDamage[] | null }[] | null }[] | null;
+};
+
+export type SeasonalInfo = {
+  SeasonID: string;
+  NumberOfWins: number;
+  NumberOfGames: number;
+  Rank: number;
+  CompetitiveTier: number;
+  RankedRating: number;
+  WinsByTier: Record<string, number> | null;
+};
+
+export type Mmr = {
+  LatestCompetitiveUpdate: (CompetitiveUpdate & { SeasonID: string; QueueID: string }) | null;
+  QueueSkills: { competitive?: { SeasonalInfoBySeasonID: Record<string, SeasonalInfo> | null } } | null;
+};
+
+export type MatchHistory = { History: { MatchID: string; GameStartTime: number; QueueID: string }[] | null };
+
+export type AccoladeRecord = { id: string; tempC: number; tempB: number };
+export type Accolades = {
+  tempS: Record<string, { tempA: Record<string, AccoladeRecord> | null }> | null;
+  tempM: { id: string; tempG: number; tempP: Record<string, { tempA: Record<string, { id: string; tempV: number }> | null }> | null }[] | null;
+};
+
+export type Mastery = {
+  Bonsais: { BonsaiID: string; Flourish: { ShortLevel?: number; LongLevel?: number; Points?: number } | null; TrackProgressList: { TrackLevel?: number }[] | null }[] | null;
+};
+
+export type PartyMember = {
+  Subject: string;
+  CompetitiveTier: number;
+  IsOwner?: boolean;
+  IsReady?: boolean;
+  PlayerIdentity: { PlayerCardID: string; PlayerTitleID: string; AccountLevel: number; Incognito?: boolean; HideAccountLevel?: boolean } | null;
+};
+
+export type Party = {
+  ID: string;
+  State: string;
+  Accessibility: string;
+  MatchmakingData: { QueueID: string } | null;
+  EligibleQueues: string[] | null;
+  QueueEntryTime: string | null;
+  Members: PartyMember[];
 };
 
 export type NameEntry = { Subject: string; GameName: string; TagLine: string };
@@ -96,7 +149,6 @@ export type Loadout = {
   Identity: { PlayerCardID: string; PlayerTitleID: string; AccountLevel: number; HideAccountLevel: boolean };
 };
 
-/** Tipos de item da loja (ItemTypeID). */
 export const ITEM_TYPES = { skinLevel: "e7c63390-eda7-46e0-bb7a-a6abdacd2433", skinChroma: "3ad1b2b2-acdb-4524-852f-954a76ddae0a" };
 
 export function createRiotApi(session: Session, clientVersion: string, region: string, shard: string) {
@@ -118,7 +170,8 @@ export function createRiotApi(session: Session, clientVersion: string, region: s
       signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) throw new RiotHttpError(res.status, `${method} ${new URL(url).pathname} → HTTP ${res.status}`);
-    return (await res.json()) as T;
+    const text = await res.text();
+    return (text ? JSON.parse(text) : null) as T;
   }
 
   return {
@@ -127,7 +180,6 @@ export function createRiotApi(session: Session, clientVersion: string, region: s
       try {
         return await call<Storefront>("POST", `${pd}/store/v3/storefront/${puuid}`, {});
       } catch (error) {
-        // Rota antiga, caso a Riot volte atrás.
         if (error instanceof RiotHttpError && (error.status === 404 || error.status === 405)) {
           return call<Storefront>("GET", `${pd}/store/v2/storefront/${puuid}`);
         }
@@ -146,9 +198,18 @@ export function createRiotApi(session: Session, clientVersion: string, region: s
     wallet: () => call<{ Balances: Record<string, number> }>("GET", `${pd}/store/v1/wallet/${puuid}`),
     loadout: () => call<Loadout>("GET", `${pd}/personalization/v3/players/${puuid}/playerloadout`),
     accountXp: () => call<{ Progress: { Level: number; XP: number } }>("GET", `${pd}/account-xp/v1/players/${puuid}`),
-    /** Itens que a conta tem, de um tipo (skins, chromas...). */
     entitlements: (itemType: string) =>
       call<{ Entitlements: { TypeID: string; ItemID: string }[] | null }>("GET", `${pd}/store/v1/entitlements/${puuid}/${itemType}`),
+    mmr: (player: string) => call<Mmr>("GET", `${pd}/mmr/v1/players/${player}`),
+    matchHistory: (player: string, count: number) => call<MatchHistory>("GET", `${pd}/match-history/v1/history/${player}?startIndex=0&endIndex=${count}`),
+    accolades: (player: string) => call<Accolades>("GET", `${pd}/accolades/v1/players/${player}`),
+    mastery: (player: string) => call<Mastery>("GET", `${pd}/bloomline/v0/players/${player}`),
+    currentParty: () => call<{ CurrentPartyID: string }>("GET", `${glz}/parties/v1/players/${puuid}`),
+    party: (partyId: string) => call<Party>("GET", `${glz}/parties/v1/parties/${partyId}`),
+    startMatchmaking: (partyId: string) => call<Party>("POST", `${glz}/parties/v1/parties/${partyId}/matchmaking/join`),
+    stopMatchmaking: (partyId: string) => call<Party>("POST", `${glz}/parties/v1/parties/${partyId}/matchmaking/leave`),
+    setQueue: (partyId: string, queueId: string) => call<Party>("POST", `${glz}/parties/v1/parties/${partyId}/queue`, { queueID: queueId }),
+    coreGamePlayer: () => call<{ MatchID: string }>("GET", `${glz}/core-game/v1/players/${puuid}`),
   };
 }
 

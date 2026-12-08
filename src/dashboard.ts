@@ -1,5 +1,6 @@
-// Dados da plataforma web: junta a API da Riot com as imagens e nomes da valorant-api.
 import type { App } from "./app.ts";
+import { settle } from "./async.ts";
+import { whenConnected } from "./connection.ts";
 import type { Rarity, Skin } from "./content.ts";
 import { cached, listMatches } from "./db.ts";
 import { listFavs } from "./favs.ts";
@@ -19,17 +20,6 @@ const WEAPON_ORDER = ["Classic", "Shorty", "Frenzy", "Ghost", "Bandit", "Sheriff
 const weaponRank = (w: { category?: string | null; weapon?: string | null }) =>
   CATEGORY_ORDER.indexOf(w.category ?? "Other") * 100 + (WEAPON_ORDER.indexOf(w.weapon ?? "") + 1 || 99);
 
-async function settle<T>(promise: Promise<T>): Promise<T | null> {
-  try {
-    return await promise;
-  } catch (error) {
-    if (error instanceof AuthExpiredError) throw error;
-    console.error("[dashboard]", (error as Error).message);
-    return null;
-  }
-}
-
-/** Skins que dá pra favoritar no site: Premium pra cima e com animação (mais de um nível ou vídeo). */
 const favoritable = (skin: Skin, rarities: Map<string, Rarity>) =>
   (rarities.get(skin.rarity ?? "")?.rank ?? -1) >= 2 && ((skin.levels?.length ?? 0) > 1 || !!skin.levels?.some((l) => l.video));
 
@@ -37,7 +27,6 @@ export function createDashboard(app: App) {
   const { db, content } = app;
   const palettes = createPaletteStore(db);
 
-  /** Skin no formato curto, como as listas do site usam. */
   function slim(skin: Skin, rarities: Map<string, Rarity>) {
     return {
       uuid: skin.uuid,
@@ -50,15 +39,6 @@ export function createDashboard(app: App) {
     };
   }
 
-  async function connected<T>(load: () => Promise<T>): Promise<T | { connected: false; login: ReturnType<App["login"]["get"]> }> {
-    try {
-      return await load();
-    } catch (error) {
-      if (error instanceof AuthExpiredError) return { connected: false, login: app.login.get() };
-      throw error;
-    }
-  }
-
   async function owned(api: Awaited<ReturnType<App["vpsApi"]>>): Promise<Set<string>> {
     const levels = await cached(db, `owned:${api.puuid}`, 10 * 60_000, async () =>
       ((await api.entitlements(ITEM_TYPES.skinLevel)).Entitlements ?? []).map((e) => e.ItemID),
@@ -68,9 +48,8 @@ export function createDashboard(app: App) {
   }
 
   return {
-    /** Cabeçalho: conta, cartão, elo, carteira e estado da conexão com a Riot. */
     overview: () =>
-      connected(async () => {
+      whenConnected(app.login.get, async () => {
         const api = await app.vpsApi();
         const me = api.puuid;
         const [names, wallet, loadout, xp, mmr, tiers] = await Promise.all([
@@ -107,9 +86,8 @@ export function createDashboard(app: App) {
         };
       }),
 
-    /** Loja do dia, pacotes em destaque e Mercado Noturno, com raridade e imagens. */
     store: () =>
-      connected(async () => {
+      whenConnected(app.login.get, async () => {
         const [view, rarities] = await Promise.all([app.store(), content.rarities()]);
         const item = <T extends StoreItem>(i: T) => ({ ...i, rarity: (i.rarity && rarities.get(i.rarity)) || null });
         const bundles = await Promise.all(
@@ -126,7 +104,6 @@ export function createDashboard(app: App) {
         };
       }),
 
-    /** Catálogo da aba Favoritas: só Premium pra cima com animação, cada uma com a paleta de cores. */
     async catalog() {
       const [{ all }, rarities] = await Promise.all([content.skins(), content.rarities()]);
       const skins = all.filter((s) => favoritable(s, rarities));
@@ -138,13 +115,11 @@ export function createDashboard(app: App) {
       return { rarities: [...rarities.values()].filter((r) => r.rank >= 2).sort((a, b) => a.rank - b.rank), skins: list, pending };
     },
 
-    /** Calcula as paletas que faltam logo que o servidor sobe. */
     async warmPalettes() {
       const [{ all }, rarities] = await Promise.all([content.skins(), content.rarities()]);
       await palettes.warm(all.filter((s) => favoritable(s, rarities)));
     },
 
-    /** Uma skin: chromas, níveis com vídeo, preço, se é sua, se está na loja hoje. */
     async skin(uuid: string) {
       const [{ byUuid }, rarities] = await Promise.all([content.skins(), content.rarities()]);
       const skin = byUuid.get(uuid);
@@ -155,7 +130,6 @@ export function createDashboard(app: App) {
       let inStore: "daily" | "night" | "bundle" | null = null;
       try {
         const api = await app.vpsApi();
-        // A Riot tirou a rota de preços de todas as skins; o preço só é conhecido quando a skin está na loja.
         const [o, view] = await Promise.all([settle(owned(api)), settle(app.store())]);
         isOwned = o ? o.has(uuid) : null;
         const daily = view?.daily.find((i) => i.skinUuid === uuid);
@@ -170,7 +144,6 @@ export function createDashboard(app: App) {
       return { ...slim(skin, rarities), chromas: skin.chromas ?? [], levels: skin.levels ?? [], favorite, price, owned: isOwned, inStore, vpIcon: VP_ICON };
     },
 
-    /** Favoritas, com o que está na loja hoje marcado. */
     async favorites() {
       const [{ byUuid }, rarities] = await Promise.all([content.skins(), content.rarities()]);
       const favs = listFavs(db, byUuid);
@@ -192,9 +165,8 @@ export function createDashboard(app: App) {
       };
     },
 
-    /** Skins que a conta tem, agrupadas por arma, com a equipada marcada. */
     collection: () =>
-      connected(async () => {
+      whenConnected(app.login.get, async () => {
         const api = await app.vpsApi();
         const [mine, loadout, { byUuid }, rarities] = await Promise.all([
           owned(api),
@@ -219,7 +191,6 @@ export function createDashboard(app: App) {
         return { connected: true as const, total: mine.size, weapons };
       }),
 
-    /** Análises de partida salvas, com imagem do mapa e ícone do elo. */
     async matches() {
       const [maps, tiers] = await Promise.all([content.maps(), content.tiers()]);
       return {
@@ -232,3 +203,4 @@ export function createDashboard(app: App) {
     },
   };
 }
+export type Dashboard = ReturnType<typeof createDashboard>;

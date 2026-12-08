@@ -10,7 +10,6 @@ import { setFavorite } from "../lib/favorites";
 const normalize = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 const IN_STORE = { daily: "Na loja hoje", night: "No Mercado Noturno", bundle: "No pacote em destaque" };
 
-// Cores na ordem em que aparecem no filtro, com o tom de cada amostra.
 const COLORS: [string, string][] = [
   ["Preto", "#1b1d21"],
   ["Cinza", "#8a8f96"],
@@ -30,10 +29,6 @@ const COLOR_HEX = new Map(COLORS);
 const COLOR_ORDER = COLORS.map(([c]) => c);
 const NEUTRAL = new Set(["Preto", "Cinza", "Branco"]);
 
-/**
- * A paleta de uma skin em duas cores: o tom principal e o destaque.
- * Se o principal é neutro (metal preto, cinza), o destaque é a primeira cor de verdade.
- */
 function paletteKey(p: Swatch[] | null): string | null {
   if (!p?.length) return null;
   const [main, ...rest] = p;
@@ -46,7 +41,6 @@ const paletteLabel = (key: string) => {
   return b ? `${a} e ${b.toLowerCase()}` : `Só ${a!.toLowerCase()}`;
 };
 
-// A Riot não divulga vendas por skin. A ordem "mais usadas" põe primeiro as armas que mais aparecem nas partidas.
 const WEAPON_POPULARITY = ["Vandal", "Phantom", "Melee", "Operator", "Sheriff", "Classic", "Spectre", "Ghost", "Marshal", "Outlaw", "Guardian", "Bulldog", "Judge", "Stinger", "Frenzy", "Shorty", "Bucky", "Bandit", "Odin", "Ares"];
 const popularity = (w: string | null) => {
   const i = WEAPON_POPULARITY.indexOf(w ?? "");
@@ -60,7 +54,6 @@ const SORTS = {
 type SortKey = keyof typeof SORTS;
 const PAGE = 48;
 
-// Filtros guardados fora do componente: abrir uma skin e voltar mantém a busca, as cores e a rolagem.
 const sticky = new Map<string, unknown>();
 function useSticky<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => (sticky.has(key) ? (sticky.get(key) as T) : initial));
@@ -79,7 +72,6 @@ function StarToggle({ skin, favorite }: { skin: { uuid: string; name: string }; 
       await setFavorite(skin, !favorite);
       if (!favorite) setBurst((n) => n + 1);
     } catch {
-      // o aviso de erro já aparece no rodapé
     } finally {
       setBusy(false);
     }
@@ -101,7 +93,6 @@ function StarToggle({ skin, favorite }: { skin: { uuid: string; name: string }; 
   );
 }
 
-/** Faixa com as cores da skin, cada uma do tamanho que ocupa na imagem. */
 function PaletteStrip({ palette }: { palette: Swatch[] | null }) {
   if (!palette?.length) return null;
   return (
@@ -129,7 +120,6 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
   const skins = catalog.data?.skins;
   const pending = catalog.data?.pending ?? 0;
 
-  // As cores ainda estão sendo lidas no servidor: busca de novo até completar.
   const { reload } = catalog;
   useEffect(() => {
     if (!pending) return;
@@ -137,7 +127,6 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
     return () => clearInterval(id);
   }, [pending, reload]);
 
-  // Busca e raridade primeiro; as contagens de cor e paleta saem desse recorte.
   const base = useMemo(() => {
     if (!skins) return [];
     const words = normalize(deferred).split(/\s+/).filter(Boolean);
@@ -176,7 +165,6 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
     return (catalog.data?.rarities ?? []).map((r) => ({ ...r, n: counts.get(r.name) ?? 0 })).reverse();
   }, [skins, catalog.data]);
 
-  // Volta pro começo da lista quando o filtro muda (e não quando a página só remonta).
   const filterKey = JSON.stringify([deferred, rarity, colors, palette, sort]);
   const lastKey = useRef(filterKey);
   useEffect(() => {
@@ -185,7 +173,6 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
     setLimit(PAGE);
   }, [filterKey, setLimit]);
 
-  // Desenha de 48 em 48 conforme a rolagem chega perto do fim.
   useEffect(() => {
     const el = sentinel.current;
     if (!el) return;

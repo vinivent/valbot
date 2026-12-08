@@ -83,6 +83,89 @@ export type PlayerReport =
   | { hidden: false; name: string; tier: string; tierId?: number; tierIcon?: string | null; rr: number | null; wins: number; losses: number; flags: Flag[]; error?: string };
 export type MatchReport = { matchId: string; map: string; queue: string; players: PlayerReport[]; mapImage: string | null; analyzedAt?: number };
 
+export type RankBadge = { tier: number; name: string; icon: string | null; color: string | null };
+export type CurrentRank = RankBadge & { rr: number; act: string | null; thisAct: boolean };
+export type PeakRank = RankBadge & { act: string | null };
+export type PlayerCard = { wide: string | null; small: string | null; large: string | null };
+export type Performance = { matches: number; winRate: number; kd: number; acs: number; adr: number; hs: number | null };
+export type Accolade = { id: string; label: string; count: number; record: string | null };
+export type MasteryEntry = { agent: { uuid: string; name: string; icon: string | null; role: string | null }; level: number; actLevel: number; points: number };
+export type PlayerMatch = {
+  id: string;
+  startedAt: number;
+  lengthMs: number;
+  queue: string;
+  map: { name: string; image: string | null };
+  agent: { name: string; icon: string | null } | null;
+  result: "win" | "loss" | "draw";
+  scoreline: [number, number] | null;
+  kills: number;
+  deaths: number;
+  assists: number;
+  acs: number | null;
+  adr: number | null;
+  hs: number | null;
+  accolades: string[];
+};
+export type Profile = {
+  connected: true;
+  puuid: string;
+  self: boolean;
+  account: { name: string; tag: string } | null;
+  level: number | null;
+  title: string | null;
+  card: PlayerCard | null;
+  rank: CurrentRank | null;
+  peak: PeakRank | null;
+  career: {
+    competitive: { games: number; wins: number } | null;
+    act: { label: string; games: number; wins: number } | null;
+    recent: Performance | null;
+  };
+  accolades: Accolade[] | null;
+  mastery: MasteryEntry[] | null;
+  matches: PlayerMatch[] | null;
+};
+
+export type FriendStatus = "playing" | "online" | "away" | "offline";
+export type Friend = {
+  puuid: string;
+  name: string;
+  tag: string;
+  note: string | null;
+  status: FriendStatus;
+  game: string | null;
+  activity: { label: string; detail: string | null; since: number | null } | null;
+  card: string | null;
+  level: number | null;
+  rank: CurrentRank | null;
+  peak: PeakRank | null;
+  lastOnline: number | null;
+};
+export type FriendsList = { connected: true; friends: Friend[] };
+export type ChatMessage = { id: string; mine: boolean; body: string; at: number };
+export type Conversation = { connected: true; friend: { puuid: string; name: string; tag: string }; messages: ChatMessage[] };
+
+export type QueueOption = { id: string; label: string };
+export type PartyMember = {
+  puuid: string;
+  name: string | null;
+  tag: string | null;
+  self: boolean;
+  owner: boolean;
+  ready: boolean;
+  level: number | null;
+  card: string | null;
+  tier: RankBadge | null;
+  rank: CurrentRank | null;
+  peak: PeakRank | null;
+};
+export type PartyPhase = "lobby" | "queue" | "pregame" | "ingame";
+export type PartyState =
+  | { open: false }
+  | { open: true; id: string; phase: PartyPhase; queue: QueueOption | null; queues: QueueOption[]; queueEnteredAt: number | null; leader: boolean; members: PartyMember[] };
+export type Party = PartyState & { connected: true };
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -107,7 +190,6 @@ export async function request<T>(path: string, init?: RequestInit & { json?: unk
   return body;
 }
 
-// Cache simples por chave: a página mostra o que já tem e atualiza por baixo.
 type Entry = { data?: unknown; error?: ApiError; at: number; promise?: Promise<void> };
 const cache = new Map<string, Entry>();
 const listeners = new Set<() => void>();
@@ -133,18 +215,15 @@ function load(path: string): Promise<void> {
   return promise;
 }
 
-/** Começa a buscar antes do clique (hover no card): a página abre já com os dados. */
 export function prefetch(path: string): void {
   if (!cache.has(path)) void load(path);
 }
 
-/** O que o card já sabe da skin: a página dela abre com isso enquanto os detalhes chegam. */
 export type SkinPreview = Pick<SkinSummary, "uuid" | "name" | "weapon" | "rarity" | "icon">;
 const previews = new Map<string, SkinPreview>();
 export const rememberSkin = (skin: SkinPreview) => previews.set(skin.uuid, skin);
 export const skinPreview = (uuid: string) => previews.get(uuid);
 
-/** Atualiza o que está no cache sem refazer a busca (ex.: depois de favoritar). */
 export function setCached<T>(path: string, update: (old: T | undefined) => T | undefined): void {
   const entry = cache.get(path);
   cache.set(path, { ...entry, at: entry?.at ?? Date.now(), data: update(entry?.data as T | undefined) });
@@ -173,7 +252,31 @@ export function useApi<T>(path: string | null, maxAgeMs = 60_000) {
   };
 }
 
-/** Segundos restantes que andam sozinhos a partir de um valor do servidor. */
+export function usePolling(run: () => unknown, intervalMs: number, enabled = true): void {
+  useEffect(() => {
+    if (!enabled) return;
+    const tick = () => {
+      if (document.visibilityState === "visible") void run();
+    };
+    const id = setInterval(tick, intervalMs);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [run, intervalMs, enabled]);
+}
+
+export function useElapsed(since: number | null | undefined): number | null {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!since) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [since]);
+  return since ? Math.max(0, Math.floor((now - since) / 1000)) : null;
+}
+
 export function useCountdown(seconds: number | null | undefined): number | null {
   const [base] = useState(() => ({ at: Date.now() }));
   const [now, setNow] = useState(Date.now());

@@ -1,19 +1,21 @@
-import { LayoutGrid, LogOut, ShoppingBag, Star, Swords } from "lucide-react";
+import { LayoutGrid, LogOut, ShoppingBag, Star, Swords, Users } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { type Disconnected, type Overview, request, useApi } from "../lib/api";
 import { formatNumber } from "../lib/format";
 import { Link, navigate } from "../lib/router";
 import markUrl from "../assets/valbot-mark.png";
+import { ChatPanel } from "./ChatPanel";
+import { PartyButton } from "./PartyDialog";
 
 export const NAV = [
   { href: "/", label: "Loja", icon: ShoppingBag, match: (p: string) => p === "/" || p.startsWith("/loja") },
   { href: "/favoritas", label: "Favoritas", icon: Star, match: (p: string) => p.startsWith("/favoritas") },
   { href: "/colecao", label: "Coleção", icon: LayoutGrid, match: (p: string) => p.startsWith("/colecao") },
   { href: "/partidas", label: "Partidas", icon: Swords, match: (p: string) => p.startsWith("/partidas") },
+  { href: "/amigos", label: "Amigos", icon: Users, match: (p: string) => p.startsWith("/amigos") || p.startsWith("/jogador/") },
 ];
 
-/** Marca do valbot: o capacete de robô dentro do anel, em vermelho. */
 export function Mark({ className = "size-8" }: { className?: string }) {
   return <img src={markUrl} alt="" width={192} height={192} className={`shrink-0 ${className}`} draggable={false} />;
 }
@@ -47,7 +49,6 @@ async function logout() {
   navigate("/entrar");
 }
 
-/** O topo ganha vidro e sombra quando a página rola por baixo dele. */
 function useScrolled(): boolean {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -105,16 +106,22 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
                   <Wallet overview={overview} compact />
                 </div>
                 {overview.account && (
-                  <div className="hidden items-center gap-2.5 border-l border-bone/10 pl-5 lg:flex">
+                  <Link
+                    href="/perfil"
+                    aria-current={path === "/perfil" ? "page" : undefined}
+                    className={`hidden items-center gap-2.5 border-l border-bone/10 pl-5 transition-colors lg:flex ${path === "/perfil" ? "text-bone" : "text-bone-soft hover:text-bone"}`}
+                    title="Ver seu perfil"
+                  >
                     {overview.rank?.icon && <img src={overview.rank.icon} alt="" className="size-7" />}
                     <span className="text-[15px] font-500">
                       {overview.account.name}
                       <span className="text-bone-dim">#{overview.account.tag}</span>
                     </span>
-                  </div>
+                  </Link>
                 )}
               </>
             )}
+            <PartyButton />
             <button
               type="button"
               onClick={logout}
@@ -132,14 +139,13 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
         {children}
       </main>
 
-      {/* Celular: abas embaixo, no alcance do polegar. */}
       <LayoutGroup id="tabbar">
         <nav
           aria-label="Principal"
           className="fixed inset-x-0 bottom-0 z-30 border-t border-bone/10 bg-night-900/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
           style={{ viewTransitionName: "site-tabbar" } as CSSProperties}
         >
-          <div className="grid grid-cols-4">
+          <div className="grid grid-cols-5">
             {NAV.map((item) => {
               const active = item.match(path);
               const Icon = item.icon;
@@ -148,9 +154,9 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[12px] font-500 tracking-[0.04em] uppercase ${active ? "text-bone" : "text-bone-dim"}`}
+                  className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-500 tracking-[0.04em] uppercase min-[400px]:text-[12px] ${active ? "text-bone" : "text-bone-dim"}`}
                 >
-                  {active && <motion.span layoutId="tab-active" className="absolute inset-x-6 top-0 h-[3px] bg-red" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+                  {active && <motion.span layoutId="tab-active" className="absolute inset-x-4 top-0 h-[3px] bg-red" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
                   <Icon className={`size-5 ${active ? "text-red" : ""}`} aria-hidden />
                   {item.label}
                 </Link>
@@ -159,6 +165,7 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
           </div>
         </nav>
       </LayoutGroup>
+      <ChatPanel />
     </div>
   );
 }

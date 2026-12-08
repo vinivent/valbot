@@ -5,7 +5,6 @@ import { prefetch, type Rarity, rememberSkin, type SkinPreview } from "../lib/ap
 import { Link, morphOnNextNavigation } from "../lib/router";
 import { Mesh, rarityMesh, rarityText } from "./Mesh";
 
-/** A imagem da arma entra com um fade quando carrega. */
 export function WeaponImage({ src, alt, className = "", eager }: { src: string | null; alt: string; className?: string; eager?: boolean }) {
   const [loaded, setLoaded] = useState(false);
   if (!src) return <div className={`grid place-items-center text-[13px] text-bone-dim ${className}`}>Sem imagem</div>;
@@ -35,7 +34,6 @@ const finePointer = typeof window !== "undefined" ? window.matchMedia("(hover: h
 const reduceMotion = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 const canTilt = () => !!finePointer?.matches && !reduceMotion?.matches;
 
-/** Brilho que segue o ponteiro por cima do palco. */
 function Sheen() {
   return (
     <span
@@ -53,7 +51,6 @@ const trackSheen = (e: PointerEvent<HTMLElement>) => {
   e.currentTarget.style.setProperty("--my", `${((e.clientY - r.top) / r.height) * 100}%`);
 };
 
-/** Ligações de um card com a página da skin: guarda o que já sabe, busca antes do clique e marca o palco pra transição. */
 function skinLink(skin: SkinPreview, stage: { current: HTMLElement | null }) {
   const warm = () => {
     rememberSkin(skin);
@@ -69,7 +66,6 @@ function skinLink(skin: SkinPreview, stage: { current: HTMLElement | null }) {
   };
 }
 
-/** Card de skin da loja: palco com a malha da raridade, arma no centro, nome e preço embaixo. */
 export function StoreSkinCard({
   uuid,
   name,
@@ -93,12 +89,10 @@ export function StoreSkinCard({
   badge?: ReactNode;
   index?: number;
   size?: "lg" | "md";
-  /** Entrada em cascata só quando os dados acabaram de chegar; vindo do cache, a troca de página já anima. */
   animateIn?: boolean;
 }) {
   const mesh = rarityMesh(rarity?.color);
   const stage = useRef<HTMLDivElement>(null);
-  // Inclinação 3D leve seguindo o ponteiro (só mouse, e nunca com movimento reduzido).
   const rx = useSpring(useMotionValue(0), { stiffness: 260, damping: 26 });
   const ry = useSpring(useMotionValue(0), { stiffness: 260, damping: 26 });
   const tilt = (e: PointerEvent<HTMLElement>) => {
@@ -169,7 +163,6 @@ export function StoreSkinCard({
   );
 }
 
-/** Peça menor, pra coleção e busca: sem animação de malha (são muitas na tela). */
 export function SkinTile({
   uuid,
   name,
@@ -189,7 +182,6 @@ export function SkinTile({
   corner?: ReactNode;
   action?: ReactNode;
   highlight?: boolean;
-  /** Linha extra embaixo do nome (ex.: as cores da skin). */
   footer?: ReactNode;
 }) {
   const stage = useRef<HTMLAnchorElement>(null);

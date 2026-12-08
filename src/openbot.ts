@@ -1,11 +1,9 @@
 import { createHmac, randomUUID } from "node:crypto";
 
-/** Assinatura do webhook do OpenBot: HMAC-SHA256 de "<timestamp>.<deliveryId>.<body>" com o segredo da rotina. */
 export function signWebhook(secret: string, timestamp: string, deliveryId: string, body: string): string {
   return `sha256=${createHmac("sha256", secret).update(`${timestamp}.${deliveryId}.${body}`).digest("hex")}`;
 }
 
-/** Dispara a rotina webhook do OpenBot. Só repete em 429 e 503, como a doc pede. */
 export async function sendOpenBotEvent(url: string, secret: string, type: string, data: unknown): Promise<void> {
   const body = JSON.stringify({ type, occurredAt: new Date().toISOString(), data });
   const deliveryId = `valbot-${randomUUID()}`;

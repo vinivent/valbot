@@ -10,6 +10,12 @@ Bot pessoal de Valorant que fala pelo chat do OpenBot:
   Noturno, página de cada skin (variantes e vídeos dos níveis), favoritas com o catálogo inteiro de Premium pra cima
   (busca, raridade, cor e paleta), coleção por arma e o histórico
   das partidas analisadas. Pra entrar: `/painel` no chat (link de uso único) ou o `VALBOT_TOKEN`.
+- **Perfil** (`/perfil`, clicando no seu nome): rank atual com RR, pico da carreira com o ato, resumo da carreira,
+  accolades, maestria de agente e as últimas 8 partidas. `/jogador/:puuid` mostra o mesmo de outra pessoa.
+- **Amigos** (`/amigos`): quem está online e fazendo o quê (fila, seleção, partida com placar), rank, RR e pico de
+  cada um, perfil completo e conversa pelo chat da Riot.
+- **Grupo** (botão no topo): quem está no seu grupo, o modo, se está na fila, e iniciar ou sair da fila. Só funciona
+  com o VALORANT aberto no PC.
 
 Os nomes das skins ficam em inglês; a busca aceita o nome em português também.
 
@@ -115,8 +121,14 @@ Rode o exe. Pra abrir junto com o Windows, crie um atalho dele em `shell:startup
 - Entrar: peça `/painel` no chat (link de uso único, vale 10 min) ou abra `/entrar` e cole o `VALBOT_TOKEN`.
   A sessão é um cookie assinado com uma chave derivada do token, vale 30 dias. Trocar o token derruba todas.
 - Preço de skin só aparece quando ela está na sua loja: a Riot tirou do ar a rota que dava o preço de todas.
-- Rotas do site (`/`, `/favoritas`, `/colecao`, `/partidas`, `/skin/:id`, `/entrar`) e `/api/*` aceitam o cookie;
-  `/api/*` também aceita o Bearer. Pedidos que mudam algo pelo cookie precisam vir do próprio site (Origin).
+- Rotas do site (`/`, `/favoritas`, `/colecao`, `/partidas`, `/perfil`, `/amigos`, `/jogador/:puuid`, `/skin/:id`,
+  `/entrar`) e `/api/*` aceitam o cookie; `/api/*` também aceita o Bearer. Pedidos que mudam algo pelo cookie precisam
+  vir do próprio site (Origin).
+- Amigos e mensagens usam o chat da Riot (XMPP) com a sessão da VPS. A conexão abre quando você abre a página e fecha
+  depois de 3 minutos sem uso. Ela entra com presença `offline`, então você não aparece online por causa do site.
+  Mensagem só vai pra quem está na sua lista de amigos, até 500 caracteres e 10 por minuto.
+- O grupo vem da API do jogo (`glz`), que só responde com o VALORANT aberto. A tela consulta a cada 4 s enquanto está
+  aberta. Iniciar, sair e trocar o modo só funcionam pro dono do grupo.
 
 ## API
 
@@ -139,6 +151,11 @@ Todas as rotas, menos `/health` e as do site, pedem `Authorization: Bearer $VALB
 | `POST /panel/link` | Link de acesso único pro site (10 min), usado pelo `/painel` do chat. |
 | `GET /api/overview`, `/api/store`, `/api/skins`, `/api/skins/:id`, `/api/favs`, `/api/collection`, `/api/matches` | Dados do site. |
 | `POST /api/favs` `{uuid}`, `DELETE /api/favs/:uuid` | Favoritar e desfavoritar pelo site. |
+| `GET /api/profile`, `GET /api/players/:puuid` | Perfil: rank, pico, carreira, accolades, maestria e últimas partidas. |
+| `GET /api/friends` | Amigos com presença, atividade, rank e pico (abre o chat da Riot). |
+| `GET /api/friends/:puuid/messages`, `POST` `{text}` | Conversa com um amigo e envio de mensagem. |
+| `GET /api/party` | Grupo atual (`open: false` com o jogo fechado). |
+| `POST /api/party/queue/start`, `POST /api/party/queue/stop`, `PUT /api/party/queue` `{queueId}` | Fila do grupo (só o dono). |
 | | `/api/skins` só traz skins Premium, Exclusive e Ultra com animação, cada uma com a paleta lida da imagem (`src/palette.ts`, guardada na tabela `palettes`). `pending` conta as que ainda estão sendo lidas logo depois do deploy. |
 
 ## Desenvolvimento
@@ -156,8 +173,15 @@ npm run web:build  # gera web/dist, que o servidor serve
 
 Os limites da análise ficam em `LIMITS`, em [`src/match.ts`](src/match.ts). São um chute inicial: calibrar com partidas reais.
 
+Organização do servidor: [`src/main.ts`](src/main.ts) só monta as peças. `src/http/` tem o roteador, sessões, acesso e
+arquivos do site; `src/routes/` tem as rotas por área (público, site, social, bot); os serviços (`dashboard`,
+`profile`, `friends`, `party`, `pregame`) recebem as dependências por parâmetro. `src/riot/` fala com a Riot: `api.ts`
+(HTTP), `xmpp.ts` + `chat.ts` (chat) e `presence.ts` (presença, usada também pelo agente do PC).
+
 ## Riscos
 
 A API do client não é oficial e vai contra os termos da Riot, que tolera esse uso há anos, sem garantia. Por isso:
 jogador em modo anônimo nunca é consultado, a VPS não faz polling (a detecção é pela API local do PC), partidas antigas
-ficam em cache pra sempre e o histórico recente por 5 minutos (cerca de 20 requisições por análise).
+ficam em cache pra sempre e o histórico recente por 5 minutos (cerca de 20 requisições por análise). O perfil
+guarda cada partida resumida pra sempre e o MMR por 3 minutos; o primeiro perfil de alguém custa umas 13 requisições,
+os seguintes quase nada.

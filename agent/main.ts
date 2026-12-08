@@ -1,5 +1,3 @@
-// Agente do PC (Windows). Fica de olho na API local do Valorant e avisa a VPS quando
-// você entra na seleção de agentes. Só conversa com 127.0.0.1 e com a sua VPS: nada de polling na Riot.
 import { existsSync, readFileSync } from "node:fs";
 import https from "node:https";
 import { dirname, join } from "node:path";
@@ -22,7 +20,6 @@ function loadConfig(): AgentConfig {
 
 const LOCKFILE = process.env.VALBOT_LOCKFILE ?? join(process.env.LOCALAPPDATA ?? "", "Riot Games", "Riot Client", "Config", "lockfile");
 
-/** GET na API local do client. O certificado é autoassinado, então só aqui a verificação fica desligada. */
 function local<T>(lock: Lockfile, path: string): Promise<T> {
   return new Promise((resolve, reject) => {
     const req = https.get(
@@ -105,5 +102,5 @@ async function main(): Promise<void> {
 main().catch(async (error: Error) => {
   console.error(error.message);
   process.exitCode = 1;
-  await sleep(60_000); // dá tempo de ler o erro antes da janela fechar
+  await sleep(60_000);
 });

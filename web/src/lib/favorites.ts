@@ -1,7 +1,6 @@
 import { type Favorite, invalidate, request, setCached, type SkinDetail } from "./api";
 import { toast } from "./toast";
 
-/** Favorita ou tira das favoritas, atualiza as telas que mostram isso e avisa embaixo. */
 export async function setFavorite(skin: { uuid: string; name: string }, favorite: boolean, quiet = false): Promise<void> {
   try {
     const res = favorite

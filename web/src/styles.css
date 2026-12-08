@@ -10,7 +10,6 @@
   --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
 
-  /* Noite: o chão da plataforma, do mais fundo pro mais alto. */
   --color-night-950: #070c11;
   --color-night-900: #0b131a;
   --color-night-850: #0f1923;
@@ -18,12 +17,10 @@
   --color-night-700: #1d2b38;
   --color-night-600: #2a3a49;
 
-  /* Osso: o texto. */
   --color-bone: #ece8e1;
   --color-bone-soft: #c9c5bd;
   --color-bone-dim: #959891;
 
-  /* Vermelho: ação, contagem regressiva, risco. Brasa e ameixa só nas malhas. */
   --color-red: #ff4655;
   --color-red-deep: #c8303e;
   --color-ember: #ff8a4c;
@@ -75,7 +72,6 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Canto cortado: a assinatura das peças da plataforma. */
 @utility chamfer {
   clip-path: polygon(0 0, calc(100% - var(--cut, 14px)) 0, 100% var(--cut, 14px), 100% 100%, 0 100%);
 }
@@ -84,7 +80,6 @@
   clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
 }
 
-/* Malha: camadas de gradiente radial que derivam devagar, com grão por cima. */
 .mesh {
   position: absolute;
   inset: 0;
@@ -107,7 +102,6 @@
   animation-delay: var(--d, 0s);
   will-change: transform;
 }
-/* Malhas em lista (coleção, busca): paradas, derivam só no hover. */
 .mesh-paused .mesh-blob {
   animation-play-state: paused;
 }
@@ -134,7 +128,6 @@
   }
 }
 
-/* Conteúdo que chega depois do esqueleto: entra num fade curto. */
 @utility animate-enter {
   animation: enter 0.4s var(--ease-out-expo) both;
 }
@@ -145,7 +138,6 @@
   }
 }
 
-/* Barrinhas de "tocando" no botão do vídeo. */
 .eq-bar {
   height: 100%;
   transform-origin: bottom;
@@ -160,7 +152,6 @@
   }
 }
 
-/* Troca de página: a tela antiga some, a nova aparece; o palco da skin viaja do card até a página. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.28s;

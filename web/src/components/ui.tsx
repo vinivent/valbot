@@ -43,7 +43,6 @@ export function Price({ amount, icon, className = "", strike }: { amount: number
   );
 }
 
-/** Título de seção: o nome grande à esquerda, um complemento à direita. */
 export function SectionHeader({ title, aside, id }: { title: string; aside?: ReactNode; id?: string }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
@@ -55,12 +54,10 @@ export function SectionHeader({ title, aside, id }: { title: string; aside?: Rea
   );
 }
 
-/** Cabeçalho de página: a malha da casa numa faixa de canto cortado, o título grande em cima. */
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <header className="chamfer relative mb-8 overflow-hidden sm:mb-10" style={{ "--cut": "24px" } as CSSProperties}>
       <Mesh colors={HOUSE_MESH.colors} base={HOUSE_MESH.base} />
-      {/* Escurece a base pra o texto ficar legível sobre o vermelho. */}
       <div className="absolute inset-0 bg-linear-to-t from-night-900/85 via-night-900/35 to-transparent" />
       <div className="relative flex min-h-[140px] flex-wrap items-end justify-between gap-x-8 gap-y-3 px-5 py-6 sm:px-8 sm:py-7">
         <h1 className="font-display text-[44px] leading-[0.9] font-700 tracking-[0.01em] uppercase sm:text-[60px]">{title}</h1>
@@ -70,7 +67,6 @@ export function PageTitle({ title, children }: { title: string; children?: React
   );
 }
 
-/** Contagem regressiva com a barra vermelha que esvazia. */
 export function Countdown({ seconds, total, label }: { seconds: number | null; total: number; label: string }) {
   if (seconds === null) return null;
   const left = Math.min(1, seconds / total);
@@ -94,7 +90,6 @@ export function Countdown({ seconds, total, label }: { seconds: number | null; t
   );
 }
 
-/** Números que rolam como num placar quando mudam (a contagem regressiva). */
 export function RollingText({ text }: { text: string }) {
   return (
     <span className="inline-flex" aria-label={text}>
@@ -124,7 +119,6 @@ export function RollingText({ text }: { text: string }) {
   );
 }
 
-/** Faíscas que saem da estrela ao favoritar. `play` muda a cada vez que deve tocar. */
 export function StarBurst({ play }: { play: number }) {
   if (!play) return null;
   return (
@@ -143,7 +137,6 @@ export function StarBurst({ play }: { play: number }) {
   );
 }
 
-/** O aviso do rodapé: favoritou, tirou (com desfazer), deu erro. */
 export function Toaster() {
   const t = useToast();
   return (
@@ -196,7 +189,6 @@ export function ErrorPanel({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-/** Conta da Riot desconectada: o botão abre o login da Riot, a extensão manda o cookie, a página percebe sozinha. */
 export function RiotDisconnected({ state }: { state: Disconnected }) {
   const [login, setLogin] = useState<LoginState>(state.login);
   const [busy, setBusy] = useState(false);

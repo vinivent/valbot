@@ -7,7 +7,6 @@ export function normalize(text: string): string {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
 
-/** Busca aproximada, em inglês ou português: nome exato primeiro; senão, skins que contêm todas as palavras. */
 export function searchSkins<T extends { name: string; localName?: string }>(all: T[], query: string): T[] {
   const q = normalize(query);
   if (!q) return [];
@@ -20,7 +19,6 @@ export function searchSkins<T extends { name: string; localName?: string }>(all:
     .sort((a, b) => a.name.length - b.name.length || a.name.localeCompare(b.name));
 }
 
-/** Favoritas. Com o catálogo, o nome vem dele (inglês), mesmo pra favorita salva quando o nome era em pt-BR. */
 export function listFavs(db: Db, catalog?: Map<string, { name: string }>): Fav[] {
   const rows = db.prepare("SELECT skin_uuid AS skinUuid, name FROM favs").all() as Fav[];
   return rows

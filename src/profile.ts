@@ -1,0 +1,208 @@
+import { type AccoladeView, accoladesByMatch, lifetimeAccolades } from "./accolades.ts";
+import { mapLimit, settle } from "./async.ts";
+import type { Content, Tier } from "./content.ts";
+import { cached, type Db } from "./db.ts";
+import { AppError } from "./errors.ts";
+import { lineFor, type MatchSummary, type Performance, performance, type Result, summarizeMatch } from "./history.ts";
+import { isRoundBased, queueLabel } from "./queues.ts";
+import { competitiveTotals, createTierTranslator, lifetimePeak } from "./ranks.ts";
+import type { Accolades, Mmr, RiotApi } from "./riot/api.ts";
+
+export type Card = { wide: string | null; small: string | null; large: string | null };
+export type RankBadge = { tier: number; name: string; icon: string | null; color: string | null };
+export type CurrentRank = RankBadge & { rr: number; act: string | null; thisAct: boolean };
+export type PeakRank = RankBadge & { act: string | null };
+export type Standing = {
+  rank: CurrentRank | null;
+  peak: PeakRank | null;
+  competitive: { games: number; wins: number };
+  act: { label: string; games: number; wins: number } | null;
+};
+export type MasteryView = { agent: { uuid: string; name: string; icon: string | null; role: string | null }; level: number; actLevel: number; points: number };
+export type MatchView = {
+  id: string;
+  startedAt: number;
+  lengthMs: number;
+  queue: string;
+  map: { name: string; image: string | null };
+  agent: { name: string; icon: string | null } | null;
+  result: Result;
+  scoreline: [number, number] | null;
+  kills: number;
+  deaths: number;
+  assists: number;
+  acs: number | null;
+  adr: number | null;
+  hs: number | null;
+  accolades: string[];
+};
+export type Profile = {
+  puuid: string;
+  self: boolean;
+  account: { name: string; tag: string } | null;
+  level: number | null;
+  title: string | null;
+  card: Card | null;
+  rank: CurrentRank | null;
+  peak: PeakRank | null;
+  career: { competitive: Standing["competitive"] | null; act: Standing["act"]; recent: Performance | null };
+  accolades: AccoladeView[] | null;
+  mastery: MasteryView[] | null;
+  matches: MatchView[] | null;
+};
+
+type Deps = { db: Db; content: Content; api: () => Promise<RiotApi> };
+
+const TTL = { names: 60 * 60_000, mmr: 3 * 60_000, accolades: 10 * 60_000, mastery: 10 * 60_000, history: 2 * 60_000, loadout: 5 * 60_000, xp: 10 * 60_000 };
+const RECENT_MATCHES = 8;
+const TOP_AGENTS = 6;
+const PUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const badge = (t: Tier): RankBadge => ({ tier: t.tier, name: t.name, icon: t.icon, color: t.color });
+
+export function createProfiles({ db, content, api }: Deps) {
+  async function account(riot: RiotApi, puuid: string): Promise<Profile["account"]> {
+    const [entry] = await cached(db, `name:${puuid}`, TTL.names, () => riot.names([puuid]));
+    return entry?.GameName ? { name: entry.GameName, tag: entry.TagLine } : null;
+  }
+
+  async function standingFrom(mmr: Mmr): Promise<Standing> {
+    const [tiers, acts] = await Promise.all([content.tierTables(), content.acts()]);
+    const translate = createTierTranslator(tiers, acts);
+    const seasons = Object.entries(mmr.QueueSkills?.competitive?.SeasonalInfoBySeasonID ?? {});
+    const now = Date.now();
+    const currentAct = [...acts.values()].find((a) => a.start <= now && now < a.end) ?? null;
+    const latest = mmr.LatestCompetitiveUpdate;
+    const latestTier = latest?.SeasonID ? translate(latest.SeasonID, latest.TierAfterUpdate) : null;
+    const peak = lifetimePeak(
+      seasons.map(([seasonId, info]) => ({ seasonId, start: acts.get(seasonId)?.start ?? 0, winsByTier: info.WinsByTier })),
+      translate,
+    );
+    const actInfo = currentAct ? mmr.QueueSkills?.competitive?.SeasonalInfoBySeasonID?.[currentAct.uuid] : undefined;
+    const totals = competitiveTotals(seasons.map(([, info]) => info));
+    return {
+      rank:
+        latest && latestTier
+          ? { ...badge(latestTier), rr: latest.RankedRatingAfterUpdate, act: acts.get(latest.SeasonID)?.label ?? null, thisAct: latest.SeasonID === currentAct?.uuid }
+          : null,
+      peak: peak ? { ...badge(peak.tier), act: acts.get(peak.seasonId)?.label ?? null } : null,
+      competitive: totals,
+      act: currentAct && actInfo ? { label: currentAct.label, games: actInfo.NumberOfGames, wins: actInfo.NumberOfWins } : null,
+    };
+  }
+
+  async function standingOf(riot: RiotApi, puuid: string): Promise<Standing> {
+    return standingFrom(await cached(db, `mmr:full:${puuid}`, TTL.mmr, () => riot.mmr(puuid)));
+  }
+
+  async function summaries(riot: RiotApi, puuid: string): Promise<MatchSummary[]> {
+    const history = await cached(db, `history:${puuid}`, TTL.history, () => riot.matchHistory(puuid, RECENT_MATCHES));
+    const ids = (history.History ?? []).map((h) => h.MatchID);
+    const loaded = await mapLimit(ids, 3, (id) => settle(cached(db, `summary:v1:${id}`, null, async () => summarizeMatch(await riot.matchDetails(id))), "profile"));
+    return loaded.filter((s): s is MatchSummary => s !== null);
+  }
+
+  async function matchViews(puuid: string, list: MatchSummary[], accolades: Accolades | null): Promise<MatchView[]> {
+    const [maps, agents] = await Promise.all([content.maps(), content.agents()]);
+    const earned = accolades ? accoladesByMatch(accolades, puuid) : new Map<string, string[]>();
+    return list.flatMap((summary) => {
+      const line = lineFor(summary, puuid);
+      if (!line) return [];
+      const map = maps.get(summary.mapUrl);
+      const agent = line.agent ? agents.get(line.agent) : undefined;
+      const rounds = isRoundBased(summary.queueId) ? line.rounds : 0;
+      const shots = rounds ? line.head + line.body + line.leg : 0;
+      return [
+        {
+          id: summary.id,
+          startedAt: summary.startedAt,
+          lengthMs: summary.lengthMs,
+          queue: queueLabel(summary.queueId),
+          map: { name: map?.name ?? "Mapa desconhecido", image: map?.icon ?? null },
+          agent: agent ? { name: agent.name, icon: agent.icon } : null,
+          result: line.result,
+          scoreline: rounds ? line.scoreline : null,
+          kills: line.kills,
+          deaths: line.deaths,
+          assists: line.assists,
+          acs: rounds ? Math.round(line.score / rounds) : null,
+          adr: rounds ? Math.round(line.damage / rounds) : null,
+          hs: shots ? Math.round((line.head / shots) * 100) : null,
+          accolades: earned.get(summary.id) ?? [],
+        },
+      ];
+    });
+  }
+
+  async function masteryOf(riot: RiotApi, puuid: string): Promise<MasteryView[]> {
+    const [raw, agents] = await Promise.all([cached(db, `mastery:${puuid}`, TTL.mastery, () => riot.mastery(puuid)), content.agents()]);
+    return (raw.Bonsais ?? [])
+      .flatMap((b) => {
+        const agent = agents.get(b.BonsaiID.toLowerCase());
+        const level = b.Flourish?.LongLevel ?? b.TrackProgressList?.[0]?.TrackLevel ?? 0;
+        const points = b.Flourish?.Points ?? 0;
+        return agent && (level > 0 || points > 0) ? [{ agent, level, actLevel: b.Flourish?.ShortLevel ?? 0, points }] : [];
+      })
+      .sort((a, b) => b.level - a.level || b.points - a.points)
+      .slice(0, TOP_AGENTS);
+  }
+
+  async function identity(riot: RiotApi, puuid: string, latest: MatchSummary | undefined) {
+    if (puuid === riot.puuid) {
+      const [loadout, xp] = await Promise.all([
+        settle(cached(db, `loadout:${puuid}`, TTL.loadout, () => riot.loadout()), "profile"),
+        settle(cached(db, `xp:${puuid}`, TTL.xp, () => riot.accountXp()), "profile"),
+      ]);
+      const id = loadout?.Identity;
+      return { cardId: id?.PlayerCardID ?? null, titleId: id?.PlayerTitleID ?? null, level: xp?.Progress.Level ?? id?.AccountLevel ?? null };
+    }
+    const line = latest?.players.find((p) => p.puuid === puuid);
+    return { cardId: line?.card ?? null, titleId: line?.title ?? null, level: line?.level || null };
+  }
+
+  return {
+    async standing(puuid: string): Promise<Standing | null> {
+      return settle(standingOf(await api(), puuid), "profile");
+    },
+
+    async name(puuid: string): Promise<Profile["account"]> {
+      return settle(account(await api(), puuid), "profile");
+    },
+
+    async profile(puuid?: string): Promise<Profile> {
+      if (puuid !== undefined && !PUUID.test(puuid)) throw new AppError("invalid", "Jogador inválido.");
+      const riot = await api();
+      const target = puuid?.toLowerCase() ?? riot.puuid;
+      const [name, standing, accolades, mastery, recent] = await Promise.all([
+        settle(account(riot, target), "profile"),
+        settle(standingOf(riot, target), "profile"),
+        settle(cached(db, `accolades:${target}`, TTL.accolades, () => riot.accolades(target)), "profile"),
+        settle(masteryOf(riot, target), "profile"),
+        settle(summaries(riot, target), "profile"),
+      ]);
+      const who = await identity(riot, target, recent?.[0]);
+      const [card, title, matches] = await Promise.all([
+        who.cardId ? content.playerCard(who.cardId) : null,
+        who.titleId ? content.playerTitle(who.titleId) : null,
+        recent ? matchViews(target, recent, accolades) : null,
+      ]);
+      const lines = (recent ?? []).filter((s) => isRoundBased(s.queueId)).flatMap((s) => lineFor(s, target) ?? []);
+      return {
+        puuid: target,
+        self: target === riot.puuid,
+        account: name,
+        level: who.level,
+        title,
+        card,
+        rank: standing?.rank ?? null,
+        peak: standing?.peak ?? null,
+        career: { competitive: standing?.competitive ?? null, act: standing?.act ?? null, recent: performance(lines) },
+        accolades: accolades ? lifetimeAccolades(accolades) : null,
+        mastery,
+        matches,
+      };
+    },
+  };
+}
+
+export type Profiles = ReturnType<typeof createProfiles>;

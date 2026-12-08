@@ -1,5 +1,3 @@
-// Quando o login da Riot termina, ela manda a aba pra playvalorant.com/<idioma>/opt_in (página que dá 404).
-// Nessa hora a gente lê os cookies que o navegador mandaria pra auth.riotgames.com e entrega pra VPS.
 import { VALBOT_TOKEN, VALBOT_URL } from "./config.js";
 
 const RIOT_AUTH = "https://auth.riotgames.com/";
@@ -35,7 +33,6 @@ chrome.webNavigation.onCompleted.addListener(
   { url: [{ hostSuffix: "playvalorant.com" }] },
 );
 
-// Roda dentro da aba: troca o 404 da Riot pelo resultado.
 function showResult(message, ok) {
   document.title = "valbot";
   document.body.replaceChildren();

@@ -9,7 +9,6 @@ import { setFavorite } from "../lib/favorites";
 import { CATEGORY_PT, LEVEL_KIND_PT } from "../lib/format";
 import { Link, morphOnNextNavigation } from "../lib/router";
 
-/** "Prelude to Chaos Stinger Level 4\n(Variant 1 Green)" → Variante 1 · Green */
 function chromaLabel(name: string): { title: string; detail: string } {
   const m = name.match(/Variant\s*(\d+)\s*([^)\n]*)/i);
   if (m) return { title: `Variante ${m[1]}`, detail: m[2]!.trim() };
@@ -28,7 +27,6 @@ export function FavoriteButton({ skin }: { skin: { uuid: string; name: string; f
       await setFavorite(skin, !skin.favorite);
       if (!skin.favorite) setBurst((n) => n + 1);
     } catch {
-      // o aviso de erro já aparece no rodapé
     } finally {
       setBusy(false);
     }
@@ -54,7 +52,6 @@ export function FavoriteButton({ skin }: { skin: { uuid: string; name: string; f
   );
 }
 
-/** Três barrinhas que pulam: o vídeo deste botão é o que está tocando. */
 function Playing() {
   return (
     <span className="flex h-4 items-end gap-[3px]" aria-hidden>
@@ -76,7 +73,6 @@ export function SkinPage({ uuid }: { uuid: string }) {
   useEffect(() => {
     setChroma(0);
     setVideo(null);
-    // Saindo daqui, o palco volta pro card desta skin (se a próxima tela tiver um).
     morphOnNextNavigation(null, uuid);
   }, [uuid]);
 
@@ -97,7 +93,6 @@ export function SkinPage({ uuid }: { uuid: string }) {
   }
 
   const mesh = rarityMesh(base.rarity?.color);
-  // A variante original usa a mesma imagem do card: a transição de página casa as duas.
   const image = chroma === 0 || !data ? base.icon : (data.chromas[chroma]?.render ?? base.icon);
   const videos: Video[] = data
     ? [
@@ -131,7 +126,6 @@ export function SkinPage({ uuid }: { uuid: string }) {
       </Link>
 
       <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_400px]">
-        {/* Palco: a malha da raridade com a arma, ou o vídeo escolhido. */}
         <div
           className="chamfer relative aspect-[16/10] overflow-hidden bg-night-850 lg:col-start-1 lg:row-start-1"
           style={{ "--cut": "28px", viewTransitionName: "skin-stage" } as CSSProperties}
@@ -159,7 +153,6 @@ export function SkinPage({ uuid }: { uuid: string }) {
                 transition={{ duration: 0.45, ease: EASE }}
                 className="absolute inset-0 flex items-center justify-center p-[8%]"
               >
-                {/* As imagens da valorant-api têm 512 px: maior que isso fica borrado. */}
                 <WeaponImage src={image} alt={chromaName ? `${base.name}, ${chromaName.title} ${chromaName.detail}` : base.name} className="max-h-full w-full max-w-[512px]" eager />
               </motion.div>
             )}

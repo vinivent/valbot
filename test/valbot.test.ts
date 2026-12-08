@@ -10,7 +10,7 @@ import { signWebhook } from "../src/openbot.ts";
 import type { CompetitiveUpdate, Storefront } from "../src/riot/api.ts";
 import { applySetCookie, AuthExpiredError, parseCookieInput, parseTokenRedirect } from "../src/riot/auth.ts";
 import { buildStoreView, formatDuration } from "../src/store.ts";
-import { createSessions } from "../src/web.ts";
+import { createSessions } from "../src/http/sessions.ts";
 
 const VP = "85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741";
 const tierName = (t: number) => `Tier ${t}`;
@@ -80,7 +80,7 @@ test("favoritas: nome em inglês do catálogo e busca pelo nome em pt-BR", () =>
   assert.deepEqual(searchSkins(all, "vandal saqueador").map((s) => s.name), ["Reaver Vandal"]);
   assert.deepEqual(searchSkins(all, "reaver").map((s) => s.name), ["Reaver Vandal"]);
   const db = openDb(":memory:");
-  addFav(db, { ...all[0]!, name: "Vandal Saqueador" }); // favorita antiga, salva com o nome em pt-BR
+  addFav(db, { ...all[0]!, name: "Vandal Saqueador" });
   assert.deepEqual(listFavs(db, new Map([["r", all[0]!]])), [{ skinUuid: "r", name: "Reaver Vandal" }]);
 });
 
@@ -178,7 +178,6 @@ test("paleta: nomeia as cores e ignora o fundo transparente", async () => {
   assert.equal(colorName(212, 166, 64), "Dourado");
   assert.equal(colorName(58, 110, 232), "Azul");
   assert.equal(colorName(138, 74, 216), "Roxo");
-  // 2x2: um pixel transparente, três vermelhos.
   const data = new Uint8Array([0, 0, 0, 0, 255, 70, 85, 255, 255, 70, 85, 255, 250, 60, 80, 255]);
   const palette = paletteOf({ width: 2, height: 2, data });
   assert.deepEqual(palette.map((s) => [s.name, s.share]), [["Vermelho", 1]]);
@@ -200,7 +199,6 @@ test("png: lê um PNG RGBA com filtro", async () => {
   ihdr.writeUInt32BE(1, 4);
   ihdr[8] = 8;
   ihdr[9] = 6;
-  // Filtro Sub: o segundo pixel é a diferença pro primeiro.
   const raw = Buffer.from([1, 10, 20, 30, 255, 5, 5, 5, 0]);
   const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
   const image = decodePng(png);

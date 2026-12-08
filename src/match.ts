@@ -1,15 +1,16 @@
+import { mapLimit } from "./async.ts";
 import type { Content } from "./content.ts";
 import { cached, type Db } from "./db.ts";
+import { queueLabel } from "./queues.ts";
 import type { CompetitiveUpdate, MatchDetails, PregamePlayer, RiotApi } from "./riot/api.ts";
 
-/** Limites iniciais inventados pra começar. Calibrar com partidas reais. */
 export const LIMITS = {
-  updatesWindow: 15, // partidas competitivas olhadas pra elo, sequência e taxa de vitória
-  recentMatches: 3, // partidas com detalhe (K/D, ACS)
+  updatesWindow: 15,
+  recentMatches: 3,
   trollAcs: 100,
   trollKd: 0.4,
   trollMinDeaths: 8,
-  leftRoundsRatio: 0.7, // jogou menos que isso dos rounds = saiu ou ficou AFK
+  leftRoundsRatio: 0.7,
   fewGamesInTier: 5,
   smurfMaxLevel: 40,
   smurfMinWinRate: 0.65,
@@ -27,7 +28,6 @@ export type PlayerReport =
       hidden: false;
       name: string;
       tier: string;
-      /** Número do elo (0 = sem elo), pro ícone na plataforma. */
       tierId?: number;
       rr: number | null;
       wins: number;
@@ -42,23 +42,12 @@ export type MatchReport = {
   queue: string;
   players: PlayerReport[];
   text: string;
-  /** Caminho do mapa na Riot (/Game/Maps/...), pra imagem na plataforma. */
   mapUrl?: string;
   analyzedAt?: number;
 };
 
-const QUEUES: Record<string, string> = {
-  competitive: "Competitivo",
-  unrated: "Sem classificação",
-  swiftplay: "Frenético",
-  premier: "Premier",
-  spikerush: "Disputa da Spike",
-  deathmatch: "Mata-mata",
-};
-
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Sinais de risco de um jogador. Entrada: atualizações competitivas e partidas recentes, da mais nova pra mais velha. */
 export function computeSignals(
   input: { accountLevel: number | null; updates: CompetitiveUpdate[]; recent: RecentGame[] },
   tierName: (tier: number) => string,
@@ -66,7 +55,6 @@ export function computeSignals(
   const flags: Flag[] = [];
   const { updates, recent } = input;
 
-  // Troll ou feeder: uma partida recente muito ruim, ou saiu no meio.
   for (const [i, g] of recent.entries()) {
     const when = i === 0 ? "última partida" : `partida de ${i + 1} jogos atrás`;
     const kd = g.deaths ? g.kills / g.deaths : g.kills;
@@ -82,7 +70,6 @@ export function computeSignals(
 
   if (updates.some((u) => u.AFKPenalty)) flags.push({ severity: "danger", text: "levou penalidade de AFK recente" });
 
-  // Mudança de elo: quantas partidas desde a última troca de tier.
   const change = updates.findIndex((u) => u.TierBeforeUpdate > 0 && u.TierAfterUpdate !== u.TierBeforeUpdate);
   if (change !== -1 && change < LIMITS.fewGamesInTier) {
     const u = updates[change]!;
@@ -91,7 +78,6 @@ export function computeSignals(
     flags.push({ severity: "warn", text: `${up ? "subiu" : "caiu"} pra ${tierName(u.TierAfterUpdate)} ${when}, ${plural(change, "jogo", "jogos")} no elo` });
   }
 
-  // Vitórias e derrotas pelo sinal do RR ganho. Empate (0) não conta.
   const results = updates.map((u) => Math.sign(u.RankedRatingEarned)).filter((s) => s !== 0);
   const wins = results.filter((s) => s > 0).length;
   const losses = results.length - wins;
@@ -146,20 +132,6 @@ function slimMatch(m: MatchDetails): SlimMatch {
   return { totalRounds, players: m.players.map((p) => ({ subject: p.subject, stats: p.stats })) };
 }
 
-async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const i = next++;
-      out[i] = await fn(items[i]!);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return out;
-}
-
-/** Analisa os aliados na seleção de agentes. Jogador em modo anônimo nunca é consultado. */
 export async function analyzePregame(deps: { api: RiotApi; db: Db; content: Content }, matchId?: string): Promise<MatchReport> {
   const { api, db, content } = deps;
   const id = matchId ?? (await api.pregamePlayer()).MatchID;
@@ -195,6 +167,6 @@ export async function analyzePregame(deps: { api: RiotApi; db: Db; content: Cont
 
   const players = await mapLimit(others, 2, report);
   const map = maps.get(match.MapID)?.name ?? match.MapID.split("/").at(-1) ?? "?";
-  const queue = QUEUES[match.QueueID] ?? match.QueueID;
+  const queue = queueLabel(match.QueueID);
   return { matchId: id, map, queue, players, text: formatMatch(map, queue, players), mapUrl: match.MapID, analyzedAt: Date.now() };
 }

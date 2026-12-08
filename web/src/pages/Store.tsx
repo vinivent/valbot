@@ -2,6 +2,7 @@ import { Moon } from "lucide-react";
 import { motion } from "motion/react";
 import { type CSSProperties, useState } from "react";
 import { HOUSE_MESH, Mesh, rarityText } from "../components/Mesh";
+import { RankPlate } from "../components/Player";
 import { StoreSkinCard, WeaponImage } from "../components/SkinCard";
 import { Countdown, ErrorPanel, Price, RiotDisconnected, SectionHeader, Skeleton } from "../components/ui";
 import { type Bundle, type Disconnected, type Overview, prefetch, rememberSkin, type Store, type StoreItem, useApi, useCountdown } from "../lib/api";
@@ -31,8 +32,10 @@ function AccountBanner({ overview }: { overview: Overview }) {
         <div className="min-w-0">
           {overview.account ? (
             <h1 className="font-display text-[44px] leading-[0.9] font-700 tracking-[0.01em] uppercase sm:text-[64px]">
-              {overview.account.name}
-              <span className="text-bone/55">#{overview.account.tag}</span>
+              <Link href="/perfil" className="decoration-bone/40 decoration-2 underline-offset-[6px] transition-colors hover:underline" title="Ver seu perfil">
+                {overview.account.name}
+                <span className="text-bone/55">#{overview.account.tag}</span>
+              </Link>
             </h1>
           ) : (
             <h1 className="font-display text-[44px] leading-[0.9] font-700 uppercase">Sua conta</h1>
@@ -54,23 +57,8 @@ function AccountBanner({ overview }: { overview: Overview }) {
           </p>
         </div>
         {rank && (
-          <div className="flex items-center gap-4 sm:min-w-[260px]">
-            {rank.icon && <img src={rank.icon} alt="" className="size-16 drop-shadow-[0_6px_16px_rgb(7_12_17/0.6)] sm:size-20" />}
-            <div className="flex-1">
-              <p className="font-display text-[26px] leading-none font-700 tracking-[0.02em] uppercase">{rank.name}</p>
-              <div className="mt-2.5 flex items-center gap-3">
-                <div className="h-[5px] flex-1 overflow-hidden bg-night-950/60">
-                  <motion.div
-                    className="h-full"
-                    style={{ background: rank.color ?? "#ece8e1" }}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.min(100, rank.rr)}%` }}
-                    transition={{ duration: 1.1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  />
-                </div>
-                <span className="num text-[15px] font-600">{rank.rr} RR</span>
-              </div>
-            </div>
+          <div className="sm:min-w-[260px]">
+            <RankPlate rank={{ ...rank, act: null, thisAct: true }} />
           </div>
         )}
       </div>
@@ -135,7 +123,6 @@ function BundleFeature({ bundle, vpIcon }: { bundle: Bundle; vpIcon: string }) {
   );
 }
 
-/** Item de pacote: guarda o que já sabe da skin e busca os detalhes antes do clique. */
 function warmSkin(s: StoreItem) {
   if (!s.skinUuid) return {};
   const skin = { uuid: s.skinUuid, name: s.name, weapon: s.weapon, rarity: s.rarity, icon: s.icon };
@@ -163,7 +150,6 @@ function StoreSkeleton() {
 export function StorePage() {
   const overview = useApi<Overview | Disconnected>("/api/overview", 5 * 60_000);
   const store = useApi<Store | Disconnected>("/api/store");
-  // Só anima a entrada dos cards quando os dados chegam agora; do cache, a troca de página já anima.
   const [fresh] = useState(store.loading);
   const daily = useCountdown(store.data?.connected ? store.data.dailyResetsInSeconds : null);
   const night = useCountdown(store.data?.connected ? store.data.nightMarketEndsInSeconds : null);

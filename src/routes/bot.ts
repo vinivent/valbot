@@ -1,0 +1,73 @@
+import { readFileSync } from "node:fs";
+import type { App } from "../app.ts";
+import { config } from "../config.ts";
+import { AppError } from "../errors.ts";
+import { addFav, listFavs, removeFav, searchSkins } from "../favs.ts";
+import { optionalString, readJson, requireString } from "../http/io.ts";
+import { type Guard, Router } from "../http/router.ts";
+import { publicOrigin, type Sessions } from "../http/sessions.ts";
+import type { Pregame } from "../pregame.ts";
+
+const SKILL = new URL("../../openbot/SKILL.md", import.meta.url);
+
+export function botRoutes(app: App, sessions: Sessions, pregame: Pregame, guard: Guard): Router {
+  const catalog = async () => (await app.content.skins()).byUuid;
+
+  return new Router(guard)
+    .get("/store", () => app.store())
+    .get("/favs", async () => ({ favs: listFavs(app.db, await catalog()) }))
+    .post("/favs", async ({ req }) => {
+      const query = requireString(await readJson(req), "query");
+      const found = searchSkins((await app.content.skins()).all, query);
+      if (!found.length) throw new AppError("not_found", `Nenhuma skin encontrada pra "${query}"`);
+      if (found.length > 1) return { added: null, candidates: found.slice(0, 15).map((s) => s.name), total: found.length };
+      addFav(app.db, found[0]!);
+      return { added: found[0]!.name, favs: listFavs(app.db, await catalog()) };
+    })
+    .delete("/favs", async ({ req }) => {
+      const query = requireString(await readJson(req), "query");
+      const favs = new Set(listFavs(app.db).map((f) => f.skinUuid));
+      const found = searchSkins((await app.content.skins()).all.filter((s) => favs.has(s.uuid)), query);
+      if (!found.length) throw new AppError("not_found", `"${query}" não está nas favoritas`);
+      if (found.length > 1) return { removed: null, candidates: found.map((f) => f.name) };
+      removeFav(app.db, found[0]!.uuid);
+      return { removed: found[0]!.name, favs: listFavs(app.db, await catalog()) };
+    })
+    .get("/match", async () => {
+      const api = await app.vpsApi();
+      return pregame.analyze(api, await pregame.currentMatchId(api));
+    })
+    .post("/panel/link", ({ req }) => ({ link: `${publicOrigin(req, config.publicUrl)}/entrar?code=${sessions.newCode()}`, expiresInMinutes: 10 }))
+    .post("/cookie", async ({ req }) => {
+      app.auth.setCookies(requireString(await readJson(req), "cookie"));
+      try {
+        const account = await app.auth.accountName();
+        app.login.done(account);
+        return { account };
+      } catch (error) {
+        app.login.fail((error as Error).message);
+        throw error;
+      }
+    })
+    .post("/login/request", () => ({ link: app.login.request() }))
+    .get("/login/status", () => app.login.get())
+    .get("/skill", ({ res }) => {
+      res.writeHead(200, { "Content-Type": "text/markdown; charset=utf-8" });
+      res.end(readFileSync(SKILL));
+    })
+    .put("/openbot/webhook", async ({ req }) => {
+      const body = await readJson(req);
+      return pregame.setWebhook(requireString(body, "url"), requireString(body, "secret"));
+    })
+    .post("/pregame", async ({ req }) => {
+      const body = await readJson(req);
+      const api = await app.apiFor({
+        puuid: requireString(body, "puuid"),
+        accessToken: requireString(body, "accessToken"),
+        entitlementsToken: requireString(body, "entitlementsToken"),
+      });
+      const matchId = optionalString(body, "matchId") ?? (await pregame.currentMatchId(api));
+      const { report, pushed, pushError } = await pregame.analyzeAndPush(api, matchId);
+      return { text: report.text, pushed, pushError };
+    });
+}

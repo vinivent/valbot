@@ -3,7 +3,6 @@ export const formatNumber = (n: number) => nf.format(n);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** 05:12:09 até virar o dia; "3d 4h" quando passa de um dia. */
 export function formatClock(seconds: number): string {
   const d = Math.floor(seconds / 86_400);
   const h = Math.floor((seconds % 86_400) / 3_600);
@@ -12,6 +11,20 @@ export function formatClock(seconds: number): string {
   if (d) return `${d}d ${h}h`;
   return `${pad(h)}:${pad(m)}:${pad(s)}`;
 }
+
+export function formatElapsed(seconds: number): string {
+  const h = Math.floor(seconds / 3_600);
+  const m = Math.floor((seconds % 3_600) / 60);
+  return h ? `${h}:${pad(m)}:${pad(seconds % 60)}` : `${m}:${pad(seconds % 60)}`;
+}
+
+const pf = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
+export const formatPercent = (ratio: number) => pf.format(ratio);
+
+const df = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const formatRatio = (n: number) => df.format(n);
+
+export const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n === 1 ? one : many}`;
 
 const rtf = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
 export function timeAgo(ms: number): string {

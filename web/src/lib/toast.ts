@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-// Avisos curtos no rodapé da tela (favoritou, tirou, deu erro). Um por vez.
 export type Toast = { id: number; text: string; tone?: "ok" | "error"; action?: { label: string; run: () => void } };
 
 let current: Toast | null = null;

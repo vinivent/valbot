@@ -1,7 +1,6 @@
-// Decodificador mínimo de PNG (8 bits, sem entrelaçamento): o suficiente pra ler as imagens da valorant-api.
 import { inflateSync } from "node:zlib";
 
-export type Image = { width: number; height: number; data: Uint8Array /* RGBA */ };
+export type Image = { width: number; height: number; data: Uint8Array };
 
 const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };

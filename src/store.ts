@@ -14,7 +14,6 @@ export type StoreItem = {
 };
 export type NightItem = StoreItem & { discountPercent: number; discountedPrice: number | null };
 export type BundleView = {
-  /** UUID do pacote na valorant-api (DataAssetID). */
   uuid: string;
   price: number | null;
   basePrice: number | null;
@@ -60,7 +59,6 @@ function toItem(offer: Offer, skinsByLevel: Map<string, Skin>, favs: Set<string>
 
 export function buildStoreView(sf: Storefront, skinsByLevel: Map<string, Skin>, favs: Set<string>): StoreView {
   const panel = sf.SkinsPanelLayout;
-  // Algumas versões só mandam os IDs; nesse caso o preço fica desconhecido.
   const offers = panel.SingleItemStoreOffers ?? panel.SingleItemOffers.map((id) => ({ OfferID: id, Cost: {} }));
   const daily = offers.map((o) => toItem(o, skinsByLevel, favs));
 
@@ -81,7 +79,6 @@ export function buildStoreView(sf: Storefront, skinsByLevel: Map<string, Skin>, 
       uuid: b.DataAssetID,
       price: b.TotalDiscountedCost?.[VP] ?? (sum("DiscountedPrice") || null),
       basePrice: b.TotalBaseCost?.[VP] ?? (sum("BasePrice") || null),
-      // A Riot manda fração (0.33) aqui; se um dia vier 33, aceita também.
       discountPercent: Math.round((b.TotalDiscountPercent ?? 0) <= 1 ? (b.TotalDiscountPercent ?? 0) * 100 : (b.TotalDiscountPercent ?? 0)),
       endsInSeconds: b.DurationRemainingInSeconds,
       skins: skinItems.map((i) => toItem({ OfferID: i.Item.ItemID, Cost: { [VP]: i.DiscountedPrice } }, skinsByLevel, favs)),
