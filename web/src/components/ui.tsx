@@ -1,8 +1,9 @@
-import { LoaderCircle, Plug, RefreshCw } from "lucide-react";
-import { motion } from "motion/react";
+import { CircleAlert, CircleCheck, LoaderCircle, Plug, RefreshCw } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { type Disconnected, invalidate, type LoginState, request } from "../lib/api";
 import { formatClock, formatNumber } from "../lib/format";
+import { dismiss, useToast } from "../lib/toast";
 import { HOUSE_MESH, Mesh } from "./Mesh";
 
 export function Button({
@@ -21,7 +22,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex h-10 items-center justify-center gap-2 px-4 font-display text-[15px] font-600 tracking-[0.06em] uppercase transition-colors duration-150 disabled:cursor-not-allowed ${styles} ${className}`}
+      className={`inline-flex h-10 items-center justify-center gap-2 px-4 font-display text-[15px] font-600 tracking-[0.06em] uppercase transition-[color,background-color,transform] duration-150 ease-out-expo select-none active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 ${styles} ${className}`}
       disabled={loading || props.disabled}
       {...props}
     >
@@ -78,7 +79,7 @@ export function Countdown({ seconds, total, label }: { seconds: number | null; t
       <div className="flex items-baseline gap-2.5">
         <span className="text-[13px] font-500 tracking-[0.08em] text-bone-dim uppercase">{label}</span>
         <span className="num font-display text-[26px] leading-none font-600 tracking-[0.04em]" aria-live="off">
-          {formatClock(seconds)}
+          <RollingText text={formatClock(seconds)} />
         </span>
       </div>
       <div className="relative h-[3px] w-full overflow-hidden bg-bone/10" role="presentation">
@@ -89,6 +90,91 @@ export function Countdown({ seconds, total, label }: { seconds: number | null; t
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         />
       </div>
+    </div>
+  );
+}
+
+/** Números que rolam como num placar quando mudam (a contagem regressiva). */
+export function RollingText({ text }: { text: string }) {
+  return (
+    <span className="inline-flex" aria-label={text}>
+      {[...text].map((ch, i) =>
+        /\d/.test(ch) ? (
+          <span key={i} className="relative inline-flex overflow-hidden" aria-hidden>
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={ch}
+                initial={{ y: "-70%", opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: "70%", opacity: 0 }}
+                transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+                className="inline-block"
+              >
+                {ch}
+              </motion.span>
+            </AnimatePresence>
+          </span>
+        ) : (
+          <span key={i} aria-hidden className="whitespace-pre">
+            {ch}
+          </span>
+        ),
+      )}
+    </span>
+  );
+}
+
+/** Faíscas que saem da estrela ao favoritar. `play` muda a cada vez que deve tocar. */
+export function StarBurst({ play }: { play: number }) {
+  if (!play) return null;
+  return (
+    <span key={play} className="pointer-events-none absolute top-1/2 left-1/2 size-0" aria-hidden>
+      {Array.from({ length: 8 }, (_, i) => (
+        <span key={i} className="absolute top-0 left-0" style={{ rotate: `${i * 45 + 22.5}deg` }}>
+          <motion.span
+            className="absolute -top-px left-0 block h-[2px] w-[7px] origin-left bg-red"
+            initial={{ x: 6, scaleX: 0.3, opacity: 1 }}
+            animate={{ x: 17, scaleX: 1, opacity: 0 }}
+            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** O aviso do rodapé: favoritou, tirou (com desfazer), deu erro. */
+export function Toaster() {
+  const t = useToast();
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 md:bottom-6" role="status" aria-live="polite">
+      <AnimatePresence>
+        {t && (
+          <motion.div
+            key={t.id}
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, transition: { duration: 0.18 } }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            className="chamfer-sm pointer-events-auto flex max-w-[560px] items-center gap-3 bg-night-700 py-3 pr-3 pl-4 shadow-[0_18px_48px_-12px_rgb(0_0_0/0.7)] ring-1 ring-bone/12 ring-inset"
+          >
+            {t.tone === "error" ? <CircleAlert className="size-[18px] shrink-0 text-red" aria-hidden /> : <CircleCheck className="size-[18px] shrink-0 text-ok" aria-hidden />}
+            <p className="text-[14px] leading-snug text-bone">{t.text}</p>
+            {t.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  t.action!.run();
+                  dismiss();
+                }}
+                className="ml-1 shrink-0 px-2.5 py-1.5 font-display text-[14px] font-600 tracking-[0.06em] text-bone uppercase underline decoration-bone/40 underline-offset-4 transition-colors hover:decoration-bone"
+              >
+                {t.action.label}
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

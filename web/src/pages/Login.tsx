@@ -39,7 +39,7 @@ export function LoginPage() {
         style={{ "--cut": "24px" } as CSSProperties}
       >
         <div className="flex items-center gap-3">
-          <Mark className="size-9" />
+          <Mark className="size-11" />
           <span className="font-display text-[30px] leading-none font-700 tracking-[0.08em] uppercase">valbot</span>
         </div>
         <h1 className="mt-8 font-display text-[34px] leading-[0.95] font-700 uppercase">Sua loja, suas favoritas, suas partidas.</h1>

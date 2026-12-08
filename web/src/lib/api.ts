@@ -5,6 +5,8 @@ export type Rarity = { uuid: string; name: string; color: string; icon: string; 
 export type LoginState = { status: "idle" | "pending"; since: number; account?: string; error?: string };
 export type Disconnected = { connected: false; login: LoginState };
 
+export type Swatch = { name: string; hex: string; share: number };
+
 export type SkinSummary = {
   uuid: string;
   name: string;
@@ -14,6 +16,9 @@ export type SkinSummary = {
   rarity: Rarity | null;
   icon: string | null;
 };
+
+export type CatalogSkin = SkinSummary & { palette: Swatch[] | null };
+export type Catalog = { rarities: Rarity[]; skins: CatalogSkin[]; pending: number };
 
 export type StoreItem = {
   skinUuid: string | null;
@@ -127,6 +132,17 @@ function load(path: string): Promise<void> {
   emit();
   return promise;
 }
+
+/** Começa a buscar antes do clique (hover no card): a página abre já com os dados. */
+export function prefetch(path: string): void {
+  if (!cache.has(path)) void load(path);
+}
+
+/** O que o card já sabe da skin: a página dela abre com isso enquanto os detalhes chegam. */
+export type SkinPreview = Pick<SkinSummary, "uuid" | "name" | "weapon" | "rarity" | "icon">;
+const previews = new Map<string, SkinPreview>();
+export const rememberSkin = (skin: SkinPreview) => previews.set(skin.uuid, skin);
+export const skinPreview = (uuid: string) => previews.get(uuid);
 
 /** Atualiza o que está no cache sem refazer a busca (ex.: depois de favoritar). */
 export function setCached<T>(path: string, update: (old: T | undefined) => T | undefined): void {

@@ -1,8 +1,9 @@
 import "./styles.css";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { StrictMode, useEffect } from "react";
+import { MotionConfig } from "motion/react";
+import { Fragment, StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Shell } from "./components/Shell";
+import { Toaster } from "./components/ui";
 import { usePath } from "./lib/router";
 import { CollectionPage } from "./pages/Collection";
 import { FavoritesPage } from "./pages/Favorites";
@@ -36,20 +37,14 @@ function App() {
   }, [path]);
 
   if (path.startsWith("/entrar")) return <LoginPage />;
+  // A troca de página é animada pela transição de vista do navegador (lib/router).
   return (
-    <Shell path={path}>
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={path}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        >
-          {page(path)}
-        </motion.div>
-      </AnimatePresence>
-    </Shell>
+    <>
+      <Shell path={path}>
+        <Fragment key={path}>{page(path)}</Fragment>
+      </Shell>
+      <Toaster />
+    </>
   );
 }
 

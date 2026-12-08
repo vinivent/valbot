@@ -7,7 +7,8 @@ Bot pessoal de Valorant que fala pelo chat do OpenBot:
 - **Análise da partida**: na seleção de agentes, elo e histórico recente de cada aliado, com alerta de risco
   (troll ou feeder recente, saiu no meio, subiu de elo agora, sequência, possível smurf).
 - **Plataforma web** em `https://valbot.vinivent.dev`: loja com as imagens e a contagem, pacote em destaque, Mercado
-  Noturno, página de cada skin (variantes e vídeos dos níveis), favoritas com busca, coleção por arma e o histórico
+  Noturno, página de cada skin (variantes e vídeos dos níveis), favoritas com o catálogo inteiro de Premium pra cima
+  (busca, raridade, cor e paleta), coleção por arma e o histórico
   das partidas analisadas. Pra entrar: `/painel` no chat (link de uso único) ou o `VALBOT_TOKEN`.
 
 Os nomes das skins ficam em inglês; a busca aceita o nome em português também.
@@ -138,6 +139,7 @@ Todas as rotas, menos `/health` e as do site, pedem `Authorization: Bearer $VALB
 | `POST /panel/link` | Link de acesso único pro site (10 min), usado pelo `/painel` do chat. |
 | `GET /api/overview`, `/api/store`, `/api/skins`, `/api/skins/:id`, `/api/favs`, `/api/collection`, `/api/matches` | Dados do site. |
 | `POST /api/favs` `{uuid}`, `DELETE /api/favs/:uuid` | Favoritar e desfavoritar pelo site. |
+| | `/api/skins` só traz skins Premium, Exclusive e Ultra com animação, cada uma com a paleta lida da imagem (`src/palette.ts`, guardada na tabela `palettes`). `pending` conta as que ainda estão sendo lidas logo depois do deploy. |
 
 ## Desenvolvimento
 

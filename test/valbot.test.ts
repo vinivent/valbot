@@ -168,3 +168,41 @@ test("agente do PC: lockfile e estado da presença (formato novo e antigo)", () 
   assert.equal(sessionLoopState([{ puuid: "me", product: "valorant", private: enc({ sessionLoopState: "MENUS" }) }], "me"), "MENUS");
   assert.equal(sessionLoopState([], "me"), null);
 });
+
+test("paleta: nomeia as cores e ignora o fundo transparente", async () => {
+  const { colorName, paletteOf } = await import("../src/palette.ts");
+  assert.equal(colorName(20, 20, 22), "Preto");
+  assert.equal(colorName(140, 142, 146), "Cinza");
+  assert.equal(colorName(236, 232, 225), "Branco");
+  assert.equal(colorName(255, 70, 85), "Vermelho");
+  assert.equal(colorName(212, 166, 64), "Dourado");
+  assert.equal(colorName(58, 110, 232), "Azul");
+  assert.equal(colorName(138, 74, 216), "Roxo");
+  // 2x2: um pixel transparente, três vermelhos.
+  const data = new Uint8Array([0, 0, 0, 0, 255, 70, 85, 255, 255, 70, 85, 255, 250, 60, 80, 255]);
+  const palette = paletteOf({ width: 2, height: 2, data });
+  assert.deepEqual(palette.map((s) => [s.name, s.share]), [["Vermelho", 1]]);
+});
+
+test("png: lê um PNG RGBA com filtro", async () => {
+  const { deflateSync } = await import("node:zlib");
+  const { decodePng } = await import("../src/png.ts");
+  const crc = (await import("node:zlib")).crc32;
+  const chunk = (type: string, body: Buffer) => {
+    const head = Buffer.alloc(4);
+    head.writeUInt32BE(body.length);
+    const tail = Buffer.alloc(4);
+    tail.writeUInt32BE(crc(Buffer.concat([Buffer.from(type), body])));
+    return Buffer.concat([head, Buffer.from(type), body, tail]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(2, 0);
+  ihdr.writeUInt32BE(1, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  // Filtro Sub: o segundo pixel é a diferença pro primeiro.
+  const raw = Buffer.from([1, 10, 20, 30, 255, 5, 5, 5, 0]);
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+  const image = decodePng(png);
+  assert.deepEqual([...image.data], [10, 20, 30, 255, 15, 25, 35, 255]);
+});

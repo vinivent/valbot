@@ -1,10 +1,10 @@
 import { Moon } from "lucide-react";
 import { motion } from "motion/react";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import { HOUSE_MESH, Mesh, rarityText } from "../components/Mesh";
 import { StoreSkinCard, WeaponImage } from "../components/SkinCard";
 import { Countdown, ErrorPanel, Price, RiotDisconnected, SectionHeader, Skeleton } from "../components/ui";
-import { type Bundle, type Disconnected, type Overview, type Store, useApi, useCountdown } from "../lib/api";
+import { type Bundle, type Disconnected, type Overview, prefetch, rememberSkin, type Store, type StoreItem, useApi, useCountdown } from "../lib/api";
 import { formatClock, formatNumber } from "../lib/format";
 import { Link } from "../lib/router";
 
@@ -111,7 +111,7 @@ function BundleFeature({ bundle, vpIcon }: { bundle: Bundle; vpIcon: string }) {
         <ul className="relative grid grid-cols-2 gap-px border-t border-bone/8 bg-bone/8 max-sm:[&>li:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
           {bundle.skins.map((s) => (
             <li key={s.skinUuid ?? s.name} className="bg-night-850">
-              <Link href={s.skinUuid ? `/skin/${s.skinUuid}` : "#"} className="group flex h-full flex-col gap-2 p-4 transition-colors hover:bg-night-800">
+              <Link href={s.skinUuid ? `/skin/${s.skinUuid}` : "#"} {...warmSkin(s)} className="group flex h-full flex-col gap-2 p-4 transition-colors hover:bg-night-800">
                 <div className="flex h-16 items-center justify-center">
                   <WeaponImage src={s.icon} alt={s.name} className="max-h-full w-full transition-transform duration-500 ease-out-expo group-hover:scale-105" />
                 </div>
@@ -135,6 +135,17 @@ function BundleFeature({ bundle, vpIcon }: { bundle: Bundle; vpIcon: string }) {
   );
 }
 
+/** Item de pacote: guarda o que já sabe da skin e busca os detalhes antes do clique. */
+function warmSkin(s: StoreItem) {
+  if (!s.skinUuid) return {};
+  const skin = { uuid: s.skinUuid, name: s.name, weapon: s.weapon, rarity: s.rarity, icon: s.icon };
+  const warm = () => {
+    rememberSkin(skin);
+    prefetch(`/api/skins/${skin.uuid}`);
+  };
+  return { onPointerEnter: warm, onFocus: warm, onClick: () => rememberSkin(skin) };
+}
+
 function StoreSkeleton() {
   return (
     <div>
@@ -152,6 +163,8 @@ function StoreSkeleton() {
 export function StorePage() {
   const overview = useApi<Overview | Disconnected>("/api/overview", 5 * 60_000);
   const store = useApi<Store | Disconnected>("/api/store");
+  // Só anima a entrada dos cards quando os dados chegam agora; do cache, a troca de página já anima.
+  const [fresh] = useState(store.loading);
   const daily = useCountdown(store.data?.connected ? store.data.dailyResetsInSeconds : null);
   const night = useCountdown(store.data?.connected ? store.data.nightMarketEndsInSeconds : null);
 
@@ -161,7 +174,7 @@ export function StorePage() {
   if (!data.connected) return <RiotDisconnected state={data} />;
 
   return (
-    <div>
+    <div className={fresh ? "animate-enter" : undefined}>
       {overview.data?.connected && <AccountBanner overview={overview.data} />}
 
       <section aria-labelledby="loja-do-dia" className="mb-16">
@@ -171,6 +184,7 @@ export function StorePage() {
             <StoreSkinCard
               key={item.skinUuid ?? i}
               index={i}
+              animateIn={fresh}
               uuid={item.skinUuid}
               name={item.name}
               weapon={item.weapon}
@@ -206,6 +220,7 @@ export function StorePage() {
               <StoreSkinCard
                 key={item.skinUuid ?? i}
                 index={i}
+                animateIn={fresh}
                 size="md"
                 uuid={item.skinUuid}
                 name={item.name}

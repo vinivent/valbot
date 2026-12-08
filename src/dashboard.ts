@@ -4,6 +4,7 @@ import type { Rarity, Skin } from "./content.ts";
 import { cached, listMatches } from "./db.ts";
 import { listFavs } from "./favs.ts";
 import type { MatchReport } from "./match.ts";
+import { createPaletteStore } from "./palette.ts";
 import { ITEM_TYPES } from "./riot/api.ts";
 import { AuthExpiredError } from "./riot/auth.ts";
 import type { StoreItem } from "./store.ts";
@@ -28,8 +29,13 @@ async function settle<T>(promise: Promise<T>): Promise<T | null> {
   }
 }
 
+/** Skins que dá pra favoritar no site: Premium pra cima e com animação (mais de um nível ou vídeo). */
+const favoritable = (skin: Skin, rarities: Map<string, Rarity>) =>
+  (rarities.get(skin.rarity ?? "")?.rank ?? -1) >= 2 && ((skin.levels?.length ?? 0) > 1 || !!skin.levels?.some((l) => l.video));
+
 export function createDashboard(app: App) {
   const { db, content } = app;
+  const palettes = createPaletteStore(db);
 
   /** Skin no formato curto, como as listas do site usam. */
   function slim(skin: Skin, rarities: Map<string, Rarity>) {
@@ -120,13 +126,22 @@ export function createDashboard(app: App) {
         };
       }),
 
-    /** Catálogo enxuto pra busca no site (favoritas). */
+    /** Catálogo da aba Favoritas: só Premium pra cima com animação, cada uma com a paleta de cores. */
     async catalog() {
       const [{ all }, rarities] = await Promise.all([content.skins(), content.rarities()]);
-      return {
-        rarities: [...rarities.values()].sort((a, b) => a.rank - b.rank),
-        skins: all.map((s) => slim(s, rarities)).sort((a, b) => weaponRank(a) - weaponRank(b) || a.name.localeCompare(b.name)),
-      };
+      const skins = all.filter((s) => favoritable(s, rarities));
+      const list = skins
+        .map((s) => ({ ...slim(s, rarities), palette: palettes.get(s.uuid, s.icon) }))
+        .sort((a, b) => weaponRank(a) - weaponRank(b) || a.name.localeCompare(b.name));
+      const pending = list.filter((s) => !s.palette && s.icon).length;
+      if (pending) void palettes.warm(skins);
+      return { rarities: [...rarities.values()].filter((r) => r.rank >= 2).sort((a, b) => a.rank - b.rank), skins: list, pending };
+    },
+
+    /** Calcula as paletas que faltam logo que o servidor sobe. */
+    async warmPalettes() {
+      const [{ all }, rarities] = await Promise.all([content.skins(), content.rarities()]);
+      await palettes.warm(all.filter((s) => favoritable(s, rarities)));
     },
 
     /** Uma skin: chromas, níveis com vídeo, preço, se é sua, se está na loja hoje. */

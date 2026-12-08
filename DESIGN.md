@@ -262,13 +262,16 @@ Everything else is square: filter chips, icon wells, markers, error and empty-st
 Tactile plates, display-face uppercase, 40px tall (48px for the favourite action on the skin page).
 - **Shape:** 8px top-right chamfer.
 - **Primary:** red fill, night-950 text, 15px 600 at 0.06em, 16px side padding, optional 16px icon before the label; spinner replaces the icon while loading.
-- **Hover / Active / Disabled:** red-hover, red-deep, night-700 fill with bone-dim text; 150ms colour transition.
+- **Hover / Active / Disabled:** red-hover, red-deep, night-700 fill with bone-dim text; 150ms colour transition. Every pressable control (buttons, chips, swatches, star toggles) scales to 0.97 (0.90-0.96 for small squares) while pressed.
 - **Ghost:** night-700 at 70% with an inset bone/12 ring; hover night-600. Used for retry and the "already favourite" state.
 - **Quiet:** no fill, bone-soft text, 4px radius, bone/6 wash on hover.
 
 ### Chips (filters)
 - **Style:** square, 36px, night-800, bone-soft 14px 500; active is bone fill with night-950 text.
 - **Rarity filters:** 32px, uppercase 13px with rarity icon and a tabular count; resting text in rarityText on night-850, active filled with the pure rarity colour and night-950 text.
+- **Colour swatches:** 32px squares filled with the canonical colour (Preto to Marrom, 13 names), inset bone/15 ring; active gets a 2px bone ring offset by 2px. Swatches with no matching skin dim to 25% and disable.
+- **Palette chips:** a standard chip led by two overlapping 14px squares of the pair's colours, then "Preto e dourado" and a tabular count.
+- **Segmented sort:** a night-800 well holding three options; the bone fill slides between them with the nav spring.
 
 ### Cards / Containers
 - **Corner Style:** top-right chamfer sized per Shapes.
@@ -282,7 +285,8 @@ Tactile plates, display-face uppercase, 40px tall (48px for the favourite action
 - **Focus / Error:** 2px inset red ring; error text in red 14px below with `role="alert"`.
 
 ### Navigation
-- **Top bar:** night-900, bone/8 bottom hairline, links in display 16px 600 at 0.08em uppercase, bone-dim at rest, bone on hover and active. The active link carries a 3px red underline at the bottom edge that slides between links with a shared-layout spring (stiffness 500, damping 40).
+- **Logo:** the red helmet-in-ring mark (`web/src/assets/valbot-mark.png`, transparent, #FF4655) at 32px in the top bar and 44px on the login card, beside the "valbot" wordmark in the display face. On hover it tilts -6° and scales 1.05. Favicons are the same mark (`favicon.png` transparent, `apple-touch-icon.png` on night-900).
+- **Top bar:** night-900, bone/8 bottom hairline; once the page scrolls past 8px it turns into glass (night-900 at 80%, 24px backdrop blur, a soft drop shadow), links in display 16px 600 at 0.08em uppercase, bone-dim at rest, bone on hover and active. The active link carries a 3px red underline at the bottom edge that slides between links with a shared-layout spring (stiffness 500, damping 40).
 - **Mobile tab bar:** fixed bottom, night-900, bone/10 top hairline, four equal tabs with a 20px icon over a 12px uppercase label; active tab is bone with a red icon and a 3px red bar at the top edge, sliding with the same spring.
 
 ### Mesh (signature)
@@ -295,22 +299,25 @@ Four absolutely positioned radial blobs in a "flow" layout (a large main field t
 The house mesh in a 24px-chamfer band at least 140px tall, darkened by a night-900 gradient from the bottom (85% to 35% to clear), the Display title bottom-left and an optional complement (count, countdown) bottom-right.
 
 ### StoreSkinCard
-A rarity-mesh stage (16:10, 4:3 from `sm` on lg) with the weapon centred at 62% max height, a night-850 fade over the lower third, an optional red Favorita badge top-left, then name (Title), weapon and RarityTag below with the Price right-aligned in the display face. Enters with a 14px rise and fade, staggered 50ms per index. On hover the mesh scales 1.06 and brightens, and the gun springs 6px right, -2° and 1.04 scale.
+A rarity-mesh stage (16:10, 4:3 from `sm` on lg) with the weapon centred at 62% max height, a night-850 fade over the lower third, an optional red Favorita badge top-left, then name (Title), weapon and RarityTag below with the Price right-aligned in the display face. Enters with a 14px rise and fade, staggered 50ms per index, only when its data has just arrived (from cache the page transition does the work). On hover the mesh scales 1.06 and brightens, the gun springs 6px right, -2° and 1.04 scale, and with a fine pointer the whole card tilts toward the cursor (up to 5° by 7°, spring 260/26, 1100px perspective) under a soft-light white sheen that follows the pointer.
 
 ### SkinTile
-The collection-density version: 16:9 paused mesh stage, 12px chamfer, 17px name, meta line "weapon · rarity" with the separator in bone-dim and the rarity in rarityText. Hover scales the mesh 1.05 and nudges the gun 4px right at -2° over 500ms expo-out. Optional corner badge (bone "Equipada" plate) and trailing action (favourite star toggle in a 36px square well, red tint when on).
+The collection-density version: 16:9 paused mesh stage, 12px chamfer, 17px name, meta line "weapon · rarity" with the separator in bone-dim and the rarity in rarityText. Hover scales the mesh 1.05 and nudges the gun 4px right at -2° over 500ms expo-out. Optional corner badge (bone "Equipada" plate), trailing action (favourite star toggle in a 36px square well, red tint when on) and footer; in the Favoritas catalogue the footer is a 6px palette strip, one segment per colour sized by its share of the image. Tiles share the card's pointer sheen but never tilt.
+
+### Skin page
+The stage (16:10 rarity mesh, 28px chamfer) leads the left column, with "Prévia em vídeo" directly under it: a row of 60px plates (a 44px play well, then "Nível N" or "Variante N" and its kind) laid out as an even auto-fill grid from `sm`, a snap-scrolling single row on phones. Variant plates show the chroma swatch behind the play icon; the playing plate turns its well red with three bouncing bars. The right column holds name, meta, price band, "Variantes" swatches in a row with the current variant's name, then Favoritar.
 
 ### Price
 Tabular numerals with the VP icon at 1em before the amount; "Grátis" for zero, "Preço indisponível" in bone-dim for null; struck-through bone-dim for base prices.
 
 ### Countdown
-A 13px uppercase bone-dim label beside a 26px display tabular clock, over a full-width 3px track (bone/10) with a red bar that drains as time runs out, animating width over 800ms expo-out.
+A 13px uppercase bone-dim label beside a 26px display tabular clock whose digits roll (the new digit drops in from above over 380ms) as they change, over a full-width 3px track (bone/10) with a red bar that drains as time runs out, animating width over 800ms expo-out.
 
 ### Marker
 The risk tag on the matches page: square, 28px tall, 12px 600 uppercase at 0.08em with a 16px status icon, coloured in its status colour over a 14% tint of itself (Risco red, Atenção warn, Ok ok, Sem dados and Oculto bone-dim). It sits at the end of each player row on desktop. The match-level Verdict is the solid version: an 8px-chamfer plate filled with the worst status colour and night-950 display text.
 
 ### Motion grammar
-One easing, `cubic-bezier(0.16, 1, 0.3, 1)` (expo-out), for entrances, mesh hover, image fades and bars. Entrances rise 12-18px while fading in over 450-700ms, staggered 50ms; below-fold sections trigger once on scroll. Springs for things that move under the hand: card guns (220/22), nav underlines (500/40), star toggles (500/18, scale from 0.4-0.5). Colour state changes are 150ms; ring changes 300ms. Meshes drift continuously at 26-37s. Under `prefers-reduced-motion` mesh drift stops and all durations collapse.
+One easing, `cubic-bezier(0.16, 1, 0.3, 1)` (expo-out), for entrances, mesh hover, image fades and bars. Entrances rise 12-18px while fading in over 450-700ms, staggered 50ms; below-fold sections trigger once on scroll. Springs for things that move under the hand: card guns (220/22), nav underlines (500/40), star toggles (500/18, scale from 0.4-0.5). Colour state changes are 150ms; ring changes 300ms. Meshes drift continuously at 26-37s. Page changes use the browser's View Transitions: the old page crossfades out over 280ms while the clicked card's stage morphs into the skin page stage over 550ms (and back into its card on return); the header and tab bar hold still. Cards prefetch the skin on hover so the page opens complete; when it has not arrived the page opens with the card's name, image and rarity and fills in. Content that replaces a skeleton enters with a 400ms fade and 6px rise. Favouriting bursts eight red sparks out of the star and raises a toast (night-700 plate, 8px chamfer, spring 420/32) above the tab bar; removing offers "Desfazer" for 6 seconds. Under `prefers-reduced-motion` view transitions, tilt and sheen are skipped, mesh drift stops and all durations collapse.
 
 ## Do's and Don'ts
 

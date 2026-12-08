@@ -1,9 +1,10 @@
 import { LayoutGrid, LogOut, ShoppingBag, Star, Swords } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
-import type { ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { type Disconnected, type Overview, request, useApi } from "../lib/api";
 import { formatNumber } from "../lib/format";
 import { Link, navigate } from "../lib/router";
+import markUrl from "../assets/valbot-mark.png";
 
 export const NAV = [
   { href: "/", label: "Loja", icon: ShoppingBag, match: (p: string) => p === "/" || p.startsWith("/loja") },
@@ -12,21 +13,15 @@ export const NAV = [
   { href: "/partidas", label: "Partidas", icon: Swords, match: (p: string) => p.startsWith("/partidas") },
 ];
 
-/** Marca do valbot: placa vermelha de canto cortado com uma mira. */
-export function Mark({ className = "size-7" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <path d="M0 0h24l8 8v24H0z" fill="#ff4655" />
-      <path d="M15 7h2v6h-2zM15 19h2v6h-2zM7 15h6v2H7zM19 15h6v2h-6z" fill="#0b131a" />
-      <rect x="15" y="15" width="2" height="2" fill="#0b131a" />
-    </svg>
-  );
+/** Marca do valbot: o capacete de robô dentro do anel, em vermelho. */
+export function Mark({ className = "size-8" }: { className?: string }) {
+  return <img src={markUrl} alt="" width={192} height={192} className={`shrink-0 ${className}`} draggable={false} />;
 }
 
 function Wordmark() {
   return (
-    <Link href="/" className="flex items-center gap-2.5" aria-label="valbot, ir pra loja">
-      <Mark />
+    <Link href="/" className="group flex items-center gap-2.5" aria-label="valbot, ir pra loja">
+      <Mark className="size-8 transition-transform duration-500 ease-out-expo group-hover:-rotate-6 group-hover:scale-105" />
       <span className="font-display text-[24px] leading-none font-700 tracking-[0.08em] uppercase">valbot</span>
     </Link>
   );
@@ -52,16 +47,32 @@ async function logout() {
   navigate("/entrar");
 }
 
+/** O topo ganha vidro e sombra quando a página rola por baixo dele. */
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  return scrolled;
+}
+
 export function Shell({ path, children }: { path: string; children: ReactNode }) {
   const { data } = useApi<Overview | Disconnected>("/api/overview", 5 * 60_000);
   const overview = data?.connected ? data : null;
+  const scrolled = useScrolled();
 
   return (
     <div className="min-h-dvh pb-24 md:pb-0">
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-red focus:px-3 focus:py-2 focus:text-night-950">
         Pular pro conteúdo
       </a>
-      <header className="sticky top-0 z-30 border-b border-bone/8 bg-night-900">
+      <header
+        className={`sticky top-0 z-30 border-b transition-[background-color,border-color,box-shadow] duration-300 ${scrolled ? "border-bone/10 bg-night-900/80 shadow-[0_10px_30px_-14px_rgb(0_0_0/0.75)] backdrop-blur-xl backdrop-saturate-150" : "border-bone/8 bg-night-900"}`}
+        style={{ viewTransitionName: "site-header" } as CSSProperties}
+      >
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-8 px-4 sm:px-8">
           <Wordmark />
           <LayoutGroup id="nav">
@@ -123,7 +134,11 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
 
       {/* Celular: abas embaixo, no alcance do polegar. */}
       <LayoutGroup id="tabbar">
-        <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-bone/10 bg-night-900 pb-[env(safe-area-inset-bottom)] md:hidden">
+        <nav
+          aria-label="Principal"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-bone/10 bg-night-900/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+          style={{ viewTransitionName: "site-tabbar" } as CSSProperties}
+        >
           <div className="grid grid-cols-4">
             {NAV.map((item) => {
               const active = item.match(path);

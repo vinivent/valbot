@@ -13,6 +13,7 @@ export function openDb(path: string): Db {
     CREATE TABLE IF NOT EXISTS favs (skin_uuid TEXT PRIMARY KEY, name TEXT NOT NULL, added_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at INTEGER);
     CREATE TABLE IF NOT EXISTS matches (match_id TEXT PRIMARY KEY, analyzed_at INTEGER NOT NULL, report TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS palettes (skin_uuid TEXT PRIMARY KEY, icon TEXT NOT NULL, palette TEXT NOT NULL);
   `);
   return db;
 }

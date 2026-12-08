@@ -25,6 +25,7 @@ import {
 const app = createApp();
 const dashboard = createDashboard(app);
 const sessions = createSessions(config.apiToken);
+setTimeout(() => dashboard.warmPalettes().catch((e) => console.error("[palette]", (e as Error).message)), 5_000).unref();
 
 class HttpError extends Error {
   status: number;
@@ -153,9 +154,12 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL): P
       return send(res, 200, await dashboard.overview());
     case "GET /api/store":
       return send(res, 200, await dashboard.store());
-    case "GET /api/skins":
-      res.setHeader("Cache-Control", "private, max-age=3600");
-      return send(res, 200, await dashboard.catalog());
+    case "GET /api/skins": {
+      const catalog = await dashboard.catalog();
+      // Enquanto as paletas ainda estão sendo lidas, o navegador não guarda a resposta.
+      res.setHeader("Cache-Control", catalog.pending ? "no-store" : "private, max-age=3600");
+      return send(res, 200, catalog);
+    }
     case "GET /api/favs":
       return send(res, 200, await dashboard.favorites());
     case "POST /api/favs": {
