@@ -18,7 +18,26 @@ export type Offer = {
   Rewards?: { ItemTypeID: string; ItemID: string; Quantity: number }[];
 };
 
+export type BundleItem = {
+  Item: { ItemTypeID: string; ItemID: string; Amount: number };
+  BasePrice: number;
+  DiscountedPrice: number;
+  DiscountPercent: number;
+};
+
+export type FeaturedBundle = {
+  ID: string;
+  DataAssetID: string;
+  CurrencyID: string;
+  Items: BundleItem[];
+  TotalBaseCost?: Record<string, number> | null;
+  TotalDiscountedCost?: Record<string, number> | null;
+  TotalDiscountPercent?: number;
+  DurationRemainingInSeconds: number;
+};
+
 export type Storefront = {
+  FeaturedBundle?: { Bundle?: FeaturedBundle; Bundles?: FeaturedBundle[]; BundleRemainingDurationInSeconds?: number };
   SkinsPanelLayout: {
     SingleItemOffers: string[];
     SingleItemStoreOffers?: Offer[];
@@ -72,6 +91,14 @@ export type MatchDetails = {
 
 export type NameEntry = { Subject: string; GameName: string; TagLine: string };
 
+export type Loadout = {
+  Guns: { ID: string; SkinID: string; SkinLevelID: string; ChromaID: string }[];
+  Identity: { PlayerCardID: string; PlayerTitleID: string; AccountLevel: number; HideAccountLevel: boolean };
+};
+
+/** Tipos de item da loja (ItemTypeID). */
+export const ITEM_TYPES = { skinLevel: "e7c63390-eda7-46e0-bb7a-a6abdacd2433", skinChroma: "3ad1b2b2-acdb-4524-852f-954a76ddae0a" };
+
 export function createRiotApi(session: Session, clientVersion: string, region: string, shard: string) {
   const pd = `https://pd.${shard}.a.pvp.net`;
   const glz = `https://glz-${region}-1.${shard}.a.pvp.net`;
@@ -116,6 +143,14 @@ export function createRiotApi(session: Session, clientVersion: string, region: s
       ),
     matchDetails: (matchId: string) => call<MatchDetails>("GET", `${pd}/match-details/v1/matches/${matchId}`),
     names: (puuids: string[]) => call<NameEntry[]>("PUT", `${pd}/name-service/v2/players`, puuids),
+    wallet: () => call<{ Balances: Record<string, number> }>("GET", `${pd}/store/v1/wallet/${puuid}`),
+    loadout: () => call<Loadout>("GET", `${pd}/personalization/v2/players/${puuid}/playerloadout`),
+    accountXp: () => call<{ Progress: { Level: number; XP: number } }>("GET", `${pd}/account-xp/v1/players/${puuid}`),
+    /** Itens que a conta tem, de um tipo (skins, chromas...). */
+    entitlements: (itemType: string) =>
+      call<{ Entitlements: { TypeID: string; ItemID: string }[] | null }>("GET", `${pd}/store/v1/entitlements/${puuid}/${itemType}`),
+    /** Preço de tudo que a loja vende. */
+    offers: () => call<{ Offers: Offer[] }>("GET", `${pd}/store/v1/offers/`),
   };
 }
 

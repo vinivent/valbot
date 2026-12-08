@@ -10,6 +10,7 @@ import { signWebhook } from "../src/openbot.ts";
 import type { CompetitiveUpdate, Storefront } from "../src/riot/api.ts";
 import { applySetCookie, AuthExpiredError, parseCookieInput, parseTokenRedirect } from "../src/riot/auth.ts";
 import { buildStoreView, formatDuration } from "../src/store.ts";
+import { createSessions } from "../src/web.ts";
 
 const VP = "85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741";
 const tierName = (t: number) => `Tier ${t}`;
@@ -72,6 +73,27 @@ test("favoritas: busca aproximada sem acento, adicionar e remover", () => {
   assert.deepEqual(listFavs(db), [{ skinUuid: "u2", name: "Sheriff Íon" }]);
   removeFav(db, "u2");
   assert.deepEqual(listFavs(db), []);
+});
+
+test("favoritas: nome em inglês do catálogo e busca pelo nome em pt-BR", () => {
+  const all: Skin[] = [{ uuid: "r", name: "Reaver Vandal", localName: "Vandal Saqueador", icon: null, levelUuids: [] }];
+  assert.deepEqual(searchSkins(all, "vandal saqueador").map((s) => s.name), ["Reaver Vandal"]);
+  assert.deepEqual(searchSkins(all, "reaver").map((s) => s.name), ["Reaver Vandal"]);
+  const db = openDb(":memory:");
+  addFav(db, { ...all[0]!, name: "Vandal Saqueador" }); // favorita antiga, salva com o nome em pt-BR
+  assert.deepEqual(listFavs(db, new Map([["r", all[0]!]])), [{ skinUuid: "r", name: "Reaver Vandal" }]);
+});
+
+test("plataforma: sessão assinada e link de acesso único", () => {
+  const sessions = createSessions("token-a");
+  const cookie = sessions.issue();
+  assert.ok(sessions.valid(cookie));
+  assert.ok(!createSessions("token-b").valid(cookie), "trocar o token derruba a sessão");
+  assert.ok(!sessions.valid(`${Date.now() - 1}.${cookie.split(".")[1]}`));
+  assert.ok(!sessions.valid("garbage"));
+  const code = sessions.newCode();
+  assert.ok(sessions.useCode(code));
+  assert.ok(!sessions.useCode(code), "o link vale uma vez só");
 });
 
 test("cache: guarda e respeita o ttl", async () => {

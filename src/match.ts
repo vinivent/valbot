@@ -27,6 +27,8 @@ export type PlayerReport =
       hidden: false;
       name: string;
       tier: string;
+      /** Número do elo (0 = sem elo), pro ícone na plataforma. */
+      tierId?: number;
       rr: number | null;
       wins: number;
       losses: number;
@@ -34,7 +36,16 @@ export type PlayerReport =
       error?: string;
     };
 
-export type MatchReport = { matchId: string; map: string; queue: string; players: PlayerReport[]; text: string };
+export type MatchReport = {
+  matchId: string;
+  map: string;
+  queue: string;
+  players: PlayerReport[];
+  text: string;
+  /** Caminho do mapa na Riot (/Game/Maps/...), pra imagem na plataforma. */
+  mapUrl?: string;
+  analyzedAt?: number;
+};
 
 const QUEUES: Record<string, string> = {
   competitive: "Competitivo",
@@ -159,7 +170,7 @@ export async function analyzePregame(deps: { api: RiotApi; db: Db; content: Cont
   const visible = others.filter((p) => !p.PlayerIdentity?.Incognito);
   const names = new Map((visible.length ? await api.names(visible.map((p) => p.Subject)) : []).map((n) => [n.Subject, `${n.GameName}#${n.TagLine}`]));
   const [tiers, maps] = await Promise.all([content.tiers(), content.maps()]);
-  const tierName = (t: number) => tiers.get(t) ?? (t ? `Tier ${t}` : "Sem elo");
+  const tierName = (t: number) => tiers.get(t)?.name ?? (t ? `Tier ${t}` : "Sem elo");
 
   const report = async (p: PregamePlayer): Promise<PlayerReport> => {
     if (p.PlayerIdentity?.Incognito) return { hidden: true };
@@ -176,14 +187,14 @@ export async function analyzePregame(deps: { api: RiotApi; db: Db; content: Cont
       const level = p.PlayerIdentity && !p.PlayerIdentity.HideAccountLevel ? p.PlayerIdentity.AccountLevel : null;
       const { flags, wins, losses } = computeSignals({ accountLevel: level, updates, recent }, tierName);
       const tier = p.CompetitiveTier || updates[0]?.TierAfterUpdate || 0;
-      return { hidden: false, name, tier: tierName(tier), rr: updates[0]?.RankedRatingAfterUpdate ?? null, wins, losses, flags };
+      return { hidden: false, name, tier: tierName(tier), tierId: tier, rr: updates[0]?.RankedRatingAfterUpdate ?? null, wins, losses, flags };
     } catch (error) {
-      return { hidden: false, name, tier: tierName(p.CompetitiveTier), rr: null, wins: 0, losses: 0, flags: [], error: `erro ao buscar histórico (${(error as Error).message})` };
+      return { hidden: false, name, tier: tierName(p.CompetitiveTier), tierId: p.CompetitiveTier, rr: null, wins: 0, losses: 0, flags: [], error: `erro ao buscar histórico (${(error as Error).message})` };
     }
   };
 
   const players = await mapLimit(others, 2, report);
-  const map = maps.get(match.MapID) ?? match.MapID.split("/").at(-1) ?? "?";
+  const map = maps.get(match.MapID)?.name ?? match.MapID.split("/").at(-1) ?? "?";
   const queue = QUEUES[match.QueueID] ?? match.QueueID;
-  return { matchId: id, map, queue, players, text: formatMatch(map, queue, players) };
+  return { matchId: id, map, queue, players, text: formatMatch(map, queue, players), mapUrl: match.MapID, analyzedAt: Date.now() };
 }

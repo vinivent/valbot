@@ -12,7 +12,10 @@ export const config = {
   /** Conta BR: região br, shard na. */
   region: process.env.RIOT_REGION ?? "br",
   shard: process.env.RIOT_SHARD ?? "na",
+  /** Idioma de elos e mapas. Skins ficam sempre em inglês. */
   language: process.env.VALBOT_LANGUAGE ?? "pt-BR",
+  /** Endereço público do site, pros links do /painel. Sem ele, vem do Host do pedido. */
+  publicUrl: process.env.PUBLIC_URL,
   /** Rotina webhook do OpenBot que recebe a análise da partida. Opcional. */
   openbotWebhookUrl: process.env.OPENBOT_WEBHOOK_URL,
   openbotWebhookSecret: process.env.OPENBOT_WEBHOOK_SECRET,

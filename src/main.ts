@@ -1,16 +1,30 @@
-import { timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createApp } from "./app.ts";
 import { config } from "./config.ts";
-import { kvGet, kvSet } from "./db.ts";
+import { createDashboard } from "./dashboard.ts";
+import { kvGet, kvSet, saveMatch } from "./db.ts";
 import { addFav, listFavs, removeFav, searchSkins } from "./favs.ts";
 import { analyzePregame, type MatchReport } from "./match.ts";
 import { sendOpenBotEvent } from "./openbot.ts";
 import { type RiotApi, RiotHttpError } from "./riot/api.ts";
 import { AuthExpiredError } from "./riot/auth.ts";
+import {
+  clearSessionCookie,
+  createSessions,
+  hasSession,
+  publicOrigin,
+  recordFailure,
+  safeEqual,
+  sameOrigin,
+  serveWeb,
+  sessionCookie,
+  tooManyFailures,
+} from "./web.ts";
 
 const app = createApp();
+const dashboard = createDashboard(app);
+const sessions = createSessions(config.apiToken);
 
 class HttpError extends Error {
   status: number;
@@ -45,9 +59,7 @@ function requireString(body: Record<string, unknown>, key: string): string {
 }
 
 function authorized(req: IncomingMessage): boolean {
-  const got = Buffer.from(req.headers.authorization ?? "");
-  const expected = Buffer.from(`Bearer ${config.apiToken}`);
-  return got.length === expected.length && timingSafeEqual(got, expected);
+  return safeEqual(req.headers.authorization ?? "", `Bearer ${config.apiToken}`);
 }
 
 function toHttpError(error: unknown): HttpError {
@@ -56,14 +68,6 @@ function toHttpError(error: unknown): HttpError {
   if (error instanceof RiotHttpError) return new HttpError(502, `A Riot respondeu com erro: ${error.message}`);
   return new HttpError(500, (error as Error).message ?? String(error));
 }
-
-// Estado do login pedido pelo chat. Em memória: zera num redeploy, tudo bem.
-type LoginState = { status: "idle" | "pending"; since: number; account?: string; error?: string };
-let loginState: LoginState = { status: "idle", since: 0 };
-
-const LOGIN_URL =
-  "https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in" +
-  "&client_id=play-valorant-web-prod&response_type=token%20id_token&nonce=1&scope=account%20openid";
 
 /** Webhook do OpenBot: o que o agente registrou pela API, ou o .env como reserva. */
 function openbotWebhook(): { url: string; secret: string } | null {
@@ -90,6 +94,7 @@ function analyzeAndPush(api: RiotApi, matchId: string) {
   if (job) return job;
   job = (async () => {
     const report = await analyzePregame({ api, db: app.db, content: app.content }, matchId);
+    saveMatch(app.db, report);
     const webhook = openbotWebhook();
     if (!webhook) return { report, pushed: false };
     try {
@@ -106,9 +111,87 @@ function analyzeAndPush(api: RiotApi, matchId: string) {
   return job;
 }
 
+const catalogNames = async () => (await app.content.skins()).byUuid;
+
+/** Rotas da plataforma web: aceitam o cookie de sessão do site ou o Bearer do bot. */
+async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
+  const secure = publicOrigin(req, config.publicUrl).startsWith("https:");
+  const route = `${req.method} ${url.pathname}`;
+
+  if (route === "POST /api/session") {
+    if (tooManyFailures()) throw new HttpError(429, "Muitas tentativas. Espere uns minutos.");
+    const token = requireString(await readJson(req), "token");
+    if (!safeEqual(token, config.apiToken)) {
+      recordFailure();
+      throw new HttpError(401, "Token errado.");
+    }
+    res.setHeader("Set-Cookie", sessionCookie(sessions.issue(), secure));
+    return send(res, 200, { ok: true });
+  }
+  if (route === "DELETE /api/session") {
+    res.setHeader("Set-Cookie", clearSessionCookie(secure));
+    return send(res, 200, { ok: true });
+  }
+
+  const viaCookie = !authorized(req);
+  if (viaCookie && !hasSession(req, sessions)) return send(res, 401, { error: "Entre na plataforma primeiro." });
+  if (viaCookie && req.method !== "GET" && !sameOrigin(req)) return send(res, 403, { error: "Origem não permitida." });
+
+  const skinMatch = url.pathname.match(/^\/api\/skins\/([\w-]+)$/);
+  if (req.method === "GET" && skinMatch) {
+    const skin = await dashboard.skin(skinMatch[1]!);
+    return skin ? send(res, 200, skin) : send(res, 404, { error: "Skin não encontrada." });
+  }
+  const favMatch = url.pathname.match(/^\/api\/favs\/([\w-]+)$/);
+  if (req.method === "DELETE" && favMatch) {
+    removeFav(app.db, favMatch[1]!);
+    return send(res, 200, await dashboard.favorites());
+  }
+
+  switch (route) {
+    case "GET /api/overview":
+      return send(res, 200, await dashboard.overview());
+    case "GET /api/store":
+      return send(res, 200, await dashboard.store());
+    case "GET /api/skins":
+      res.setHeader("Cache-Control", "private, max-age=3600");
+      return send(res, 200, await dashboard.catalog());
+    case "GET /api/favs":
+      return send(res, 200, await dashboard.favorites());
+    case "POST /api/favs": {
+      const uuid = requireString(await readJson(req), "uuid");
+      const skin = (await catalogNames()).get(uuid);
+      if (!skin) throw new HttpError(404, "Skin não encontrada.");
+      addFav(app.db, skin);
+      return send(res, 200, await dashboard.favorites());
+    }
+    case "GET /api/collection":
+      return send(res, 200, await dashboard.collection());
+    case "GET /api/matches":
+      return send(res, 200, await dashboard.matches());
+    case "GET /api/riot/status":
+      return send(res, 200, app.login.get());
+    case "POST /api/riot/login":
+      return send(res, 200, { link: app.login.request() });
+  }
+  send(res, 404, { error: "rota não existe" });
+}
+
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const route = `${req.method} ${new URL(req.url ?? "/", "http://localhost").pathname}`;
+  const url = new URL(req.url ?? "/", "http://localhost");
+  const route = `${req.method} ${url.pathname}`;
   if (route === "GET /health") return send(res, 200, { ok: true });
+  if (url.pathname.startsWith("/api/")) return handleApi(req, res, url);
+
+  // Link de acesso único que o bot mandou no chat: vira o cookie de sessão do site.
+  if (route === "GET /entrar" && url.searchParams.has("code")) {
+    const ok = sessions.useCode(url.searchParams.get("code") ?? "");
+    const secure = publicOrigin(req, config.publicUrl).startsWith("https:");
+    res.writeHead(302, { Location: ok ? "/" : "/entrar?expirado=1", "Referrer-Policy": "no-referrer", ...(ok ? { "Set-Cookie": sessionCookie(sessions.issue(), secure) } : {}) });
+    return void res.end();
+  }
+  if (serveWeb(req, res, url.pathname)) return;
+
   if (!authorized(req)) return send(res, 401, { error: "token inválido" });
 
   switch (route) {
@@ -116,7 +199,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       return send(res, 200, await app.store());
 
     case "GET /favs":
-      return send(res, 200, { favs: listFavs(app.db) });
+      return send(res, 200, { favs: listFavs(app.db, await catalogNames()) });
 
     case "POST /favs": {
       const query = requireString(await readJson(req), "query");
@@ -124,7 +207,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       if (!found.length) throw new HttpError(404, `Nenhuma skin encontrada pra "${query}"`);
       if (found.length > 1) return send(res, 200, { added: null, candidates: found.slice(0, 15).map((s) => s.name), total: found.length });
       addFav(app.db, found[0]!);
-      return send(res, 200, { added: found[0]!.name, favs: listFavs(app.db) });
+      return send(res, 200, { added: found[0]!.name, favs: listFavs(app.db, await catalogNames()) });
     }
 
     case "DELETE /favs": {
@@ -134,14 +217,20 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       if (!found.length) throw new HttpError(404, `"${query}" não está nas favoritas`);
       if (found.length > 1) return send(res, 200, { removed: null, candidates: found.map((f) => f.name) });
       removeFav(app.db, found[0]!.uuid);
-      return send(res, 200, { removed: found[0]!.name, favs: listFavs(app.db) });
+      return send(res, 200, { removed: found[0]!.name, favs: listFavs(app.db, await catalogNames()) });
     }
 
     // Pedido do chat: analisa a seleção de agentes atual com a sessão da VPS.
     case "GET /match": {
       const api = await app.vpsApi();
-      return send(res, 200, await analyzePregame({ api, db: app.db, content: app.content }, await pregameMatchId(api)));
+      const report = await analyzePregame({ api, db: app.db, content: app.content }, await pregameMatchId(api));
+      saveMatch(app.db, report);
+      return send(res, 200, report);
     }
+
+    // Chat pediu /painel: link de acesso único pra plataforma web, vale 10 minutos.
+    case "POST /panel/link":
+      return send(res, 200, { link: `${publicOrigin(req, config.publicUrl)}/entrar?code=${sessions.newCode()}`, expiresInMinutes: 10 });
 
     // A extensão do navegador manda o cookie depois do login; a gente confirma reautenticando.
     case "POST /cookie": {
@@ -149,19 +238,17 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       app.auth.setCookies(cookie);
       try {
         const account = await app.auth.accountName();
-        loginState = { status: "idle", since: Date.now(), account };
+        app.login.done(account);
         return send(res, 200, { account });
       } catch (error) {
-        loginState = { status: "idle", since: Date.now(), error: (error as Error).message };
+        app.login.fail((error as Error).message);
         throw error;
       }
     }
 
     // Chat pediu /login: devolve o link. A extensão do navegador manda o cookie pra /cookie depois do login.
-    case "POST /login/request": {
-      loginState = { status: "pending", since: Date.now() };
-      return send(res, 200, { link: LOGIN_URL });
-    }
+    case "POST /login/request":
+      return send(res, 200, { link: app.login.request() });
 
     // O agente do OpenBot baixa a skill daqui no setup.
     case "GET /skill":
@@ -186,7 +273,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
     // Chat acompanha como foi o login.
     case "GET /login/status":
-      return send(res, 200, loginState);
+      return send(res, 200, app.login.get());
 
     // Agente do PC: chegou na seleção de agentes. Usa os tokens do client, que valem 1h.
     case "POST /pregame": {

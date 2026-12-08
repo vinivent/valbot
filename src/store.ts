@@ -1,11 +1,30 @@
 import type { Skin } from "./content.ts";
-import type { Offer, Storefront } from "./riot/api.ts";
+import { ITEM_TYPES, type Offer, type Storefront } from "./riot/api.ts";
 
 const VP = "85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741";
 
-export type StoreItem = { skinUuid: string | null; name: string; icon: string | null; price: number | null; favorite: boolean };
+export type StoreItem = {
+  skinUuid: string | null;
+  name: string;
+  weapon: string | null;
+  rarity: string | null;
+  icon: string | null;
+  price: number | null;
+  favorite: boolean;
+};
 export type NightItem = StoreItem & { discountPercent: number; discountedPrice: number | null };
+export type BundleView = {
+  /** UUID do pacote na valorant-api (DataAssetID). */
+  uuid: string;
+  price: number | null;
+  basePrice: number | null;
+  discountPercent: number;
+  endsInSeconds: number;
+  skins: StoreItem[];
+  otherItems: number;
+};
 export type StoreView = {
+  bundles: BundleView[];
   daily: StoreItem[];
   dailyResetsInSeconds: number;
   nightMarket: NightItem[] | null;
@@ -31,6 +50,8 @@ function toItem(offer: Offer, skinsByLevel: Map<string, Skin>, favs: Set<string>
   return {
     skinUuid: skin?.uuid ?? null,
     name: skin?.name ?? `Item desconhecido (${levelUuid})`,
+    weapon: skin?.weapon ?? null,
+    rarity: skin?.rarity ?? null,
     icon: skin?.icon ?? null,
     price: offer.Cost[VP] ?? null,
     favorite: skin ? favs.has(skin.uuid) : false,
@@ -52,8 +73,25 @@ export function buildStoreView(sf: Storefront, skinsByLevel: Map<string, Skin>, 
       }))
     : null;
 
+  const featured = sf.FeaturedBundle?.Bundles ?? (sf.FeaturedBundle?.Bundle ? [sf.FeaturedBundle.Bundle] : []);
+  const bundles: BundleView[] = featured.map((b) => {
+    const skinItems = b.Items.filter((i) => i.Item.ItemTypeID === ITEM_TYPES.skinLevel);
+    const sum = (key: "BasePrice" | "DiscountedPrice") => b.Items.reduce((total, i) => total + (i[key] ?? 0), 0);
+    return {
+      uuid: b.DataAssetID,
+      price: b.TotalDiscountedCost?.[VP] ?? (sum("DiscountedPrice") || null),
+      basePrice: b.TotalBaseCost?.[VP] ?? (sum("BasePrice") || null),
+      // A Riot manda fração (0.33) aqui; se um dia vier 33, aceita também.
+      discountPercent: Math.round((b.TotalDiscountPercent ?? 0) <= 1 ? (b.TotalDiscountPercent ?? 0) * 100 : (b.TotalDiscountPercent ?? 0)),
+      endsInSeconds: b.DurationRemainingInSeconds,
+      skins: skinItems.map((i) => toItem({ OfferID: i.Item.ItemID, Cost: { [VP]: i.DiscountedPrice } }, skinsByLevel, favs)),
+      otherItems: b.Items.length - skinItems.length,
+    };
+  });
+
   const favoritesFound = [...daily, ...(nightMarket ?? [])].filter((i) => i.favorite).map((i) => i.name);
   const view = {
+    bundles,
     daily,
     dailyResetsInSeconds: panel.SingleItemOffersRemainingDurationInSeconds,
     nightMarket,

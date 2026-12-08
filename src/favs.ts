@@ -7,11 +7,11 @@ export function normalize(text: string): string {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
 
-/** Busca aproximada, em português ou inglês: nome exato primeiro; senão, skins que contêm todas as palavras. */
-export function searchSkins<T extends { name: string; englishName?: string }>(all: T[], query: string): T[] {
+/** Busca aproximada, em inglês ou português: nome exato primeiro; senão, skins que contêm todas as palavras. */
+export function searchSkins<T extends { name: string; localName?: string }>(all: T[], query: string): T[] {
   const q = normalize(query);
   if (!q) return [];
-  const names = (s: T) => [s.name, s.englishName ?? ""].map(normalize);
+  const names = (s: T) => [s.name, s.localName ?? ""].map(normalize);
   const exact = all.filter((s) => names(s).includes(q));
   if (exact.length) return exact;
   const words = q.split(/\s+/);
@@ -20,8 +20,12 @@ export function searchSkins<T extends { name: string; englishName?: string }>(al
     .sort((a, b) => a.name.length - b.name.length || a.name.localeCompare(b.name));
 }
 
-export function listFavs(db: Db): Fav[] {
-  return (db.prepare("SELECT skin_uuid AS skinUuid, name FROM favs ORDER BY name").all() as Fav[]).map((r) => ({ ...r }));
+/** Favoritas. Com o catálogo, o nome vem dele (inglês), mesmo pra favorita salva quando o nome era em pt-BR. */
+export function listFavs(db: Db, catalog?: Map<string, { name: string }>): Fav[] {
+  const rows = db.prepare("SELECT skin_uuid AS skinUuid, name FROM favs").all() as Fav[];
+  return rows
+    .map((r) => ({ skinUuid: r.skinUuid, name: catalog?.get(r.skinUuid)?.name ?? r.name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function addFav(db: Db, skin: Skin): void {

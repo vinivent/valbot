@@ -1,7 +1,38 @@
 // Dados estáticos (nomes, imagens, elos, mapas) da valorant-api.com: grátis e sem chave.
 const BASE = "https://valorant-api.com/v1";
 
-export type Skin = { uuid: string; name: string; englishName?: string; icon: string | null; levelUuids: string[] };
+export type Chroma = { uuid: string; name: string; render: string | null; swatch: string | null; video: string | null };
+export type Level = { uuid: string; name: string; icon: string | null; video: string | null; kind: string | null };
+export type Rarity = { uuid: string; name: string; color: string; icon: string; rank: number };
+
+/** Skin com nome em inglês (como no jogo em inglês). `localName` é o nome em pt-BR, só pra busca. */
+export type Skin = {
+  uuid: string;
+  name: string;
+  localName?: string;
+  weapon?: string;
+  weaponUuid?: string;
+  category?: string;
+  rarity?: string | null;
+  icon: string | null;
+  levelUuids: string[];
+  chromas?: Chroma[];
+  levels?: Level[];
+};
+
+export type Tier = { tier: number; name: string; icon: string | null; color: string | null };
+export type MapInfo = { name: string; splash: string | null; icon: string | null };
+export type Bundle = { uuid: string; name: string; image: string | null };
+
+const CATEGORIES: Record<string, string> = {
+  "EEquippableCategory::Sidearm": "Sidearm",
+  "EEquippableCategory::SMG": "SMG",
+  "EEquippableCategory::Shotgun": "Shotgun",
+  "EEquippableCategory::Rifle": "Rifle",
+  "EEquippableCategory::Sniper": "Sniper",
+  "EEquippableCategory::Heavy": "Heavy",
+  "EEquippableCategory::Melee": "Melee",
+};
 
 function memo<T>(ttlMs: number, load: () => Promise<T>): () => Promise<T> {
   let entry: { at: number; value: Promise<T> } | undefined;
@@ -19,9 +50,15 @@ function titleCase(text: string): string {
   return text.toLocaleLowerCase("pt-BR").replace(/(^|\s)\p{L}/gu, (c) => c.toLocaleUpperCase("pt-BR"));
 }
 
+/** "Standard Vandal", "Random Favorite Skin": não são skins que dá pra comprar. */
+function isDefaultSkin(name: string, rarity: string | null): boolean {
+  return !rarity && (/^Standard /.test(name) || name === "Random Favorite Skin" || name === "Melee");
+}
+
 export class Content {
   #language: string;
 
+  /** `language` vale pra elos e mapas. Skins ficam sempre em inglês. */
   constructor(language: string) {
     this.#language = language;
   }
@@ -35,35 +72,121 @@ export class Content {
 
   clientVersion = memo(60 * 60_000, async () => (await this.#get<{ riotClientVersion: string }>("/version", null)).riotClientVersion);
 
+  rarities = memo(12 * 60 * 60_000, async () => {
+    type Raw = { uuid: string; devName: string; highlightColor: string; displayIcon: string; rank: number };
+    const raw = await this.#get<Raw[]>("/contenttiers", "en-US");
+    return new Map<string, Rarity>(
+      raw.map((t) => [t.uuid, { uuid: t.uuid, name: t.devName, color: `#${t.highlightColor.slice(0, 6)}`, icon: t.displayIcon, rank: t.rank }]),
+    );
+  });
+
   skins = memo(12 * 60 * 60_000, async () => {
-    type Raw = { uuid: string; displayName: string; displayIcon: string | null; levels: { uuid: string; displayIcon: string | null }[] };
-    // Nome em inglês também, porque muita gente conhece a skin assim (Reaver = Saqueador).
-    const [raw, english] = await Promise.all([
-      this.#get<Raw[]>("/weapons/skins"),
-      this.#language === "en-US" ? Promise.resolve([]) : this.#get<Raw[]>("/weapons/skins", "en-US"),
+    type RawSkin = {
+      uuid: string;
+      displayName: string;
+      contentTierUuid: string | null;
+      displayIcon: string | null;
+      chromas: { uuid: string; displayName: string; fullRender: string | null; displayIcon: string | null; swatch: string | null; streamedVideo: string | null }[];
+      levels: { uuid: string; displayName: string; displayIcon: string | null; streamedVideo: string | null; levelItem: string | null }[];
+    };
+    type RawWeapon = { uuid: string; displayName: string; category: string; skins: RawSkin[] };
+    // Nome em pt-BR também, pra busca: "vandal saqueador" acha a Reaver Vandal.
+    const [weapons, local] = await Promise.all([
+      this.#get<RawWeapon[]>("/weapons", "en-US"),
+      this.#get<{ uuid: string; displayName: string }[]>("/weapons/skins", "pt-BR").catch(() => []),
     ]);
-    const englishNames = new Map(english.map((s) => [s.uuid, s.displayName]));
-    const all: Skin[] = raw.map((s) => ({
-      uuid: s.uuid,
-      name: s.displayName,
-      englishName: englishNames.get(s.uuid),
-      icon: s.levels[0]?.displayIcon ?? s.displayIcon,
-      levelUuids: s.levels.map((l) => l.uuid),
-    }));
+    const localNames = new Map(local.map((s) => [s.uuid, s.displayName]));
+    const all: Skin[] = [];
+    for (const w of weapons) {
+      for (const s of w.skins) {
+        if (isDefaultSkin(s.displayName, s.contentTierUuid)) continue;
+        const localName = localNames.get(s.uuid);
+        all.push({
+          uuid: s.uuid,
+          name: s.displayName,
+          localName: localName && localName !== s.displayName ? localName : undefined,
+          weapon: w.displayName,
+          weaponUuid: w.uuid,
+          category: CATEGORIES[w.category] ?? "Other",
+          rarity: s.contentTierUuid,
+          icon: s.levels[0]?.displayIcon ?? s.displayIcon ?? s.chromas[0]?.fullRender ?? null,
+          levelUuids: s.levels.map((l) => l.uuid),
+          chromas: s.chromas.map((c) => ({
+            uuid: c.uuid,
+            name: c.displayName,
+            render: c.fullRender ?? c.displayIcon,
+            swatch: c.swatch,
+            video: c.streamedVideo,
+          })),
+          levels: s.levels.map((l) => ({
+            uuid: l.uuid,
+            name: l.displayName,
+            icon: l.displayIcon,
+            video: l.streamedVideo,
+            kind: l.levelItem?.replace("EEquippableSkinLevelItem::", "") ?? null,
+          })),
+        });
+      }
+    }
     // A loja devolve o UUID do nível da skin, não da skin.
     const byLevel = new Map<string, Skin>();
-    for (const skin of all) for (const level of skin.levelUuids) byLevel.set(level, skin);
-    return { all, byLevel };
+    const byUuid = new Map<string, Skin>();
+    const byChroma = new Map<string, Skin>();
+    for (const skin of all) {
+      byUuid.set(skin.uuid, skin);
+      for (const level of skin.levelUuids) byLevel.set(level, skin);
+      for (const chroma of skin.chromas ?? []) byChroma.set(chroma.uuid, skin);
+    }
+    return { all, byLevel, byUuid, byChroma };
   });
 
   tiers = memo(12 * 60 * 60_000, async () => {
-    const episodes = await this.#get<{ tiers: { tier: number; tierName: string }[] }[]>("/competitivetiers");
+    type Raw = { tier: number; tierName: string; smallIcon: string | null; largeIcon: string | null; color: string | null };
+    const episodes = await this.#get<{ tiers: Raw[] }[]>("/competitivetiers");
     const latest = episodes.at(-1)?.tiers ?? [];
-    return new Map(latest.map((t) => [t.tier, titleCase(t.tierName)]));
+    return new Map<number, Tier>(
+      latest.map((t) => [t.tier, { tier: t.tier, name: titleCase(t.tierName), icon: t.largeIcon ?? t.smallIcon, color: t.color ? `#${t.color.slice(0, 6)}` : null }]),
+    );
   });
 
   maps = memo(12 * 60 * 60_000, async () => {
-    const maps = await this.#get<{ mapUrl: string; displayName: string }[]>("/maps");
-    return new Map(maps.map((m) => [m.mapUrl, m.displayName]));
+    const maps = await this.#get<{ mapUrl: string; displayName: string; splash: string | null; listViewIcon: string | null }[]>("/maps");
+    return new Map<string, MapInfo>(maps.map((m) => [m.mapUrl, { name: m.displayName, splash: m.splash, icon: m.listViewIcon }]));
   });
+
+  #bundles = new Map<string, Promise<Bundle | null>>();
+  bundle(uuid: string): Promise<Bundle | null> {
+    let found = this.#bundles.get(uuid);
+    if (!found) {
+      found = this.#get<{ displayName: string; displayIcon: string | null; displayIcon2: string | null }>(`/bundles/${uuid}`, "en-US")
+        .then((b) => ({ uuid, name: b.displayName, image: b.displayIcon2 ?? b.displayIcon }))
+        .catch(() => null);
+      this.#bundles.set(uuid, found);
+    }
+    return found;
+  }
+
+  #cards = new Map<string, Promise<{ wide: string | null; small: string | null; large: string | null } | null>>();
+  playerCard(uuid: string) {
+    let found = this.#cards.get(uuid);
+    if (!found) {
+      found = this.#get<{ wideArt: string | null; smallArt: string | null; largeArt: string | null }>(`/playercards/${uuid}`, null)
+        .then((c) => ({ wide: c.wideArt, small: c.smallArt, large: c.largeArt }))
+        .catch(() => null);
+      this.#cards.set(uuid, found);
+    }
+    return found;
+  }
+
+  #titles = new Map<string, Promise<string | null>>();
+  playerTitle(uuid: string): Promise<string | null> {
+    let found = this.#titles.get(uuid);
+    if (!found) {
+      found = this.#get<{ titleText: string | null }>(`/playertitles/${uuid}`, this.#language)
+        .then((t) => t.titleText)
+        .catch(() => null);
+      this.#titles.set(uuid, found);
+    }
+    return found;
+  }
 }

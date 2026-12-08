@@ -12,6 +12,7 @@ export function openDb(path: string): Db {
     CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS favs (skin_uuid TEXT PRIMARY KEY, name TEXT NOT NULL, added_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at INTEGER);
+    CREATE TABLE IF NOT EXISTS matches (match_id TEXT PRIMARY KEY, analyzed_at INTEGER NOT NULL, report TEXT NOT NULL);
   `);
   return db;
 }
@@ -36,4 +37,16 @@ export async function cached<T>(db: Db, key: string, ttlMs: number | null, load:
     "INSERT INTO cache (key, value, expires_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, expires_at = excluded.expires_at",
   ).run(key, JSON.stringify(value), ttlMs === null ? null : Date.now() + ttlMs);
   return value;
+}
+
+/** Histórico das análises de partida, pra plataforma. */
+export function saveMatch(db: Db, report: { matchId: string; analyzedAt?: number }): void {
+  db.prepare(
+    "INSERT INTO matches (match_id, analyzed_at, report) VALUES (?, ?, ?) ON CONFLICT(match_id) DO UPDATE SET analyzed_at = excluded.analyzed_at, report = excluded.report",
+  ).run(report.matchId, report.analyzedAt ?? Date.now(), JSON.stringify(report));
+}
+
+export function listMatches<T>(db: Db, limit = 50): T[] {
+  const rows = db.prepare("SELECT report FROM matches ORDER BY analyzed_at DESC LIMIT ?").all(limit) as { report: string }[];
+  return rows.map((r) => JSON.parse(r.report) as T);
 }
