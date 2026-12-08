@@ -49,24 +49,29 @@ valbot.vinivent.dev {
 
 Atualizar: `git pull && docker compose up -d --build`.
 
-## Login da Riot (uma vez, no PC)
+## Login da Riot
 
-A senha não vai pra VPS. Você loga no navegador e copia o cookie da sessão.
+A senha não vai pra VPS. Você loga na página da própria Riot, e uma extensão do navegador manda o cookie da sessão
+pra VPS. A Riot recusa janelas controladas por programa (responde "usuário ou senha incorretos"), por isso o login
+acontece no seu navegador de verdade.
 
-1. Abra este link e faça login marcando **Manter login**:
-   `https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in&client_id=play-valorant-web-prod&response_type=token%20id_token&nonce=1&scope=account%20openid`
-2. Abra o DevTools (F12) na aba **Rede**, cole o mesmo link de novo e dê Enter.
-3. Clique na requisição `authorize`, em **Cabeçalhos de solicitação**, e copie o valor inteiro de `Cookie`.
-   O header inteiro dura umas 3 semanas; só o `ssid`, cerca de 1.
-4. Na VPS:
+**Instalar a extensão (uma vez, no Chrome ou Edge do PC e/ou do Mac):**
 
-```sh
-cd ~/valbot && docker compose exec valbot node src/cli.ts login   # cola o cookie e Enter
-docker compose exec valbot node src/cli.ts store                  # teste
-```
+1. Copie `extension/config.example.js` pra `extension/config.js` e preencha o `VALBOT_TOKEN`.
+2. Abra `chrome://extensions` (no Edge, `edge://extensions`), ligue o **Modo do desenvolvedor** e clique em
+   **Carregar sem compactação**. Escolha a pasta `extension/`.
+
+**Logar:** peça `/login` no chat e abra o link que o bot mandar. Ou abra direto:
+`https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in&client_id=play-valorant-web-prod&response_type=token%20id_token&nonce=1&scope=account%20openid`
+
+Depois do login a Riot cai numa página 404 (ela tirou essa página do ar). A extensão troca o 404 por
+"Conectado como SeuNick#TAG". Se você já estiver logado na Riot nesse navegador, nem precisa digitar a senha.
 
 A cada renovação a Riot gira os cookies e o valbot guarda os novos, então o uso diário estende a sessão.
-Quando expirar, o chat avisa e você repete esses passos.
+Quando expirar, o chat avisa e você pede `/login` de novo.
+
+**Plano B, sem extensão:** copie o header `Cookie` da requisição `authorize` na aba Rede do DevTools e rode
+`docker compose exec valbot node src/cli.ts login` na VPS.
 
 ## OpenBot
 
@@ -111,6 +116,9 @@ Todas as rotas, menos `/health`, pedem `Authorization: Bearer $VALBOT_TOKEN`.
 | `DELETE /favs` `{query}` | Tira uma favorita. |
 | `GET /match` | Analisa a seleção de agentes atual com a sessão da VPS. |
 | `POST /pregame` `{puuid, accessToken, entitlementsToken}` | Usado pelo agente do PC. Analisa e dispara o webhook do OpenBot uma vez por partida. |
+| `POST /login/request` | Devolve o `link` de login da Riot e marca o login como pendente. |
+| `GET /login/status` | `status` (`idle` ou `pending`), `account` depois do login, ou `error`. |
+| `POST /cookie` `{cookie}` | Usado pela extensão. Salva o cookie, testa e devolve `account`. |
 
 ## Desenvolvimento
 

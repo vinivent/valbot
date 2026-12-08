@@ -31,22 +31,22 @@ A busca de skin aceita nome em português ou inglês, sem acento.
 
 ## Login (/login)
 
-Quando o usuário pede `/login` (ou quando algo falhou com `503` por cookie expirado):
+Quando o usuário pede `/login`, ou quando algo falhou com `503` (cookie da Riot expirou):
 
-1. Chame `POST /login/request`. Se `agentOnline` for `false`, diga que o programa valbot-agent não está rodando no PC e pare aqui.
-2. Se `agentOnline` for `true`, diga: "Abri uma janela de login no seu PC. Faça o login na conta da Riot por lá (sua senha não passa por aqui)."
-3. Acompanhe com `GET /login/status` a cada ~5s, algumas vezes:
-   - `account` preenchido: diga "Pronto, conectado como <account>." e pare.
+1. Chame `POST /login/request`. A resposta traz `link`.
+2. Mande o link e diga: "Abre no navegador onde a extensão do valbot está instalada e faz o login na Riot. Se já estiver logado, nem precisa digitar nada. A página vai mostrar quando conectar."
+3. Acompanhe com `GET /login/status` a cada ~5s, por até ~3 min:
+   - `account` preenchido e `status` igual a `idle`: diga "Pronto, conectado como <account>." e pare.
    - `error` preenchido: repasse o erro em uma linha.
-   - ainda `pending`/`claimed`: siga esperando (até ~2 min).
+   - `status` ainda `pending`: siga esperando.
 
-A senha do usuário nunca passa pelo bot nem pela VPS: ele loga numa janela do próprio navegador, na tela real da Riot.
+A senha do usuário nunca passa pelo bot nem pela VPS: ele loga na página da própria Riot, e a extensão só manda o cookie da sessão.
 
 ## Erros
 
 A resposta de erro tem `{"error": "..."}`. Repasse em uma linha.
 
-- `503`: o cookie da Riot expirou. Diga pra refazer o login na VPS: `docker compose exec valbot node src/cli.ts login`.
+- `503`: o cookie da Riot expirou. Siga o fluxo de `/login` acima.
 - `404` em `/match`: não está na seleção de agentes agora.
 - `502`: a Riot respondeu com erro. Repasse a mensagem.
 

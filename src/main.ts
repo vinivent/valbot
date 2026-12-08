@@ -55,16 +55,13 @@ function toHttpError(error: unknown): HttpError {
   return new HttpError(500, (error as Error).message ?? String(error));
 }
 
-// Estado do fluxo de login disparado pelo chat. Em memória: zera num redeploy, tudo bem.
-type LoginState = { status: "idle" | "pending" | "claimed"; since: number; account?: string; error?: string };
+// Estado do login pedido pelo chat. Em memória: zera num redeploy, tudo bem.
+type LoginState = { status: "idle" | "pending"; since: number; account?: string; error?: string };
 let loginState: LoginState = { status: "idle", since: 0 };
-let lastAgentPoll = 0;
 
-/** Pedido de login abandonado (sem cookie em 5 min) volta a idle, pra não travar. */
-function currentLogin(): LoginState {
-  if (loginState.status !== "idle" && Date.now() - loginState.since > 5 * 60_000) loginState = { status: "idle", since: Date.now() };
-  return loginState;
-}
+const LOGIN_URL =
+  "https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in" +
+  "&client_id=play-valorant-web-prod&response_type=token%20id_token&nonce=1&scope=account%20openid";
 
 // A mesma seleção de agentes pode chegar duas vezes; analisa e avisa uma vez só.
 const pregames = new Map<string, Promise<{ report: MatchReport; pushed: boolean; pushError?: string }>>();
@@ -135,7 +132,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       return send(res, 200, await analyzePregame({ api, db: app.db, content: app.content }, await pregameMatchId(api)));
     }
 
-    // Agente do PC manda o cookie capturado no navegador; a gente confirma reautenticando.
+    // A extensão do navegador manda o cookie depois do login; a gente confirma reautenticando.
     case "POST /cookie": {
       const cookie = requireString(await readJson(req), "cookie");
       app.auth.setCookies(cookie);
@@ -149,28 +146,15 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       }
     }
 
-    // Chat pediu /login: marca o pedido pro agente do PC pegar.
+    // Chat pediu /login: devolve o link. A extensão do navegador manda o cookie pra /cookie depois do login.
     case "POST /login/request": {
       loginState = { status: "pending", since: Date.now() };
-      return send(res, 200, { requested: true, agentOnline: Date.now() - lastAgentPoll < 15_000 });
-    }
-
-    // Agente do PC pergunta se tem login pendente. Só dispara uma vez por pedido.
-    case "GET /login/pending": {
-      lastAgentPoll = Date.now();
-      const state = currentLogin();
-      if (state.status === "pending") {
-        loginState = { status: "claimed", since: Date.now() };
-        return send(res, 200, { pending: true });
-      }
-      return send(res, 200, { pending: false });
+      return send(res, 200, { link: LOGIN_URL });
     }
 
     // Chat acompanha como foi o login.
-    case "GET /login/status": {
-      const state = currentLogin();
-      return send(res, 200, { status: state.status, account: state.account, error: state.error, agentOnline: Date.now() - lastAgentPoll < 15_000 });
-    }
+    case "GET /login/status":
+      return send(res, 200, loginState);
 
     // Agente do PC: chegou na seleção de agentes. Usa os tokens do client, que valem 1h.
     case "POST /pregame": {

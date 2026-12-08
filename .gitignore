@@ -5,3 +5,4 @@ dist/
 *.db
 *.db-*
 valbot-agent.json
+extension/config.js
