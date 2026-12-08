@@ -25,8 +25,22 @@ curl -s https://valbot.vinivent.dev/store -H "Authorization: Bearer $TOKEN"
 | `/unfav <skin>` | `DELETE /favs` com `{"query":"<skin>"}` | `removed` é o nome tirado. Se for `null`, mostre `candidates`. |
 | `/favs` | `GET /favs` | A lista `favs`, um nome por linha. |
 | "analisa minha partida", "quem tá comigo" | `GET /match` | O campo `text`, como veio. |
+| `/login`, "reconecta minha conta", "o login expirou" | `POST /login/request` | Veja abaixo. |
 
 A busca de skin aceita nome em português ou inglês, sem acento.
+
+## Login (/login)
+
+Quando o usuário pede `/login` (ou quando algo falhou com `503` por cookie expirado):
+
+1. Chame `POST /login/request`. Se `agentOnline` for `false`, diga que o programa valbot-agent não está rodando no PC e pare aqui.
+2. Se `agentOnline` for `true`, diga: "Abri uma janela de login no seu PC. Faça o login na conta da Riot por lá (sua senha não passa por aqui)."
+3. Acompanhe com `GET /login/status` a cada ~5s, algumas vezes:
+   - `account` preenchido: diga "Pronto, conectado como <account>." e pare.
+   - `error` preenchido: repasse o erro em uma linha.
+   - ainda `pending`/`claimed`: siga esperando (até ~2 min).
+
+A senha do usuário nunca passa pelo bot nem pela VPS: ele loga numa janela do próprio navegador, na tela real da Riot.
 
 ## Erros
 

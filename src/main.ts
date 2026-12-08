@@ -50,9 +50,20 @@ function authorized(req: IncomingMessage): boolean {
 
 function toHttpError(error: unknown): HttpError {
   if (error instanceof HttpError) return error;
-  if (error instanceof AuthExpiredError) return new HttpError(503, `${error.message}. Refaça o login da Riot na VPS: docker compose exec valbot node src/cli.ts login`);
+  if (error instanceof AuthExpiredError) return new HttpError(503, `${error.message}. Peça /login no chat pra reconectar sua conta da Riot.`);
   if (error instanceof RiotHttpError) return new HttpError(502, `A Riot respondeu com erro: ${error.message}`);
   return new HttpError(500, (error as Error).message ?? String(error));
+}
+
+// Estado do fluxo de login disparado pelo chat. Em memória: zera num redeploy, tudo bem.
+type LoginState = { status: "idle" | "pending" | "claimed"; since: number; account?: string; error?: string };
+let loginState: LoginState = { status: "idle", since: 0 };
+let lastAgentPoll = 0;
+
+/** Pedido de login abandonado (sem cookie em 5 min) volta a idle, pra não travar. */
+function currentLogin(): LoginState {
+  if (loginState.status !== "idle" && Date.now() - loginState.since > 5 * 60_000) loginState = { status: "idle", since: Date.now() };
+  return loginState;
 }
 
 // A mesma seleção de agentes pode chegar duas vezes; analisa e avisa uma vez só.
@@ -122,6 +133,43 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     case "GET /match": {
       const api = await app.vpsApi();
       return send(res, 200, await analyzePregame({ api, db: app.db, content: app.content }, await pregameMatchId(api)));
+    }
+
+    // Agente do PC manda o cookie capturado no navegador; a gente confirma reautenticando.
+    case "POST /cookie": {
+      const cookie = requireString(await readJson(req), "cookie");
+      app.auth.setCookies(cookie);
+      try {
+        const account = await app.auth.accountName();
+        loginState = { status: "idle", since: Date.now(), account };
+        return send(res, 200, { account });
+      } catch (error) {
+        loginState = { status: "idle", since: Date.now(), error: (error as Error).message };
+        throw error;
+      }
+    }
+
+    // Chat pediu /login: marca o pedido pro agente do PC pegar.
+    case "POST /login/request": {
+      loginState = { status: "pending", since: Date.now() };
+      return send(res, 200, { requested: true, agentOnline: Date.now() - lastAgentPoll < 15_000 });
+    }
+
+    // Agente do PC pergunta se tem login pendente. Só dispara uma vez por pedido.
+    case "GET /login/pending": {
+      lastAgentPoll = Date.now();
+      const state = currentLogin();
+      if (state.status === "pending") {
+        loginState = { status: "claimed", since: Date.now() };
+        return send(res, 200, { pending: true });
+      }
+      return send(res, 200, { pending: false });
+    }
+
+    // Chat acompanha como foi o login.
+    case "GET /login/status": {
+      const state = currentLogin();
+      return send(res, 200, { status: state.status, account: state.account, error: state.error, agentOnline: Date.now() - lastAgentPoll < 15_000 });
     }
 
     // Agente do PC: chegou na seleção de agentes. Usa os tokens do client, que valem 1h.

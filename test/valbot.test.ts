@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
+import { buildCookieString, type CdpCookie, hasSession } from "../agent/login.ts";
 import { parseLockfile, sessionLoopState } from "../agent/presence.ts";
 import type { Skin } from "../src/content.ts";
 import { cached, openDb } from "../src/db.ts";
@@ -132,6 +133,22 @@ test("mensagem da partida no formato do doc", () => {
       "[?]  Jogador oculto · modo anônimo, sem análise",
     ].join("\n"),
   );
+});
+
+test("login: monta o cookie só com os domínios da Riot e detecta a sessão", () => {
+  const c = (name: string, value: string, domain: string): CdpCookie => ({ name, value, domain });
+  const ssid = "x".repeat(40);
+  const cookies = [
+    c("ssid", ssid, "auth.riotgames.com"),
+    c("clid", "uw1", ".riotgames.com"),
+    c("tdid", "abc", "riotgames.com"),
+    c("ssid", "versao-de-dominio-ignorada", ".riotgames.com"), // host-específico vence
+    c("datadome", "lixo", ".other.com"), // domínio de fora, ignorado
+  ];
+  assert.equal(buildCookieString(cookies), `ssid=${ssid}; clid=uw1; tdid=abc`);
+  assert.equal(hasSession(cookies), true);
+  assert.equal(hasSession([c("ssid", "curto", "auth.riotgames.com")]), false);
+  assert.equal(hasSession([c("clid", "uw1", ".riotgames.com")]), false);
 });
 
 test("agente do PC: lockfile e estado da presença (formato novo e antigo)", () => {
