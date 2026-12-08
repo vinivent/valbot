@@ -147,8 +147,11 @@ export function SkinTile({
             {name}
           </p>
           <p className="mt-1 flex flex-wrap gap-x-1.5 text-[13px] leading-tight text-bone-dim">
-            {weapon && <span>{weapon} ·</span>}
-            <span style={{ color: rarityText(rarity?.color) }}>{rarity?.name ?? "Sem raridade"}</span>
+            {weapon && <span>{weapon}</span>}
+            <span style={{ color: rarityText(rarity?.color) }}>
+              {weapon && <span className="text-bone-dim">· </span>}
+              {rarity?.name ?? "Sem raridade"}
+            </span>
           </p>
         </div>
         {action}

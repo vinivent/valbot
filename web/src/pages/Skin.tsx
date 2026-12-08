@@ -121,7 +121,7 @@ export function SkinPage({ uuid }: { uuid: string }) {
                   className="absolute inset-0 flex items-center justify-center p-[8%]"
                 >
                   {/* As imagens da valorant-api têm 512 px: maior que isso fica borrado. */}
-                  <WeaponImage src={current?.render ?? skin.icon} alt={current?.name ?? skin.name} className="max-h-full w-full max-w-[600px]" eager />
+                  <WeaponImage src={current?.render ?? skin.icon} alt={current?.name ?? skin.name} className="max-h-full w-full max-w-[512px]" eager />
                 </motion.div>
               )}
             </AnimatePresence>

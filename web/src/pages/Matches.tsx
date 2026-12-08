@@ -78,9 +78,9 @@ function MatchCard({ match, index }: { match: MatchReport; index: number }) {
           const level = levelOf(p);
           return (
             <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:flex sm:gap-5 sm:px-6">
-              <Marker level={level} className="order-2 sm:order-none sm:w-[116px]" />
+              <Marker level={level} className="order-2 sm:order-last sm:w-[116px]" />
               {p.hidden ? (
-                <span className="order-1 flex items-center gap-3 text-[15px] text-bone-dim sm:order-none">
+                <span className="order-1 flex items-center gap-3 text-[15px] text-bone-dim sm:order-none sm:flex-1">
                   <span className="size-8 shrink-0" aria-hidden />
                   Jogador oculto · modo anônimo, sem análise
                 </span>
