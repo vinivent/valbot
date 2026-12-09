@@ -7,6 +7,7 @@ import { Link } from "../lib/router";
 import markUrl from "../assets/valbot-mark.png";
 import { AccountMenu } from "./AccountMenu";
 import { ChatPanel } from "./ChatPanel";
+import { HOUSE_MESH, Mesh } from "./Mesh";
 import { PartyButton } from "./PartyDialog";
 
 export const NAV = [
@@ -62,7 +63,10 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
   const scrolled = useScrolled();
 
   return (
-    <div className="min-h-dvh pb-24 md:pb-0">
+    <div className="relative isolate min-h-dvh pb-24 md:pb-0">
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(720px,90vh)] [mask-image:linear-gradient(to_bottom,black_35%,transparent)]">
+        <Mesh colors={HOUSE_MESH.colors} base="#0b131a" ambient={0.55} grain={false} seed="ambiente" />
+      </div>
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-red focus:px-3 focus:py-2 focus:text-night-950">
         Pular pro conteúdo
       </a>

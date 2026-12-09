@@ -194,7 +194,7 @@ export function LoginPage() {
 
   return (
     <div className="relative grid min-h-dvh place-items-center overflow-hidden px-4 py-10">
-      <Mesh colors={HOUSE_MESH.colors} base={HOUSE_MESH.base} className="opacity-90" />
+      <Mesh colors={HOUSE_MESH.colors} base={HOUSE_MESH.base} seed="entrar" className="opacity-75" />
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}

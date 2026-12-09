@@ -28,6 +28,7 @@ function AccountBanner({ overview }: { overview: Overview }) {
           className="absolute inset-y-0 right-0 h-full w-full object-cover object-right opacity-70 [mask-image:linear-gradient(to_left,black_25%,transparent_75%)] sm:w-2/3"
         />
       )}
+      <div className="absolute inset-0 bg-linear-to-r from-night-900/80 via-night-900/30 to-transparent" />
       <div className="relative flex flex-col gap-6 px-5 py-6 sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-8">
         <div className="min-w-0">
           {overview.account ? (

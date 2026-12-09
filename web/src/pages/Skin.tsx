@@ -141,7 +141,8 @@ export function SkinPage({ uuid }: { uuid: string }) {
             className="chamfer relative aspect-[16/10] overflow-hidden bg-night-850"
             style={{ "--cut": "28px", viewTransitionName: "skin-stage" } as CSSProperties}
           >
-            <Mesh colors={mesh.colors} base={mesh.base} />
+            <Mesh colors={mesh.colors} base={mesh.base} seed={base.uuid} />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_65%_at_50%_50%,transparent_35%,rgb(11_19_26/0.6))]" />
             <AnimatePresence mode="wait" initial={false}>
               {video ? (
                 <motion.div key={video.src} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="absolute inset-0 bg-night-950">

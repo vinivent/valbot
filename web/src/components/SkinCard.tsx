@@ -119,7 +119,7 @@ export function StoreSkinCard({
     >
       <div ref={stage} data-morph={uuid ?? undefined} className={`relative overflow-hidden ${size === "lg" ? "aspect-[16/10] sm:aspect-[4/3]" : "aspect-[16/10]"}`}>
         <motion.div className="absolute inset-0" variants={{ hover: { scale: 1.06, filter: "saturate(1.25) brightness(1.12)" } }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
-          <Mesh colors={mesh.colors} base={mesh.base} />
+          <Mesh colors={mesh.colors} base={mesh.base} seed={uuid ?? name} />
         </motion.div>
         <motion.div
           className="absolute inset-0 flex items-center justify-center px-[9%]"
@@ -196,7 +196,7 @@ export function SkinTile({
         {...skinLink({ uuid, name, weapon: weapon ?? null, rarity, icon }, stage)}
       >
         <div className="absolute inset-0 transition-[transform,filter] duration-500 ease-out-expo group-hover:scale-105 group-hover:brightness-110 group-hover:saturate-125">
-          <Mesh {...rarityMesh(rarity?.color)} animated={false} />
+          <Mesh {...rarityMesh(rarity?.color)} seed={uuid} animated={false} />
         </div>
         <div className="absolute inset-0 flex items-center justify-center px-[10%] transition-transform duration-500 ease-out-expo group-hover:translate-x-1 group-hover:-rotate-2">
           <WeaponImage src={icon} alt={name} className="max-h-[66%] w-full" />

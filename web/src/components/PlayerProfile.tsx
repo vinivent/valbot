@@ -38,7 +38,8 @@ function Hero({ profile, actions }: { profile: Profile; actions?: ReactNode }) {
           className="absolute inset-y-0 right-0 h-full w-full object-cover object-right opacity-60 [mask-image:linear-gradient(to_left,black_20%,transparent_70%)] sm:w-2/3"
         />
       )}
-      <div className="absolute inset-0 bg-linear-to-t from-night-900/80 via-night-900/20 to-transparent" />
+      <div className="absolute inset-0 bg-linear-to-r from-night-900/80 via-night-900/30 to-transparent" />
+      <div className="absolute inset-0 bg-linear-to-t from-night-900/55 to-transparent" />
       <div className="relative flex flex-col gap-8 px-5 py-6 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <h1 className="font-display text-[44px] leading-[0.9] font-700 tracking-[0.01em] break-words uppercase sm:text-[64px]">
