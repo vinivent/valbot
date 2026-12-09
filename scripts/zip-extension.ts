@@ -4,7 +4,7 @@ import { crc32, deflateRawSync } from "node:zlib";
 const ROOT = new URL("../extension/", import.meta.url);
 const OUT = new URL("../web/public/valbot-extensao.zip", import.meta.url);
 const FOLDER = "valbot-extensao/";
-const FILES = ["manifest.json", "background.js", "marker.js", "icon.png"];
+const FILES = ["manifest.json", "background.js", "marker.js", "icon16.png", "icon32.png", "icon48.png", "icon128.png"];
 const DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
 
 const locals: Buffer[] = [];
