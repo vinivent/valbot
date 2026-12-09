@@ -3,7 +3,7 @@ import { mapLimit, settle } from "./async.ts";
 import type { Content, Tier } from "./content.ts";
 import { cached, type Db } from "./db.ts";
 import { AppError } from "./errors.ts";
-import { lineFor, type MatchSummary, type Performance, performance, type Result, summarizeMatch } from "./history.ts";
+import { lineFor, type MatchSummary, type Performance, performance, type Result, rates, summarizeMatch } from "./history.ts";
 import { isRoundBased, queueLabel } from "./queues.ts";
 import { competitiveTotals, createTierTranslator, lifetimePeak } from "./ranks.ts";
 import type { Accolades, Mmr, RiotApi } from "./riot/api.ts";
@@ -56,9 +56,11 @@ type Deps = { db: Db; content: Content; api: () => Promise<RiotApi> };
 const TTL = { names: 60 * 60_000, mmr: 3 * 60_000, accolades: 10 * 60_000, mastery: 10 * 60_000, history: 2 * 60_000, loadout: 5 * 60_000, xp: 10 * 60_000 };
 const RECENT_MATCHES = 8;
 const TOP_AGENTS = 6;
-const PUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const badge = (t: Tier): RankBadge => ({ tier: t.tier, name: t.name, icon: t.icon, color: t.color });
+export const isUuid = (value: string): boolean => UUID.test(value);
+
+export const badge = (t: Tier): RankBadge => ({ tier: t.tier, name: t.name, icon: t.icon, color: t.color });
 
 export function createProfiles({ db, content, api }: Deps) {
   async function account(riot: RiotApi, puuid: string): Promise<Profile["account"]> {
@@ -110,8 +112,7 @@ export function createProfiles({ db, content, api }: Deps) {
       if (!line) return [];
       const map = maps.get(summary.mapUrl);
       const agent = line.agent ? agents.get(line.agent) : undefined;
-      const rounds = isRoundBased(summary.queueId) ? line.rounds : 0;
-      const shots = rounds ? line.head + line.body + line.leg : 0;
+      const roundBased = isRoundBased(summary.queueId);
       return [
         {
           id: summary.id,
@@ -121,13 +122,11 @@ export function createProfiles({ db, content, api }: Deps) {
           map: { name: map?.name ?? "Mapa desconhecido", image: map?.icon ?? null },
           agent: agent ? { name: agent.name, icon: agent.icon } : null,
           result: line.result,
-          scoreline: rounds ? line.scoreline : null,
+          scoreline: roundBased && line.rounds ? line.scoreline : null,
           kills: line.kills,
           deaths: line.deaths,
           assists: line.assists,
-          acs: rounds ? Math.round(line.score / rounds) : null,
-          adr: rounds ? Math.round(line.damage / rounds) : null,
-          hs: shots ? Math.round((line.head / shots) * 100) : null,
+          ...rates(line, roundBased),
           accolades: earned.get(summary.id) ?? [],
         },
       ];
@@ -170,7 +169,7 @@ export function createProfiles({ db, content, api }: Deps) {
     },
 
     async profile(puuid?: string): Promise<Profile> {
-      if (puuid !== undefined && !PUUID.test(puuid)) throw new AppError("invalid", "Jogador inválido.");
+      if (puuid !== undefined && !isUuid(puuid)) throw new AppError("invalid", "Jogador inválido.");
       const riot = await api();
       const target = puuid?.toLowerCase() ?? riot.puuid;
       const [name, standing, accolades, mastery, recent] = await Promise.all([

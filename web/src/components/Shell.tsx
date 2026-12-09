@@ -108,8 +108,8 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
                 {overview.account && (
                   <Link
                     href="/perfil"
-                    aria-current={path === "/perfil" ? "page" : undefined}
-                    className={`hidden items-center gap-2.5 border-l border-bone/10 pl-5 transition-colors lg:flex ${path === "/perfil" ? "text-bone" : "text-bone-soft hover:text-bone"}`}
+                    aria-current={path.startsWith("/perfil") ? "page" : undefined}
+                    className={`hidden items-center gap-2.5 border-l border-bone/10 pl-5 transition-colors lg:flex ${path.startsWith("/perfil") ? "text-bone" : "text-bone-soft hover:text-bone"}`}
                     title="Ver seu perfil"
                   >
                     {overview.rank?.icon && <img src={overview.rank.icon} alt="" className="size-7" />}

@@ -32,7 +32,7 @@ const CSP = [
   "form-action 'self'",
 ].join("; ");
 
-const PAGES = /^\/(?:|loja|favoritas|colecao|partidas|perfil|amigos|jogador\/[\w-]+|skin\/[\w-]+|entrar)\/?$/;
+const PAGES = /^\/(?:|loja|favoritas|colecao|partidas|perfil(?:\/partida\/[\w-]+)?|amigos|jogador\/[\w-]+(?:\/partida\/[\w-]+)?|skin\/[\w-]+|entrar)\/?$/;
 
 export function serveWeb(req: IncomingMessage, res: ServerResponse, pathname: string): boolean {
   if (req.method !== "GET" && req.method !== "HEAD") return false;

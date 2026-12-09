@@ -80,6 +80,8 @@ export type CompetitiveUpdate = {
 export type MatchPlayer = {
   subject: string;
   teamId: string;
+  partyId?: string;
+  isObserver?: boolean;
   characterId: string;
   competitiveTier: number;
   playerCard: string;
@@ -90,11 +92,30 @@ export type MatchPlayer = {
 
 export type RoundDamage = { legshots: number; bodyshots: number; headshots: number; damage: number };
 
+export type MatchRound = {
+  roundNum?: number;
+  roundResult?: string;
+  roundResultCode?: string;
+  winningTeam?: string;
+  winningTeamRole?: string;
+  playerStats: { subject: string; damage: RoundDamage[] | null }[] | null;
+};
+
 export type MatchDetails = {
-  matchInfo: { matchId: string; mapId: string; queueID: string; gameStartMillis: number; gameLengthMillis: number | null; isCompleted: boolean };
+  matchInfo: {
+    matchId: string;
+    mapId: string;
+    queueID: string;
+    gameMode?: string;
+    seasonId?: string;
+    gameStartMillis: number;
+    gameLengthMillis: number | null;
+    isCompleted: boolean;
+  };
   players: MatchPlayer[];
-  teams: { teamId: string; won: boolean; roundsPlayed: number; roundsWon: number; numPoints: number }[] | null;
-  roundResults: { playerStats: { subject: string; damage: RoundDamage[] | null }[] | null }[] | null;
+  teams: { teamId: string; won: boolean; roundsPlayed: number; roundsWon: number; numPoints: number; mvp?: string }[] | null;
+  roundResults: MatchRound[] | null;
+  matchMvp?: string;
 };
 
 export type SeasonalInfo = {

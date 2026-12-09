@@ -1,12 +1,14 @@
+import { ChevronRight } from "lucide-react";
 import { motion } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
-import type { Accolade, MasteryEntry, PlayerMatch, Profile } from "../lib/api";
+import { type Accolade, type MasteryEntry, matchApi, type PlayerMatch, type Profile, prefetch } from "../lib/api";
 import { formatNumber, formatPercent, formatRatio, plural, timeAgo } from "../lib/format";
+import { Link } from "../lib/router";
 import { HOUSE_MESH, Mesh } from "./Mesh";
 import { RankPlate } from "./Player";
 import { SectionHeader } from "./ui";
 
-const RESULT = {
+export const RESULT = {
   win: { label: "Vitória", text: "text-ok", stripe: "bg-ok" },
   loss: { label: "Derrota", text: "text-bone-soft", stripe: "bg-bone/25" },
   draw: { label: "Empate", text: "text-bone-dim", stripe: "bg-bone/10" },
@@ -122,11 +124,12 @@ function Career({ career }: { career: Profile["career"] }) {
   );
 }
 
-function MatchRow({ match, index }: { match: PlayerMatch; index: number }) {
+function MatchRow({ match, index, href, api }: { match: PlayerMatch; index: number; href: string; api: string }) {
   const result = RESULT[match.result];
   const extra = match.accolades.length - 2;
+  const warm = () => prefetch(api);
   return (
-    <motion.li {...rise(index)} className="relative isolate overflow-hidden">
+    <motion.li {...rise(index)} className="group relative isolate overflow-hidden transition-colors duration-150 hover:bg-night-800 has-[:focus-visible]:bg-night-800">
       {match.map.image && (
         <img
           src={match.map.image}
@@ -136,7 +139,16 @@ function MatchRow({ match, index }: { match: PlayerMatch; index: number }) {
         />
       )}
       <span aria-hidden className={`absolute inset-y-0 left-0 w-[3px] ${result.stripe}`} />
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-3.5 pr-4 pl-5 sm:pr-6 lg:grid-cols-[auto_minmax(0,1fr)_88px_92px_repeat(3,56px)_minmax(0,180px)]">
+      <ChevronRight
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-bone-dim transition-transform duration-300 ease-out-expo group-hover:translate-x-0.5 sm:right-4"
+        aria-hidden
+      />
+      <Link
+        href={href}
+        onMouseEnter={warm}
+        onFocus={warm}
+        className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-3.5 pr-10 pl-5 focus-visible:outline-offset-[-2px] sm:pr-12 lg:grid-cols-[auto_minmax(0,1fr)_88px_92px_repeat(3,56px)_minmax(0,180px)]"
+      >
         <span className="grid size-11 place-items-center bg-night-800">
           {match.agent?.icon ? <img src={match.agent.icon} alt={match.agent.name} className="size-11" loading="lazy" /> : <span className="text-[12px] text-bone-dim">?</span>}
         </span>
@@ -190,7 +202,7 @@ function MatchRow({ match, index }: { match: PlayerMatch; index: number }) {
             )}
           </ul>
         )}
-      </div>
+      </Link>
     </motion.li>
   );
 }
@@ -199,7 +211,9 @@ function Unavailable({ children }: { children: ReactNode }) {
   return <p className="border border-dashed border-bone/12 px-5 py-6 text-[15px] text-bone-soft">{children}</p>;
 }
 
-function Matches({ matches }: { matches: PlayerMatch[] | null }) {
+function Matches({ matches, profile }: { matches: PlayerMatch[] | null; profile: Profile }) {
+  const base = profile.self ? "/perfil" : `/jogador/${profile.puuid}`;
+  const player = profile.self ? undefined : profile.puuid;
   return (
     <section aria-labelledby="partidas-recentes">
       <SectionHeader title="Últimas partidas" id="partidas-recentes" />
@@ -210,7 +224,7 @@ function Matches({ matches }: { matches: PlayerMatch[] | null }) {
       ) : (
         <ol className="chamfer divide-y divide-bone/6 bg-night-850 ring-1 ring-bone/8 ring-inset" style={{ "--cut": "14px" } as CSSProperties}>
           {matches.map((m, i) => (
-            <MatchRow key={m.id} match={m} index={i} />
+            <MatchRow key={m.id} match={m} index={i} href={`${base}/partida/${m.id}`} api={matchApi(m.id, player)} />
           ))}
         </ol>
       )}
@@ -283,7 +297,7 @@ export function PlayerProfile({ profile, actions }: { profile: Profile; actions?
       <Hero profile={profile} actions={actions} />
       <Career career={profile.career} />
       <div className="mt-12 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
-        <Matches matches={profile.matches} />
+        <Matches matches={profile.matches} profile={profile} />
         <Mastery mastery={profile.mastery} />
       </div>
       <div className="mt-12">

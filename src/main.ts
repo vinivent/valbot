@@ -15,6 +15,7 @@ import { botRoutes } from "./routes/bot.ts";
 import { platformRoutes } from "./routes/platform.ts";
 import { publicRoutes } from "./routes/public.ts";
 import { socialRoutes } from "./routes/social.ts";
+import { createScoreboard } from "./scoreboard.ts";
 
 const PALETTE_WARMUP_DELAY_MS = 5_000;
 
@@ -25,6 +26,7 @@ const chat = new RiotChat(() => app.auth.getSession());
 const profiles = createProfiles({ db: app.db, content: app.content, api: app.vpsApi });
 const friends = createFriends({ chat, profiles, content: app.content });
 const party = createParty({ api: app.vpsApi, content: app.content, profiles });
+const scoreboard = createScoreboard({ db: app.db, content: app.content, api: app.vpsApi, profiles, friends });
 const pregame = createPregame(app);
 const platformGuard = platformAccess(config.apiToken, sessions);
 
@@ -32,7 +34,7 @@ const handler = createHandler(
   [
     publicRoutes(sessions),
     platformRoutes(app, dashboard, platformGuard),
-    socialRoutes({ profiles, friends, party, login: app.login.get }, platformGuard),
+    socialRoutes({ profiles, friends, party, scoreboard, login: app.login.get }, platformGuard),
     botRoutes(app, sessions, pregame, bearerOnly(config.apiToken)),
   ],
   (req, res, url) => serveWeb(req, res, url.pathname),

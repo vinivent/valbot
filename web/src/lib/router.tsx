@@ -55,8 +55,14 @@ window.addEventListener("popstate", (e) => render((e.state as { y?: number } | n
 export function navigate(to: string, replace = false): void {
   if (to === window.location.pathname + window.location.search) return;
   saveScroll();
-  window.history[replace ? "replaceState" : "pushState"]({ y: 0 }, "", to);
+  const from = replace ? (window.history.state as { from?: string } | null)?.from : window.location.pathname;
+  window.history[replace ? "replaceState" : "pushState"]({ y: 0, from }, "", to);
   render(replace ? window.scrollY : 0);
+}
+
+export function goBackTo(path: string): void {
+  if ((window.history.state as { from?: string } | null)?.from === path) window.history.back();
+  else navigate(path);
 }
 
 export function usePath(): string {

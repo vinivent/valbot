@@ -26,6 +26,14 @@ export const formatRatio = (n: number) => df.format(n);
 
 export const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n === 1 ? one : many}`;
 
+const dtf = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+export const formatDateTime = (ms: number) => dtf.format(ms);
+
+export function formatDuration(ms: number): string {
+  const minutes = Math.round(ms / 60_000);
+  return minutes >= 60 ? `${Math.floor(minutes / 60)}h${pad(minutes % 60)}` : `${minutes} min`;
+}
+
 const rtf = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
 export function timeAgo(ms: number): string {
   const diff = (ms - Date.now()) / 1000;
