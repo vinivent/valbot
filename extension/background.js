@@ -8,7 +8,7 @@ async function startedHere(state) {
 }
 
 async function deliver(state) {
-  if (!(await startedHere(state))) throw new Error("Esse login não começou no valbot deste navegador. Volte no valbot e clique em entrar.");
+  if (!(await startedHere(state))) throw new Error("Esse login não começou no VALBOT deste navegador. Volte no VALBOT e clique em entrar.");
   const cookies = await chrome.cookies.getAll({ url: RIOT_AUTH });
   if (!cookies.some((c) => c.name === "ssid")) throw new Error("A Riot não mandou a sessão. Tente entrar de novo.");
   const res = await fetch(`${VALBOT_URL}/api/login/riot`, {
@@ -16,10 +16,10 @@ async function deliver(state) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ state, cookie: cookies.map((c) => `${c.name}=${c.value}`).join("; ") }),
   }).catch(() => {
-    throw new Error("Não deu pra falar com o valbot. Confira a internet e tente de novo.");
+    throw new Error("Não deu pra falar com o VALBOT. Confira a internet e tente de novo.");
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok || !body.next) throw new Error(body.error ?? `O valbot respondeu com erro (HTTP ${res.status}). Tente de novo.`);
+  if (!res.ok || !body.next) throw new Error(body.error ?? `O VALBOT respondeu com erro (HTTP ${res.status}). Tente de novo.`);
   return { account: body.account, next: body.next };
 }
 

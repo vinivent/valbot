@@ -46,7 +46,7 @@ function App() {
   const path = usePath();
   useEffect(() => {
     const title = TITLES.find(([re]) => re.test(path))?.[1] ?? "Loja";
-    document.title = `${title} · valbot`;
+    document.title = `${title} · VALBOT`;
   }, [path]);
 
   return (

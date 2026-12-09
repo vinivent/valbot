@@ -24,9 +24,9 @@ export function Mark({ className = "size-8" }: { className?: string }) {
 
 function Wordmark() {
   return (
-    <Link href="/" className="group flex items-center gap-2.5" aria-label="valbot, ir pra loja">
+    <Link href="/" className="group flex items-center gap-2.5" aria-label="VALBOT, ir pra loja">
       <Mark className="size-8 transition-transform duration-500 ease-out-expo group-hover:-rotate-6 group-hover:scale-105" />
-      <span className="font-display text-[24px] leading-none font-700 tracking-[0.08em] uppercase">valbot</span>
+      <span className="font-display text-[24px] leading-none font-700 tracking-[0.08em] uppercase">VALBOT</span>
     </Link>
   );
 }

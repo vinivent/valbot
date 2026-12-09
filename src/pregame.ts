@@ -68,7 +68,7 @@ export function createPregame(app: App) {
       if (!secret.startsWith("whsec_")) throw new AppError("invalid", "o segredo do OpenBot começa com whsec_");
       kvSet(app.db, WEBHOOK_KEY, JSON.stringify({ url, secret }));
       try {
-        await sendOpenBotEvent(url, secret, "valorant.pregame", { text: "✅ Teste do valbot: os avisos de partida vão chegar neste chat." });
+        await sendOpenBotEvent(url, secret, "valorant.pregame", { text: "✅ Teste do VALBOT: os avisos de partida vão chegar neste chat." });
         return { saved: true, test: "enviado" };
       } catch (error) {
         return { saved: true, test: `falhou: ${(error as Error).message}` };

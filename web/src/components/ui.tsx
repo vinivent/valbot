@@ -194,7 +194,7 @@ export function RiotDisconnected(_: { state: Disconnected }) {
           <div>
             <h2 className="font-display text-[24px] leading-tight font-700 uppercase">A sessão da Riot acabou</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-bone-soft">
-              Entre de novo pela página da Riot pra ver os dados dessa conta. A senha você digita lá: o valbot nunca vê.
+              Entre de novo pela página da Riot pra ver os dados dessa conta. A senha você digita lá: o VALBOT nunca vê.
             </p>
           </div>
         </div>

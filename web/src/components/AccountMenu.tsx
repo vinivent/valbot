@@ -59,7 +59,7 @@ export function AccountMenu() {
     setBusy(account.puuid);
     try {
       const me = await removeAccount(account.puuid);
-      if (!me.loggedOut) toast(`${account.name}#${account.tag} saiu do seu valbot`, { description: "Pra voltar com ela, é só adicionar de novo." });
+      if (!me.loggedOut) toast(`${account.name}#${account.tag} saiu do seu VALBOT`, { description: "Pra voltar com ela, é só adicionar de novo." });
     } catch (error) {
       toast.error((error as Error).message);
     } finally {
@@ -129,8 +129,8 @@ export function AccountMenu() {
                         type="button"
                         onClick={() => remove(a)}
                         disabled={busy !== null}
-                        aria-label={`Tirar ${a.name}#${a.tag} do valbot`}
-                        title="Tirar do valbot"
+                        aria-label={`Tirar ${a.name}#${a.tag} do VALBOT`}
+                        title="Tirar do VALBOT"
                         className="mr-2 grid w-9 shrink-0 place-items-center text-bone-dim opacity-60 transition-[opacity,color,background-color] group-hover:opacity-100 hover:bg-bone/6 hover:text-bone focus-visible:opacity-100 disabled:opacity-30"
                       >
                         <X className="size-4" aria-hidden />
@@ -154,7 +154,7 @@ export function AccountMenu() {
               </button>
               <button type="button" onClick={logout} className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[15px] text-bone-soft transition-colors hover:bg-bone/5 hover:text-bone">
                 <LogOut className="size-[18px]" aria-hidden />
-                Sair do valbot
+                Sair do VALBOT
               </button>
             </div>
           </motion.div>

@@ -35,7 +35,7 @@ export function loginRoutes({ app, sessions, logins }: Deps): Router {
     const existing = accounts.find(puuid);
     const userId = viewer?.userId ?? existing?.userId ?? accounts.createUser();
     if (existing && existing.userId !== userId && accounts.isOwner(existing.userId) && !viewer?.owner) {
-      throw new AppError("forbidden", "Essa conta já está ligada a outro valbot.");
+      throw new AppError("forbidden", "Essa conta já está ligada a outro VALBOT.");
     }
     accounts.link(userId, puuid, signed.account, credentials);
     if (accounts.isOwner(userId) && app.login.get().status === "pending") app.login.done(label(signed));
@@ -55,7 +55,7 @@ export function loginRoutes({ app, sessions, logins }: Deps): Router {
     .post("/api/login/riot", async ({ req }) => {
       const body = await readJson(req);
       const state = requireString(body, "state");
-      if (!logins.valid(state)) throw new AppError("invalid", "Esse login passou dos 15 minutos. Volte no valbot e clique em entrar de novo.");
+      if (!logins.valid(state)) throw new AppError("invalid", "Esse login passou dos 15 minutos. Volte no VALBOT e clique em entrar de novo.");
       const jar = parseCookieInput(requireString(body, "cookie"));
       logins.attempt(clientIp(req));
       let signed: SignedIn;
@@ -130,14 +130,14 @@ export function accountRoutes({ app }: Deps, guard: Guard): Router {
     .get("/api/me", () => me())
     .put("/api/accounts/active", async ({ req, res }) => {
       const puuid = requireString(await readJson(req), "puuid");
-      if (!visible().some((a) => a.puuid === puuid)) throw new AppError("not_found", "Essa conta não está no seu valbot.");
+      if (!visible().some((a) => a.puuid === puuid)) throw new AppError("not_found", "Essa conta não está no seu VALBOT.");
       res.setHeader("Set-Cookie", accountCookie(puuid, isSecure(req)));
       return me(puuid);
     })
     .delete("/api/accounts/:puuid", ({ req, res, params }) => {
       const { userId, owner, puuid: active } = viewer();
       const puuid = params.puuid!;
-      if (!visible().some((a) => a.puuid === puuid)) throw new AppError("not_found", "Essa conta não está no seu valbot.");
+      if (!visible().some((a) => a.puuid === puuid)) throw new AppError("not_found", "Essa conta não está no seu VALBOT.");
       accounts.remove(userId, puuid);
       const left = visible().filter((a) => a.puuid !== puuid);
       if (!left.length && !owner) {

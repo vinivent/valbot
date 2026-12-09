@@ -43,7 +43,7 @@ pelo bot, e a análise da partida chega sozinha pelo agente do PC.
 - API do client do Valorant (não oficial). Jogador em modo anônimo nunca é consultado.
 - A Riot não expõe mais o preço de todas as skins (`/store/v1/offers` responde 404): preço só quando a skin está na loja.
 - Skins com nome em inglês (pedido do usuário); o resto da interface em português.
-- Acesso ao site: token do valbot ou link de uso único pedido no chat (`/painel`).
+- Acesso ao site: token do VALBOT ou link de uso único pedido no chat (`/painel`).
 
 ## Brand Commitments
 

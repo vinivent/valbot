@@ -70,24 +70,24 @@
     <style>${CSS}</style>
     <div class="ground" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <main class="card" role="dialog" aria-modal="true" aria-labelledby="titulo">
-      <div class="brand"><img src="${asset("icon128.png")}" alt="" width="44" height="44"><span>valbot</span></div>
+      <div class="brand"><img src="${asset("icon128.png")}" alt="" width="44" height="44"><span>VALBOT</span></div>
       <section data-view="entrando">
-        <h1 id="titulo">Entrando no valbot</h1>
-        <p class="lead">A Riot já confirmou o login. Só falta levar a sessão pro valbot.</p>
+        <h1 id="titulo">Entrando no VALBOT</h1>
+        <p class="lead">A Riot já confirmou o login. Só falta levar a sessão pro VALBOT.</p>
         <div class="button busy" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>Conectando</div>
       </section>
       <section data-view="pronto" hidden>
         <h1>Tudo pronto</h1>
-        <p class="lead">A conta <b data-account></b> já está no valbot.</p>
-        <a class="button" data-next>Acessar o valbot</a>
+        <p class="lead">A conta <b data-account></b> já está no VALBOT.</p>
+        <a class="button" data-next>Acessar o VALBOT</a>
       </section>
       <section data-view="erro" hidden>
         <h1>Não deu pra entrar</h1>
-        <p class="lead">Nada foi salvo. Volte no valbot e comece o login de novo por lá.</p>
+        <p class="lead">Nada foi salvo. Volte no VALBOT e comece o login de novo por lá.</p>
         <p class="alert" role="alert" data-error></p>
-        <a class="button" href="${VALBOT_URL}/entrar">Voltar pro valbot</a>
+        <a class="button" href="${VALBOT_URL}/entrar">Voltar pro VALBOT</a>
       </section>
-      <p class="note">Sua senha fica só na página da Riot. A extensão leva apenas a sessão pro valbot.</p>
+      <p class="note">Sua senha fica só na página da Riot. A extensão leva apenas a sessão pro VALBOT.</p>
     </main>`;
 
   const size = 200 * Math.min(Math.max(Math.round(devicePixelRatio || 1), 1), 2);
@@ -105,7 +105,7 @@
 
   const mount = () => {
     if (!host.isConnected) document.documentElement.append(host);
-    document.title = "valbot";
+    document.title = "VALBOT";
   };
   mount();
   new MutationObserver(mount).observe(document.documentElement, { childList: true });
@@ -122,7 +122,7 @@
   const minimum = new Promise((resolve) => setTimeout(resolve, 900));
   const login = chrome.runtime
     .sendMessage({ type: "login", state })
-    .catch(() => ({ error: "A extensão não respondeu. Recarregue esta página ou volte no valbot e entre de novo." }));
+    .catch(() => ({ error: "A extensão não respondeu. Recarregue esta página ou volte no VALBOT e entre de novo." }));
 
   Promise.all([login, minimum]).then(([result]) => {
     if (result?.next) {
@@ -130,7 +130,7 @@
       root.querySelector("[data-next]").href = result.next;
       show("pronto");
     } else {
-      root.querySelector("[data-error]").textContent = result?.error ?? "Algo deu errado. Volte no valbot e entre de novo.";
+      root.querySelector("[data-error]").textContent = result?.error ?? "Algo deu errado. Volte no VALBOT e entre de novo.";
       show("erro");
     }
   });

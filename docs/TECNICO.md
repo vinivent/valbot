@@ -1,4 +1,4 @@
-# valbot: documentação técnica
+# VALBOT: documentação técnica
 
 Bot pessoal de Valorant que fala pelo chat do OpenBot:
 
@@ -15,7 +15,7 @@ Bot pessoal de Valorant que fala pelo chat do OpenBot:
 - **Partida** (clicando numa partida do perfil, `/perfil/partida/:id` ou `/jogador/:puuid/partida/:id`): placar
   final, os dois times com agente, elo na época, K/D/A, ACS, ADR e HS, e os rounds (quem ganhou e como). Mata-mata
   vira classificação. Nome só aparece de quem é você, do grupo do jogador ou seu amigo; o resto aparece pelo agente,
-  como no jogo, e o valbot nem consulta o nome de quem não conhece.
+  como no jogo, e o VALBOT nem consulta o nome de quem não conhece.
 - **Amigos** (`/amigos`): quem está online e fazendo o quê (fila, seleção, partida com placar), rank, RR e pico de
   cada um, perfil completo e conversa pelo chat da Riot.
 - **Grupo** (botão no topo): quem está no seu grupo, o modo, se está na fila, e iniciar ou sair da fila. Só funciona
@@ -27,7 +27,7 @@ Os nomes das skins ficam em inglês; a busca aceita o nome em português também
 
 ```
  PC (Windows)                       VPS                                   OpenBot (na VPS)
- valbot-agent.exe                   valbot (Docker, 127.0.0.1:8787)       agente "Valorant"
+ valbot-agent.exe                   VALBOT (Docker, 127.0.0.1:8787)       agente "Valorant"
    lê o lockfile                      ← Caddy: valbot.vinivent.dev  ←───── skill: GET /store, /favs, /match
    vê PREGAME na API local  ─POST /pregame→ analisa os aliados
    (127.0.0.1, sem polling na Riot)          └── webhook assinado ───────→ rotina "Partida encontrada"
@@ -66,7 +66,7 @@ Atualizar: `git pull && docker compose up -d --build`.
 
 ## Login da Riot
 
-A senha não vai pra VPS. A pessoa entra na página da própria Riot e o valbot só recebe a sessão. A Riot recusa
+A senha não vai pra VPS. A pessoa entra na página da própria Riot e o VALBOT só recebe a sessão. A Riot recusa
 janelas controladas por programa (responde "usuário ou senha incorretos"), por isso o login acontece no navegador
 de verdade.
 
@@ -77,11 +77,11 @@ de conta pelo menu do cabeçalho e tem as favoritas separadas por conta. As cred
 **Com a extensão (Chrome, Edge ou Brave do computador):** o botão "Entrar com a Riot" abre o login da Riot com um
 `state` assinado que vale 15 minutos (`vb1.…`) e grava esse `state` no cookie `vb_login` do site. A Riot volta pra
 `playvalorant.com/opt_in#…&state=vb1.…` (que redireciona pra `/pt-br/opt_in/`); a extensão cobre essa página com um overlay
-("Entrando no valbot", depois "Tudo pronto" com o botão "Acessar o valbot"), confere que o `state` é o mesmo do cookie `vb_login` daquele
+("Entrando no VALBOT", depois "Tudo pronto" com o botão "Acessar o VALBOT"), confere que o `state` é o mesmo do cookie `vb_login` daquele
 navegador (senão mostra o erro e não manda nada), manda os cookies de `auth.riotgames.com` pra `POST /api/login/riot` e o botão leva a aba
 pra `/entrar/riot?ticket=…` (o ticket vale 10 minutos e uma vez só). O ticket só vale no navegador que tem o cookie daquele `state`, então um link de login
 mandado por outra pessoa não entra na conta de ninguém. A sessão renova sozinha e dura semanas: a cada renovação a
-Riot gira os cookies e o valbot guarda os novos.
+Riot gira os cookies e o VALBOT guarda os novos.
 
 **O que cada login enxerga:** a sessão do site lembra quais contas foram provadas naquele navegador. Entrar com uma
 conta abre só ela, mesmo que o usuário tenha outras; as outras aparecem quando a pessoa adiciona cada uma ali. Só a
@@ -124,7 +124,7 @@ O setup é feito pelo próprio chat, sem copiar segredo:
    - cria a rotina agendada **Loja diária** (21:05, a loja vira às 21h de Brasília);
    - cria a rotina webhook **Partida encontrada** (evento `valorant.pregame`);
    - depois que você aperta **Give the signing secret to Valorant** no card do webhook, registra URL e segredo no
-     valbot (`PUT /openbot/webhook`), que manda uma mensagem de teste pela rotina.
+     VALBOT (`PUT /openbot/webhook`), que manda uma mensagem de teste pela rotina.
 
 Reserva: `OPENBOT_WEBHOOK_URL` e `OPENBOT_WEBHOOK_SECRET` no `.env` da VPS valem quando nada foi registrado pela API.
 

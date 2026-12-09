@@ -13,7 +13,7 @@ const COPY = {
   entrar: {
     label: "Entrar",
     title: "Sua loja, suas favoritas, suas partidas.",
-    lead: "Entre com a sua conta da Riot. A senha você digita na página da própria Riot: o valbot nunca vê.",
+    lead: "Entre com a sua conta da Riot. A senha você digita na página da própria Riot: o VALBOT nunca vê.",
   },
   adicionar: {
     label: "Nova conta",
@@ -86,7 +86,7 @@ function ExtensionHelp({ old }: { old: string | null }) {
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px] text-bone [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-2.5">
           <PlugZap className="size-[18px] text-bone-soft" aria-hidden />
-          {old ? "Atualize a extensão do valbot" : "Melhor com a extensão do valbot"}
+          {old ? "Atualize a extensão do VALBOT" : "Melhor com a extensão do VALBOT"}
         </span>
         <span className="shrink-0 text-[13px] whitespace-nowrap text-bone-soft underline decoration-bone/30 underline-offset-4 group-open:hidden">Ver como</span>
       </summary>
@@ -137,7 +137,7 @@ function TokenLogin() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!token.trim()) return setError("Cole o token do valbot.");
+    if (!token.trim()) return setError("Cole o token do VALBOT.");
     setBusy(true);
     setError(null);
     try {
@@ -165,7 +165,7 @@ function TokenLogin() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
       <label htmlFor="token" className={label}>
-        Token do valbot
+        Token do VALBOT
       </label>
       <div className="flex flex-col gap-3 @[30rem]:flex-row">
         <Field id="token" icon={<KeyRound className="size-[18px]" aria-hidden />} error={!!error} className="@[30rem]:flex-1">
@@ -250,7 +250,7 @@ export function LoginPage() {
         <header className={`${measure} flex items-center justify-between gap-4`}>
           <div className="flex items-center gap-2.5">
             <Mark className="size-9" />
-            <span className="font-display text-[24px] leading-none font-700 tracking-[0.08em] uppercase">valbot</span>
+            <span className="font-display text-[24px] leading-none font-700 tracking-[0.08em] uppercase">VALBOT</span>
           </div>
           <div className="flex items-center gap-2">
             {mode !== "entrar" && (
@@ -259,7 +259,7 @@ export function LoginPage() {
                 Voltar
               </Link>
             )}
-            <a href={REPO} target="_blank" rel="noopener" aria-label="Código do valbot no GitHub" className={`${chip} w-9 justify-center px-0`}>
+            <a href={REPO} target="_blank" rel="noopener" aria-label="Código do VALBOT no GitHub" className={`${chip} w-9 justify-center px-0`}>
               <GitHubMark className="size-4" />
             </a>
             {mode === "entrar" && (
@@ -292,7 +292,7 @@ export function LoginPage() {
                 <Button onClick={riot} loading={busy === "riot"} className="h-12 w-full text-[17px] @[30rem]:w-auto @[30rem]:px-8" icon={<ExternalLink className="size-[18px]" aria-hidden />}>
                   Entrar com a Riot
                 </Button>
-                <p className="mt-3 text-[13px] text-bone-dim">Extensão do valbot ativa: a Riot te devolve pra cá sozinha.</p>
+                <p className="mt-3 text-[13px] text-bone-dim">Extensão do VALBOT ativa: a Riot te devolve pra cá sozinha.</p>
               </div>
             ) : (
               <ol className="mt-7 flex flex-col gap-6">
@@ -348,7 +348,7 @@ export function LoginPage() {
           </div>
         </motion.main>
 
-        <footer className={`${measure} text-[12px] leading-snug text-bone-dim`}>O valbot não é afiliado à Riot Games. Sua senha fica só na página da Riot.</footer>
+        <footer className={`${measure} text-[12px] leading-snug text-bone-dim`}>O VALBOT não é afiliado à Riot Games. Sua senha fica só na página da Riot.</footer>
       </div>
 
       <aside className="sticky top-0 hidden h-dvh min-h-[560px] self-start border-l border-bone/8 lg:block">

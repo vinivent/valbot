@@ -13,7 +13,7 @@ const LEVELS: Record<Level, { label: string; color: string; icon: typeof CircleC
   warn: { label: "Atenção", color: "#f5b544", icon: TriangleAlert, hint: "subiu de elo agora, sequência de derrotas, possível smurf" },
   ok: { label: "Ok", color: "#3fd08f", icon: CircleCheck, hint: "nenhum alerta no histórico recente" },
   unknown: { label: "Sem dados", color: "#959891", icon: ShieldQuestion, hint: "a Riot não devolveu o histórico" },
-  hidden: { label: "Oculto", color: "#959891", icon: EyeOff, hint: "modo anônimo: o valbot nunca consulta" },
+  hidden: { label: "Oculto", color: "#959891", icon: EyeOff, hint: "modo anônimo: o VALBOT nunca consulta" },
 };
 
 function levelOf(p: PlayerReport): Level {
@@ -118,7 +118,7 @@ export function MatchesPage() {
     <div>
       <PageTitle title="Partidas">
         <p className="max-w-[52ch] text-[15px] leading-relaxed text-bone">
-          Na seleção de agentes, o valbot olha o histórico de cada aliado e marca quem merece atenção. A decisão de jogar é sua.
+          Na seleção de agentes, o VALBOT olha o histórico de cada aliado e marca quem merece atenção. A decisão de jogar é sua.
         </p>
       </PageTitle>
 
