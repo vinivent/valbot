@@ -1,7 +1,9 @@
-import { ArrowLeft, Download, ExternalLink, KeyRound, Link2, PlugZap } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, KeyRound, Link2, PlugZap, Puzzle } from "lucide-react";
 import { motion } from "motion/react";
 import { type CSSProperties, type FormEvent, type ReactNode, useState } from "react";
+import mascot from "../assets/login-mascote.jpg";
 import { GrainField } from "../components/GrainField";
+import { type Eye, LedImage } from "../components/LedImage";
 import { Mark } from "../components/Shell";
 import { Button } from "../components/ui";
 import { extensionVersion, invalidate, request, startRiotLogin } from "../lib/api";
@@ -9,14 +11,17 @@ import { Link, navigate, useSearch } from "../lib/router";
 
 const COPY = {
   entrar: {
+    label: "Entrar",
     title: "Sua loja, suas favoritas, suas partidas.",
     lead: "Entre com a sua conta da Riot. A senha você digita na página da própria Riot: o valbot nunca vê.",
   },
   adicionar: {
+    label: "Nova conta",
     title: "Adicionar outra conta",
     lead: "A Riot vai pedir login: entre com a outra conta. Depois é só trocar pelo menu de contas, lá em cima.",
   },
   renovar: {
+    label: "Sessão expirada",
     title: "Entrar de novo",
     lead: "A sessão da Riot dessa conta acabou. Entre de novo pela página da Riot. Se ela ainda lembrar de você, nem pede senha.",
   },
@@ -26,6 +31,23 @@ const label = "text-[13px] font-600 tracking-[0.1em] text-bone-dim uppercase";
 
 const MIN_EXTENSION = [2, 1, 0];
 const RELEASES = "https://github.com/vinivent/valbot/releases/latest";
+const REPO = "https://github.com/vinivent/valbot";
+
+const MASCOT_EYES: Eye[] = [
+  { x: 446 / 1024, y: 820 / 1536, rx: 40 / 1024, ry: 34 / 1536 },
+  { x: 620 / 1024, y: 849 / 1536, rx: 38 / 1024, ry: 28 / 1536 },
+];
+
+const chip =
+  "chamfer-sm inline-flex h-9 items-center gap-2 bg-night-800 px-3 text-[13px] font-600 text-bone-soft ring-1 ring-bone/12 transition-colors ring-inset hover:bg-night-700 hover:text-bone";
+
+function GitHubMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden className={className}>
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+    </svg>
+  );
+}
 
 function outdated(version: string) {
   const parts = version.split(".").map(Number);
@@ -218,89 +240,118 @@ export function LoginPage() {
   );
 
   return (
-    <div className="relative isolate grid min-h-dvh place-items-center overflow-hidden px-4 py-10">
+    <div className="relative isolate min-h-dvh p-2 sm:p-3 lg:p-4">
       <GrainField />
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-        className="chamfer relative w-full max-w-[460px] bg-night-900/92 p-7 shadow-[0_30px_80px_-20px_rgb(7_12_17/0.8)] ring-1 ring-bone/10 ring-inset sm:p-9"
-        style={{ "--cut": "24px" } as CSSProperties}
+        className="chamfer relative mx-auto grid min-h-[calc(100dvh-16px)] max-w-[1480px] bg-night-900/92 ring-1 ring-bone/10 ring-inset sm:min-h-[calc(100dvh-24px)] lg:min-h-[calc(100dvh-32px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]"
+        style={{ "--cut": "28px" } as CSSProperties}
       >
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Mark className="size-11" />
-            <span className="font-display text-[30px] leading-none font-700 tracking-[0.08em] uppercase">valbot</span>
+        <div className="flex min-w-0 flex-col px-5 pt-5 pb-6 sm:px-10 sm:pt-8 lg:px-14 xl:px-20">
+          <header className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <Mark className="size-9" />
+              <span className="font-display text-[24px] leading-none font-700 tracking-[0.08em] uppercase">valbot</span>
+            </div>
+            <div className="flex items-center gap-2">
+              {mode !== "entrar" && (
+                <Link href="/" className="mr-2 inline-flex items-center gap-1.5 text-[14px] text-bone-soft transition-colors hover:text-bone">
+                  <ArrowLeft className="size-4" aria-hidden />
+                  Voltar
+                </Link>
+              )}
+              <a href={REPO} target="_blank" rel="noopener" aria-label="Código do valbot no GitHub" className={`${chip} w-9 justify-center px-0`}>
+                <GitHubMark className="size-4" />
+              </a>
+              {mode === "entrar" && (
+                <a href={RELEASES} target="_blank" rel="noopener" className={`${chip} hidden sm:inline-flex`}>
+                  <Puzzle className="size-4" aria-hidden />
+                  Extensão
+                </a>
+              )}
+            </div>
+          </header>
+
+          <div className="mt-6 lg:hidden">
+            <LedImage src={mascot} eyes={MASCOT_EYES} focus={[0.5, 0.6]} className="chamfer h-[220px] sm:h-[300px]" style={{ "--cut": "18px" } as CSSProperties} />
           </div>
-          {mode !== "entrar" && (
-            <Link href="/" className="inline-flex items-center gap-1.5 text-[14px] text-bone-soft transition-colors hover:text-bone">
-              <ArrowLeft className="size-4" aria-hidden />
-              Voltar
-            </Link>
-          )}
+
+          <main className="flex flex-1 flex-col justify-center py-10 lg:py-12">
+            <div className="w-full max-w-[440px]">
+              <p className={label}>{COPY[mode].label}</p>
+              <h1 className="mt-4 font-display text-[40px] leading-[0.92] font-700 uppercase sm:text-[48px]">{COPY[mode].title}</h1>
+              <p className="mt-4 text-[16px] leading-relaxed text-bone-soft">{COPY[mode].lead}</p>
+              {errorBox}
+
+              {extension ? (
+                <div className="mt-7">
+                  <Button onClick={riot} loading={busy === "riot"} className="h-12 w-full text-[17px]" icon={<ExternalLink className="size-[18px]" aria-hidden />}>
+                    Entrar com a Riot
+                  </Button>
+                  <p className="mt-3 text-[13px] text-bone-dim">Extensão do valbot ativa: a Riot te devolve pra cá sozinha.</p>
+                </div>
+              ) : (
+                <ol className="mt-7 flex flex-col gap-6">
+                  <Step n={1} title="Entre na página da Riot">
+                    <Button
+                      onClick={riot}
+                      variant={opened ? "ghost" : "primary"}
+                      loading={busy === "riot"}
+                      className="h-11 w-full"
+                      icon={<ExternalLink className="size-[18px]" aria-hidden />}
+                    >
+                      {opened ? "Abrir de novo" : "Abrir o login da Riot"}
+                    </Button>
+                    <p className="mt-2 text-[13px] leading-snug text-bone-dim">Abre numa aba nova. Quando terminar, a Riot para numa página do VALORANT com erro 404. É essa mesma.</p>
+                  </Step>
+                  <Step n={2} title="Cole aqui o endereço dessa página">
+                    <form onSubmit={paste} className="flex flex-col gap-3" noValidate>
+                      <label htmlFor="endereco" className="sr-only">
+                        Endereço da página em que a Riot parou
+                      </label>
+                      <Field id="endereco" icon={<Link2 className="size-[18px]" aria-hidden />} error={false}>
+                        <input
+                          id="endereco"
+                          type="url"
+                          inputMode="url"
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                          className="h-full min-w-0 flex-1 bg-transparent px-3 text-[16px] text-bone outline-none placeholder:text-bone-dim"
+                          placeholder="https://playvalorant.com/opt_in#..."
+                        />
+                      </Field>
+                      <Button type="submit" variant={opened ? "primary" : "ghost"} loading={busy === "colar"} className="h-11">
+                        Entrar
+                      </Button>
+                    </form>
+                    <p className="mt-2 text-[13px] leading-snug text-bone-dim">Copie o endereço inteiro da barra do navegador. Esse jeito vale 1 hora.</p>
+                  </Step>
+                </ol>
+              )}
+
+              {(!extension || mode === "entrar") && (
+                <div className="mt-8 flex flex-col gap-5">
+                  {!extension && <ExtensionHelp old={old} />}
+                  {mode === "entrar" && (
+                    <div className="border-t border-bone/8 pt-5">
+                      <TokenLogin />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </main>
+
+          <footer className="text-[12px] leading-snug text-bone-dim">O valbot não é afiliado à Riot Games. Sua senha fica só na página da Riot.</footer>
         </div>
-        <h1 className="mt-8 font-display text-[34px] leading-[0.95] font-700 uppercase">{COPY[mode].title}</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-bone-soft">{COPY[mode].lead}</p>
-        {errorBox}
 
-        {extension ? (
-          <div className="mt-7">
-            <Button onClick={riot} loading={busy === "riot"} className="h-12 w-full text-[17px]" icon={<ExternalLink className="size-[18px]" aria-hidden />}>
-              Entrar com a Riot
-            </Button>
-            <p className="mt-3 text-[13px] text-bone-dim">Extensão do valbot ativa: a Riot te devolve pra cá sozinha.</p>
-          </div>
-        ) : (
-          <ol className="mt-7 flex flex-col gap-6">
-            <Step n={1} title="Entre na página da Riot">
-              <Button
-                onClick={riot}
-                variant={opened ? "ghost" : "primary"}
-                loading={busy === "riot"}
-                className="h-11 w-full"
-                icon={<ExternalLink className="size-[18px]" aria-hidden />}
-              >
-                {opened ? "Abrir de novo" : "Abrir o login da Riot"}
-              </Button>
-              <p className="mt-2 text-[13px] leading-snug text-bone-dim">Abre numa aba nova. Quando terminar, a Riot para numa página do VALORANT com erro 404. É essa mesma.</p>
-            </Step>
-            <Step n={2} title="Cole aqui o endereço dessa página">
-              <form onSubmit={paste} className="flex flex-col gap-3" noValidate>
-                <label htmlFor="endereco" className="sr-only">
-                  Endereço da página em que a Riot parou
-                </label>
-                <Field id="endereco" icon={<Link2 className="size-[18px]" aria-hidden />} error={false}>
-                  <input
-                    id="endereco"
-                    type="url"
-                    inputMode="url"
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    className="h-full min-w-0 flex-1 bg-transparent px-3 text-[16px] text-bone outline-none placeholder:text-bone-dim"
-                    placeholder="https://playvalorant.com/opt_in#..."
-                  />
-                </Field>
-                <Button type="submit" variant={opened ? "primary" : "ghost"} loading={busy === "colar"} className="h-11">
-                  Entrar
-                </Button>
-              </form>
-              <p className="mt-2 text-[13px] leading-snug text-bone-dim">Copie o endereço inteiro da barra do navegador. Esse jeito vale 1 hora.</p>
-            </Step>
-          </ol>
-        )}
-
-        {(!extension || mode === "entrar") && (
-          <div className="mt-8 flex flex-col gap-5">
-            {!extension && <ExtensionHelp old={old} />}
-            {mode === "entrar" && (
-              <div className="border-t border-bone/8 pt-5">
-                <TokenLogin />
-              </div>
-            )}
-          </div>
-        )}
+        <aside className="sticky top-4 hidden self-start p-2 lg:block">
+          <LedImage src={mascot} eyes={MASCOT_EYES} focus={[0.5, 0.62]} className="chamfer h-[calc(100dvh-48px)] min-h-[520px]" style={{ "--cut": "22px" } as CSSProperties} />
+        </aside>
       </motion.div>
     </div>
   );
