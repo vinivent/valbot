@@ -12,6 +12,10 @@ Bot pessoal de Valorant que fala pelo chat do OpenBot:
   das partidas analisadas. Pra entrar: `/painel` no chat (link de uso único) ou o `VALBOT_TOKEN`.
 - **Perfil** (`/perfil`, clicando no seu nome): rank atual com RR, pico da carreira com o ato, resumo da carreira,
   accolades, maestria de agente e as últimas 8 partidas. `/jogador/:puuid` mostra o mesmo de outra pessoa.
+- **Partida** (clicando numa partida do perfil, `/perfil/partida/:id` ou `/jogador/:puuid/partida/:id`): placar
+  final, os dois times com agente, elo na época, K/D/A, ACS, ADR e HS, e os rounds (quem ganhou e como). Mata-mata
+  vira classificação. Nome só aparece de quem é você, do grupo do jogador ou seu amigo; o resto aparece pelo agente,
+  como no jogo, e o valbot nem consulta o nome de quem não conhece.
 - **Amigos** (`/amigos`): quem está online e fazendo o quê (fila, seleção, partida com placar), rank, RR e pico de
   cada um, perfil completo e conversa pelo chat da Riot.
 - **Grupo** (botão no topo): quem está no seu grupo, o modo, se está na fila, e iniciar ou sair da fila. Só funciona
@@ -152,6 +156,7 @@ Todas as rotas, menos `/health` e as do site, pedem `Authorization: Bearer $VALB
 | `GET /api/overview`, `/api/store`, `/api/skins`, `/api/skins/:id`, `/api/favs`, `/api/collection`, `/api/matches` | Dados do site. |
 | `POST /api/favs` `{uuid}`, `DELETE /api/favs/:uuid` | Favoritar e desfavoritar pelo site. |
 | `GET /api/profile`, `GET /api/players/:puuid` | Perfil: rank, pico, carreira, accolades, maestria e últimas partidas. |
+| `GET /api/match/:id?player=<puuid>` | Placar de uma partida do ponto de vista do jogador (padrão: você): times, rounds e nomes só de quem pode aparecer. |
 | `GET /api/friends` | Amigos com presença, atividade, rank e pico (abre o chat da Riot). |
 | `GET /api/friends/:puuid/messages`, `POST` `{text}` | Conversa com um amigo e envio de mensagem. |
 | `GET /api/party` | Grupo atual (`open: false` com o jogo fechado). |

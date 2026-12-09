@@ -35,13 +35,16 @@ export type MatchLine = PlayerLine & { result: Result; scoreline: [number, numbe
 
 export type Performance = { matches: number; winRate: number; kd: number; acs: number; adr: number; hs: number | null };
 
-type Shots = { damage: number; head: number; body: number; leg: number };
+export type Shots = { damage: number; head: number; body: number; leg: number };
+export type Rates = { acs: number | null; adr: number | null; hs: number | null };
 
-export function summarizeMatch(details: MatchDetails): MatchSummary {
+export const NO_SHOTS: Shots = { damage: 0, head: 0, body: 0, leg: 0 };
+
+export function shotsBySubject(details: MatchDetails): Map<string, Shots> {
   const shots = new Map<string, Shots>();
   for (const round of details.roundResults ?? []) {
     for (const stat of round.playerStats ?? []) {
-      const total = shots.get(stat.subject) ?? { damage: 0, head: 0, body: 0, leg: 0 };
+      const total = shots.get(stat.subject) ?? { ...NO_SHOTS };
       for (const hit of stat.damage ?? []) {
         total.damage += hit.damage;
         total.head += hit.headshots;
@@ -51,6 +54,21 @@ export function summarizeMatch(details: MatchDetails): MatchSummary {
       shots.set(stat.subject, total);
     }
   }
+  return shots;
+}
+
+export function rates(line: Shots & { score: number; rounds: number }, roundBased: boolean): Rates {
+  const rounds = roundBased ? line.rounds : 0;
+  const shots = rounds ? line.head + line.body + line.leg : 0;
+  return {
+    acs: rounds ? Math.round(line.score / rounds) : null,
+    adr: rounds ? Math.round(line.damage / rounds) : null,
+    hs: shots ? Math.round((line.head / shots) * 100) : null,
+  };
+}
+
+export function summarizeMatch(details: MatchDetails): MatchSummary {
+  const shots = shotsBySubject(details);
   const info = details.matchInfo;
   return {
     id: info.matchId,
@@ -73,7 +91,7 @@ export function summarizeMatch(details: MatchDetails): MatchSummary {
       assists: p.stats?.assists ?? 0,
       score: p.stats?.score ?? 0,
       rounds: p.stats?.roundsPlayed ?? 0,
-      ...(shots.get(p.subject) ?? { damage: 0, head: 0, body: 0, leg: 0 }),
+      ...(shots.get(p.subject) ?? NO_SHOTS),
     })),
   };
 }

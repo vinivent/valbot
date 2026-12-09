@@ -107,6 +107,11 @@ export function createFriends({ chat, profiles, content }: Deps) {
       return { friends };
     },
 
+    async roster(): Promise<Map<string, { name: string; tag: string }>> {
+      const snapshot = await chat.snapshot();
+      return new Map(snapshot.contacts.map((c) => [c.puuid, { name: c.name, tag: c.tag }]));
+    },
+
     async conversation(puuid: string): Promise<{ friend: { puuid: string; name: string; tag: string }; messages: MessageView[] }> {
       const contact = await requireContact(puuid);
       const messages = await chat.history(puuid);

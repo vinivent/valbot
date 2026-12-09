@@ -127,6 +127,45 @@ export type Profile = {
   matches: PlayerMatch[] | null;
 };
 
+export type RoundEnd = "elimination" | "detonate" | "defuse" | "time" | "surrender" | "other";
+export type Side = "attack" | "defense";
+export type ScoreRow = {
+  key: string;
+  puuid: string | null;
+  account: { name: string; tag: string } | null;
+  viewer: boolean;
+  owner: boolean;
+  party: boolean;
+  agent: { name: string; icon: string | null } | null;
+  rank: RankBadge | null;
+  kills: number;
+  deaths: number;
+  assists: number;
+  acs: number | null;
+  adr: number | null;
+  hs: number | null;
+  mvp: "match" | "team" | null;
+};
+export type TeamScore = { mine: boolean; won: boolean | null; score: number | null; players: ScoreRow[] };
+export type RoundScore = { winner: number; end: RoundEnd; side: Side | null };
+export type MatchDetail = {
+  connected: true;
+  id: string;
+  queue: string;
+  mode: "rounds" | "teams" | "solo";
+  map: { name: string; image: string | null; splash: string | null };
+  startedAt: number;
+  lengthMs: number;
+  completed: boolean;
+  result: "win" | "loss" | "draw" | null;
+  score: [number, number] | null;
+  placement: { position: number; of: number } | null;
+  teams: TeamScore[];
+  rounds: RoundScore[] | null;
+};
+
+export const matchApi = (id: string, puuid?: string) => `/api/match/${id}${puuid ? `?player=${puuid}` : ""}`;
+
 export type FriendStatus = "playing" | "online" | "away" | "offline";
 export type Friend = {
   puuid: string;
