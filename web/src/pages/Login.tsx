@@ -38,6 +38,8 @@ const MASCOT_EYES: Eye[] = [
   { x: 620 / 1024, y: 849 / 1536, rx: 38 / 1024, ry: 28 / 1536 },
 ];
 
+const measure = "mx-auto w-full max-w-[560px]";
+
 const chip =
   "chamfer-sm inline-flex h-9 items-center gap-2 bg-night-800 px-3 text-[13px] font-600 text-bone-soft ring-1 ring-bone/12 transition-colors ring-inset hover:bg-night-700 hover:text-bone";
 
@@ -55,9 +57,9 @@ function outdated(version: string) {
   return i !== -1 && (parts[i] || 0) < (MIN_EXTENSION[i] ?? 0);
 }
 
-function Field({ id, icon, error, children }: { id: string; icon: ReactNode; error: boolean; children: ReactNode }) {
+function Field({ id, icon, error, className = "", children }: { id: string; icon: ReactNode; error: boolean; className?: string; children: ReactNode }) {
   return (
-    <div id={`${id}-campo`} className={`chamfer-sm flex h-12 items-center bg-night-800 ring-inset focus-within:ring-2 focus-within:ring-red ${error ? "ring-2 ring-red" : "ring-1 ring-bone/12"}`}>
+    <div id={`${id}-campo`} className={`chamfer-sm flex h-12 min-w-0 items-center ${className} bg-night-800 ring-inset focus-within:ring-2 focus-within:ring-red ${error ? "ring-2 ring-red" : "ring-1 ring-bone/12"}`}>
       <span className="ml-3.5 shrink-0 text-bone-dim">{icon}</span>
       {children}
     </div>
@@ -165,27 +167,29 @@ function TokenLogin() {
       <label htmlFor="token" className={label}>
         Token do valbot
       </label>
-      <Field id="token" icon={<KeyRound className="size-[18px]" aria-hidden />} error={!!error}>
-        <input
-          id="token"
-          type="password"
-          autoComplete="current-password"
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-          aria-invalid={!!error}
-          aria-describedby={error ? "token-erro" : undefined}
-          className="h-full min-w-0 flex-1 bg-transparent px-3 text-[16px] text-bone outline-none placeholder:text-bone-dim"
-          placeholder="VALBOT_TOKEN"
-        />
-      </Field>
+      <div className="flex flex-col gap-3 @[30rem]:flex-row">
+        <Field id="token" icon={<KeyRound className="size-[18px]" aria-hidden />} error={!!error} className="@[30rem]:flex-1">
+          <input
+            id="token"
+            type="password"
+            autoComplete="current-password"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            aria-invalid={!!error}
+            aria-describedby={error ? "token-erro" : undefined}
+            className="h-full min-w-0 flex-1 bg-transparent px-3 text-[16px] text-bone outline-none placeholder:text-bone-dim"
+            placeholder="VALBOT_TOKEN"
+          />
+        </Field>
+        <Button type="submit" variant="ghost" loading={busy} className="h-12 shrink-0 @[30rem]:px-6">
+          Entrar com o token
+        </Button>
+      </div>
       {error && (
         <p id="token-erro" role="alert" className="text-[14px] text-red">
           {error}
         </p>
       )}
-      <Button type="submit" variant="ghost" loading={busy} className="h-11">
-        Entrar com o token
-      </Button>
     </form>
   );
 }
@@ -243,7 +247,7 @@ export function LoginPage() {
     <div className="relative isolate grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
       <GrainField />
       <div className="flex min-w-0 flex-col bg-night-900/90 px-5 pt-5 pb-6 sm:px-10 sm:pt-8 lg:px-14 xl:px-20">
-        <header className="flex items-center justify-between gap-4">
+        <header className={`${measure} flex items-center justify-between gap-4`}>
           <div className="flex items-center gap-2.5">
             <Mark className="size-9" />
             <span className="font-display text-[24px] leading-none font-700 tracking-[0.08em] uppercase">valbot</span>
@@ -275,9 +279,9 @@ export function LoginPage() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="flex flex-1 flex-col justify-center py-10 lg:py-12"
+          className={`${measure} @container flex flex-1 flex-col justify-center py-10 lg:py-12`}
         >
-          <div className="w-full max-w-[440px]">
+          <div>
             <p className={label}>{COPY[mode].label}</p>
             <h1 className="mt-4 font-display text-[40px] leading-[0.92] font-700 uppercase sm:text-[48px]">{COPY[mode].title}</h1>
             <p className="mt-4 text-[16px] leading-relaxed text-bone-soft">{COPY[mode].lead}</p>
@@ -285,7 +289,7 @@ export function LoginPage() {
 
             {extension ? (
               <div className="mt-7">
-                <Button onClick={riot} loading={busy === "riot"} className="h-12 w-full text-[17px]" icon={<ExternalLink className="size-[18px]" aria-hidden />}>
+                <Button onClick={riot} loading={busy === "riot"} className="h-12 w-full text-[17px] @[30rem]:w-auto @[30rem]:px-8" icon={<ExternalLink className="size-[18px]" aria-hidden />}>
                   Entrar com a Riot
                 </Button>
                 <p className="mt-3 text-[13px] text-bone-dim">Extensão do valbot ativa: a Riot te devolve pra cá sozinha.</p>
@@ -297,7 +301,7 @@ export function LoginPage() {
                     onClick={riot}
                     variant={opened ? "ghost" : "primary"}
                     loading={busy === "riot"}
-                    className="h-11 w-full"
+                    className="h-12 w-full @[30rem]:w-auto @[30rem]:px-6"
                     icon={<ExternalLink className="size-[18px]" aria-hidden />}
                   >
                     {opened ? "Abrir de novo" : "Abrir o login da Riot"}
@@ -305,11 +309,11 @@ export function LoginPage() {
                   <p className="mt-2 text-[13px] leading-snug text-bone-dim">Abre numa aba nova. Quando terminar, a Riot para numa página do VALORANT com erro 404. É essa mesma.</p>
                 </Step>
                 <Step n={2} title="Cole aqui o endereço dessa página">
-                  <form onSubmit={paste} className="flex flex-col gap-3" noValidate>
+                  <form onSubmit={paste} className="flex flex-col gap-3 @[30rem]:flex-row" noValidate>
                     <label htmlFor="endereco" className="sr-only">
                       Endereço da página em que a Riot parou
                     </label>
-                    <Field id="endereco" icon={<Link2 className="size-[18px]" aria-hidden />} error={false}>
+                    <Field id="endereco" icon={<Link2 className="size-[18px]" aria-hidden />} error={false} className="@[30rem]:flex-1">
                       <input
                         id="endereco"
                         type="url"
@@ -322,7 +326,7 @@ export function LoginPage() {
                         placeholder="https://playvalorant.com/opt_in#..."
                       />
                     </Field>
-                    <Button type="submit" variant={opened ? "primary" : "ghost"} loading={busy === "colar"} className="h-11">
+                    <Button type="submit" variant={opened ? "primary" : "ghost"} loading={busy === "colar"} className="h-12 shrink-0 @[30rem]:px-7">
                       Entrar
                     </Button>
                   </form>
@@ -344,7 +348,7 @@ export function LoginPage() {
           </div>
         </motion.main>
 
-        <footer className="text-[12px] leading-snug text-bone-dim">O valbot não é afiliado à Riot Games. Sua senha fica só na página da Riot.</footer>
+        <footer className={`${measure} text-[12px] leading-snug text-bone-dim`}>O valbot não é afiliado à Riot Games. Sua senha fica só na página da Riot.</footer>
       </div>
 
       <aside className="sticky top-0 hidden h-dvh min-h-[560px] self-start border-l border-bone/8 lg:block">
