@@ -1,10 +1,12 @@
 import { mapLimit } from "./async.ts";
 import type { Content, MapInfo } from "./content.ts";
 import { AppError } from "./errors.ts";
+import { createLimiter } from "./limiter.ts";
 import type { CurrentRank, PeakRank, Profiles } from "./profile.ts";
 import { queueLabel } from "./queues.ts";
 import type { ChatMessage, ContactPresence, RiotChat } from "./riot/chat.ts";
 import { decodeValorantPresence, type ValorantPresence } from "./riot/presence.ts";
+import { currentViewer } from "./viewer.ts";
 
 export type FriendStatus = "playing" | "online" | "away" | "offline";
 export type Activity = { label: string; detail: string | null; since: number | null };
@@ -24,7 +26,7 @@ export type FriendView = {
 };
 export type MessageView = { id: string; mine: boolean; body: string; at: number };
 
-type Deps = { chat: RiotChat; profiles: Profiles; content: Content };
+type Deps = { chat: () => RiotChat; profiles: Profiles; content: Content };
 
 const PRODUCTS: Record<string, string> = {
   valorant: "VALORANT",
@@ -60,10 +62,10 @@ function statusOf(presence: ContactPresence | null, valorant: ValorantPresence |
 }
 
 export function createFriends({ chat, profiles, content }: Deps) {
-  const sent: number[] = [];
+  const sent = createLimiter(SEND_LIMIT, Number.POSITIVE_INFINITY, SEND_WINDOW_MS);
 
   async function requireContact(puuid: string) {
-    const contact = await chat.contact(puuid);
+    const contact = await chat().contact(puuid);
     if (!contact) throw new AppError("not_found", "Essa pessoa não está na sua lista de amigos.");
     return contact;
   }
@@ -72,7 +74,7 @@ export function createFriends({ chat, profiles, content }: Deps) {
 
   return {
     async list(): Promise<{ friends: FriendView[] }> {
-      const [snapshot, maps] = await Promise.all([chat.snapshot(), content.maps()]);
+      const [snapshot, maps] = await Promise.all([chat().snapshot(), content.maps()]);
       const friends = await mapLimit(snapshot.contacts, 4, async (contact): Promise<FriendView> => {
         const presence = contact.presence;
         const valorantGame = presence?.games.find((g) => g.product === "valorant");
@@ -108,13 +110,13 @@ export function createFriends({ chat, profiles, content }: Deps) {
     },
 
     async roster(): Promise<Map<string, { name: string; tag: string }>> {
-      const snapshot = await chat.snapshot();
+      const snapshot = await chat().snapshot();
       return new Map(snapshot.contacts.map((c) => [c.puuid, { name: c.name, tag: c.tag }]));
     },
 
     async conversation(puuid: string): Promise<{ friend: { puuid: string; name: string; tag: string }; messages: MessageView[] }> {
       const contact = await requireContact(puuid);
-      const messages = await chat.history(puuid);
+      const messages = await chat().history(puuid);
       return { friend: { puuid, name: contact.name, tag: contact.tag }, messages: messages.map(toView(puuid)) };
     },
 
@@ -122,12 +124,11 @@ export function createFriends({ chat, profiles, content }: Deps) {
       const body = text.trim();
       if (!body) throw new AppError("invalid", "Escreva alguma coisa.");
       if ([...body].length > MAX_MESSAGE) throw new AppError("invalid", `Mensagem longa demais (máximo de ${MAX_MESSAGE} caracteres).`);
-      const now = Date.now();
-      while (sent.length && sent[0]! < now - SEND_WINDOW_MS) sent.shift();
-      if (sent.length >= SEND_LIMIT) throw new AppError("too_many", "Muitas mensagens seguidas. Espere um minuto.");
+      const sender = currentViewer()?.puuid ?? "bot";
+      if (sent.full(sender)) throw new AppError("too_many", "Muitas mensagens seguidas. Espere um minuto.");
       await requireContact(puuid);
-      sent.push(now);
-      return toView(puuid)(await chat.send(puuid, body));
+      sent.hit(sender);
+      return toView(puuid)(await chat().send(puuid, body));
     },
   };
 }

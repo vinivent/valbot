@@ -17,6 +17,7 @@ const TYPES: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
   ".webmanifest": "application/manifest+json",
   ".txt": "text/plain; charset=utf-8",
+  ".zip": "application/zip",
 };
 
 const CSP = [
@@ -38,7 +39,7 @@ export function serveWeb(req: IncomingMessage, res: ServerResponse, pathname: st
   if (req.method !== "GET" && req.method !== "HEAD") return false;
   let file: string | null = null;
   if (PAGES.test(pathname)) file = `${DIST}index.html`;
-  else if (pathname.startsWith("/assets/") || /^\/[\w.-]+\.(?:svg|png|ico|webmanifest|txt)$/.test(pathname)) {
+  else if (pathname.startsWith("/assets/") || /^\/[\w.-]+\.(?:svg|png|ico|webmanifest|txt|zip)$/.test(pathname)) {
     const resolved = normalize(`${DIST}${decodeURIComponent(pathname.slice(1))}`);
     if (resolved.startsWith(DIST) && !resolved.slice(DIST.length).split(sep).includes("..")) file = resolved;
   }

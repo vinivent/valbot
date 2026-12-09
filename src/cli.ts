@@ -1,6 +1,7 @@
 import { createInterface } from "node:readline/promises";
 import { createApp } from "./app.ts";
 import { analyzePregame } from "./match.ts";
+import { parseCookieInput, signIn } from "./riot/auth.ts";
 
 const usage = `Uso:
   npm run cli -- login   cola o cookie da Riot (ssid=... ou o header Cookie inteiro), testa e salva
@@ -15,12 +16,13 @@ try {
     const rl = createInterface({ input: process.stdin, output: process.stderr });
     const input = await rl.question("Cole o cookie da Riot e aperte Enter: ");
     rl.close();
-    app.auth.setCookies(input);
-    console.log(`OK, conectado como ${await app.auth.accountName()}`);
+    const signed = await signIn({ jar: parseCookieInput(input) });
+    app.accounts.link(app.accounts.ownerId(), signed.session.puuid, signed.account, signed.credentials);
+    console.log(`OK, conectado como ${signed.account.name}#${signed.account.tag}`);
   } else if (command === "store") {
     console.log((await app.store()).text);
   } else if (command === "match") {
-    console.log((await analyzePregame({ api: await app.vpsApi(), db: app.db, content: app.content })).text);
+    console.log((await analyzePregame({ api: await app.api(), db: app.db, content: app.content })).text);
   } else {
     console.log(usage);
   }

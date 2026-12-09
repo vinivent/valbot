@@ -4,6 +4,8 @@ import { navigate } from "./router";
 export type Rarity = { uuid: string; name: string; color: string; icon: string; rank: number };
 export type LoginState = { status: "idle" | "pending"; since: number; account?: string; error?: string };
 export type Disconnected = { connected: false; login: LoginState };
+export type AccountInfo = { puuid: string; name: string; tag: string; expiresAt: number | null };
+export type Me = { owner: boolean; active: string | null; accounts: AccountInfo[]; loggedOut?: boolean };
 
 export type Swatch = { name: string; hex: string; share: number };
 
@@ -273,6 +275,33 @@ export const invalidate = (prefix: string) => {
   for (const key of cache.keys()) if (key.startsWith(prefix)) cache.delete(key);
   emit();
 };
+
+export const isOwner = () => (cache.get("/api/me")?.data as Me | undefined)?.owner ?? false;
+export const extensionVersion = () => document.documentElement.dataset.valbotExtensao ?? null;
+
+export async function startRiotLogin(add: boolean): Promise<string> {
+  const { url } = await request<{ url: string }>("/api/login/start", { method: "POST", json: { add } });
+  return url;
+}
+
+export async function switchAccount(puuid: string): Promise<Me> {
+  const me = await request<Me>("/api/accounts/active", { method: "PUT", json: { puuid } });
+  invalidate("/api/");
+  setCached<Me>("/api/me", () => me);
+  return me;
+}
+
+export async function removeAccount(puuid: string): Promise<Me> {
+  const me = await request<Me>(`/api/accounts/${puuid}`, { method: "DELETE" });
+  if (me.loggedOut) {
+    cache.clear();
+    navigate("/entrar");
+    return me;
+  }
+  invalidate("/api/");
+  setCached<Me>("/api/me", () => me);
+  return me;
+}
 
 export function useApi<T>(path: string | null, maxAgeMs = 60_000) {
   const entry = useSyncExternalStore(subscribe, () => (path ? cache.get(path) : undefined));

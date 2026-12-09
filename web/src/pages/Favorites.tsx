@@ -4,7 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ActiveFilters, FacetSection, FilterPanel, FilterSheet, FiltersButton, SearchField, SortControl } from "../components/CatalogFilters";
 import { SkinTile, StoreSkinCard } from "../components/SkinCard";
 import { Button, ErrorPanel, PageTitle, Skeleton, StarBurst } from "../components/ui";
-import { type Catalog, type Collection, type Disconnected, type Favorite, type Swatch, useApi } from "../lib/api";
+import { type Catalog, type Collection, type Disconnected, type Favorite, type Me, type Swatch, useApi } from "../lib/api";
 import { activeCount, facetCounts, type Filters, filterSkins, NO_FILTERS, popularity, SORTS, type SortKey } from "../lib/catalog";
 import { setFavorite } from "../lib/favorites";
 
@@ -208,6 +208,7 @@ function Catalog({ favSet }: { favSet: Set<string> }) {
 
 export function FavoritesPage() {
   const favs = useApi<{ favorites: Favorite[] }>("/api/favs");
+  const me = useApi<Me>("/api/me", 60_000);
   const favSet = useMemo(() => new Set(favs.data?.favorites.map((f) => f.uuid)), [favs.data]);
   const list = favs.data?.favorites ?? [];
   const today = list.filter((f) => f.inStore);
@@ -216,7 +217,8 @@ export function FavoritesPage() {
     <div>
       <PageTitle title="Favoritas">
         <p className="max-w-[46ch] text-[15px] leading-relaxed text-bone">
-          {list.length ? `${list.length} ${list.length === 1 ? "skin" : "skins"} na mira. ` : ""}O bot avisa no chat quando uma delas aparecer na sua loja.
+          {list.length ? `${list.length} ${list.length === 1 ? "skin" : "skins"} na mira. ` : ""}
+          {me.data?.owner ? "O bot avisa no chat quando uma delas aparecer na sua loja." : "Quando uma delas cair na sua loja, ela aparece em destaque aqui em cima."}
         </p>
       </PageTitle>
 
@@ -272,7 +274,12 @@ export function FavoritesPage() {
           <div className="flex items-center gap-4 border border-dashed border-bone/12 px-5 py-6">
             <Star className="size-6 shrink-0 text-red" aria-hidden />
             <p className="max-w-[60ch] text-[15px] leading-relaxed text-bone">
-              Nenhuma favorita ainda. Toque na estrela de qualquer skin aqui embaixo. Pelo chat também dá: <span className="font-600">/fav reaver vandal</span>.
+              Nenhuma favorita ainda. Toque na estrela de qualquer skin aqui embaixo.
+              {me.data?.owner && (
+                <>
+                  {" "}Pelo chat também dá: <span className="font-600">/fav reaver vandal</span>.
+                </>
+              )}
             </p>
           </div>
         )}

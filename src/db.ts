@@ -10,12 +10,31 @@ export function openDb(path: string): Db {
   db.exec(`
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS favs (skin_uuid TEXT PRIMARY KEY, name TEXT NOT NULL, added_at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, owner INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS accounts (puuid TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, tag TEXT NOT NULL, secret TEXT NOT NULL, added_at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS accounts_by_user ON accounts (user_id, added_at);
     CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at INTEGER);
     CREATE TABLE IF NOT EXISTS matches (match_id TEXT PRIMARY KEY, analyzed_at INTEGER NOT NULL, report TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS palettes (skin_uuid TEXT PRIMARY KEY, icon TEXT NOT NULL, palette TEXT NOT NULL);
   `);
+  migrateFavs(db);
   return db;
+}
+
+function migrateFavs(db: Db): void {
+  const columns = db.prepare("PRAGMA table_info(favs)").all() as { name: string }[];
+  if (columns.some((c) => c.name === "puuid")) return;
+  db.exec(`
+    BEGIN;
+    ${columns.length ? "ALTER TABLE favs RENAME TO favs_old;" : ""}
+    CREATE TABLE favs (puuid TEXT NOT NULL, skin_uuid TEXT NOT NULL, name TEXT NOT NULL, added_at INTEGER NOT NULL, PRIMARY KEY (puuid, skin_uuid));
+    ${columns.length ? "INSERT INTO favs (puuid, skin_uuid, name, added_at) SELECT '', skin_uuid, name, added_at FROM favs_old; DROP TABLE favs_old;" : ""}
+    COMMIT;
+  `);
+}
+
+export function kvDelete(db: Db, key: string): void {
+  db.prepare("DELETE FROM kv WHERE key = ?").run(key);
 }
 
 export function kvGet(db: Db, key: string): string | undefined {

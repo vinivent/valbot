@@ -41,7 +41,7 @@ Mande o link só pro usuário, nunca em grupo.
 Quando o usuário pede `/login`, ou quando algo falhou com `503` (cookie da Riot expirou):
 
 1. Chame `POST /login/request`. A resposta traz `link`.
-2. Mande o link e diga: "Abre no navegador onde a extensão do valbot está instalada e faz o login na Riot. Se já estiver logado, nem precisa digitar nada. A página vai mostrar quando conectar."
+2. Mande o link e diga: "Abre no navegador onde a extensão do valbot está instalada, clica em Entrar com a Riot e faz o login. Se a Riot ainda lembrar de você, nem precisa digitar nada."
 3. Acompanhe com `GET /login/status` a cada ~5s, por até ~3 min:
    - `account` preenchido e `status` igual a `idle`: diga "Pronto, conectado como <account>." e pare.
    - `error` preenchido: repasse o erro em uma linha.

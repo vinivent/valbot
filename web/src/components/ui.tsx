@@ -1,9 +1,10 @@
 import { CircleCheck, Info, LoaderCircle, OctagonX, Plug, RefreshCw, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
-import { type Disconnected, invalidate, type LoginState, request } from "../lib/api";
+import type { Disconnected } from "../lib/api";
 import { formatClock, formatNumber } from "../lib/format";
+import { navigate } from "../lib/router";
 import { HOUSE_MESH, Mesh } from "./Mesh";
 
 export function Button({
@@ -184,54 +185,21 @@ export function ErrorPanel({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-export function RiotDisconnected({ state }: { state: Disconnected }) {
-  const [login, setLogin] = useState<LoginState>(state.login);
-  const [busy, setBusy] = useState(false);
-  const waiting = login.status === "pending";
-
-  useEffect(() => {
-    if (!waiting) return;
-    const started = Date.now();
-    const id = setInterval(async () => {
-      const next = await request<LoginState>("/api/riot/status").catch(() => null);
-      if (next) setLogin(next);
-      if (next?.account) {
-        clearInterval(id);
-        invalidate("/api/");
-      }
-      if (Date.now() - started > 5 * 60_000) clearInterval(id);
-    }, 3000);
-    return () => clearInterval(id);
-  }, [waiting]);
-
-  async function connect() {
-    setBusy(true);
-    try {
-      const { link } = await request<{ link: string }>("/api/riot/login", { method: "POST" });
-      window.open(link, "_blank", "noopener");
-      setLogin({ status: "pending", since: Date.now() });
-    } finally {
-      setBusy(false);
-    }
-  }
-
+export function RiotDisconnected(_: { state: Disconnected }) {
   return (
     <div className="relative overflow-hidden border border-bone/10 bg-night-850 p-6 sm:p-8">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex max-w-[56ch] gap-4">
           <Plug className="mt-1 size-6 shrink-0 text-red" aria-hidden />
           <div>
-            <h2 className="font-display text-[24px] leading-tight font-700 uppercase">Conta da Riot desconectada</h2>
+            <h2 className="font-display text-[24px] leading-tight font-700 uppercase">A sessão da Riot acabou</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-bone-soft">
-              {waiting
-                ? "Faça o login na aba que abriu. Com a extensão do valbot instalada nesse navegador, esta página atualiza sozinha quando conectar."
-                : "O cookie da Riot expirou. Reconecte pelo login da própria Riot: a senha nunca passa pelo valbot."}
+              Entre de novo pela página da Riot pra ver os dados dessa conta. A senha você digita lá: o valbot nunca vê.
             </p>
-            {login.error && <p className="mt-2 text-[14px] text-red">Última tentativa: {login.error}</p>}
           </div>
         </div>
-        <Button onClick={connect} loading={busy || waiting} className="shrink-0">
-          {waiting ? "Esperando o login" : "Reconectar"}
+        <Button onClick={() => navigate("/entrar?renovar=1")} className="shrink-0">
+          Entrar de novo
         </Button>
       </div>
     </div>

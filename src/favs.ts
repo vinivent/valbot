@@ -19,17 +19,22 @@ export function searchSkins<T extends { name: string; localName?: string }>(all:
     .sort((a, b) => a.name.length - b.name.length || a.name.localeCompare(b.name));
 }
 
-export function listFavs(db: Db, catalog?: Map<string, { name: string }>): Fav[] {
-  const rows = db.prepare("SELECT skin_uuid AS skinUuid, name FROM favs").all() as Fav[];
+export function listFavs(db: Db, puuid: string, catalog?: Map<string, { name: string }>): Fav[] {
+  const rows = db.prepare("SELECT skin_uuid AS skinUuid, name FROM favs WHERE puuid = ?").all(puuid) as Fav[];
   return rows
     .map((r) => ({ skinUuid: r.skinUuid, name: catalog?.get(r.skinUuid)?.name ?? r.name }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function addFav(db: Db, skin: Skin): void {
-  db.prepare("INSERT INTO favs (skin_uuid, name, added_at) VALUES (?, ?, ?) ON CONFLICT(skin_uuid) DO NOTHING").run(skin.uuid, skin.name, Date.now());
+export function addFav(db: Db, puuid: string, skin: Skin): void {
+  db.prepare("INSERT INTO favs (puuid, skin_uuid, name, added_at) VALUES (?, ?, ?, ?) ON CONFLICT(puuid, skin_uuid) DO NOTHING").run(puuid, skin.uuid, skin.name, Date.now());
 }
 
-export function removeFav(db: Db, skinUuid: string): void {
-  db.prepare("DELETE FROM favs WHERE skin_uuid = ?").run(skinUuid);
+export function removeFav(db: Db, puuid: string, skinUuid: string): void {
+  db.prepare("DELETE FROM favs WHERE puuid = ? AND skin_uuid = ?").run(puuid, skinUuid);
+}
+
+export function adoptLegacyFavs(db: Db, puuid: string): void {
+  db.prepare("UPDATE OR IGNORE favs SET puuid = ? WHERE puuid = ''").run(puuid);
+  db.prepare("DELETE FROM favs WHERE puuid = ''").run();
 }

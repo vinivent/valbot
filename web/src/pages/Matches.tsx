@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { ErrorPanel, PageTitle, Skeleton } from "../components/ui";
 import { type MatchReport, type PlayerReport, useApi } from "../lib/api";
 import { timeAgo } from "../lib/format";
+import { Link } from "../lib/router";
 
 type Level = "danger" | "warn" | "ok" | "unknown" | "hidden";
 
@@ -111,7 +112,7 @@ function MatchCard({ match, index }: { match: MatchReport; index: number }) {
 }
 
 export function MatchesPage() {
-  const { data, error, loading, reload } = useApi<{ matches: MatchReport[] }>("/api/matches", 30_000);
+  const { data, error, loading, reload } = useApi<{ owner: boolean; matches: MatchReport[] }>("/api/matches", 30_000);
 
   return (
     <div>
@@ -128,6 +129,17 @@ export function MatchesPage() {
         </div>
       ) : error ? (
         <ErrorPanel message={error.message} onRetry={reload} />
+      ) : data && !data.owner ? (
+        <div className="border border-dashed border-bone/12 px-6 py-8">
+          <h2 className="font-display text-[24px] leading-tight font-700 uppercase">Análise de pré-jogo é do dono do bot</h2>
+          <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-bone-soft">
+            Ela depende do valbot-agent rodando no PC de quem joga. Seu histórico de partidas, com placar e line up, está no{" "}
+            <Link href="/perfil" className="text-bone underline decoration-bone/30 underline-offset-4 transition-colors hover:decoration-bone">
+              seu perfil
+            </Link>
+            .
+          </p>
+        </div>
       ) : data?.matches.length ? (
         <div className="flex flex-col gap-6">
           {data.matches.map((m, i) => (

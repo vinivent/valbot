@@ -68,27 +68,45 @@ Atualizar: `git pull && docker compose up -d --build`.
 
 ## Login da Riot
 
-A senha não vai pra VPS. Você loga na página da própria Riot, e uma extensão do navegador manda o cookie da sessão
-pra VPS. A Riot recusa janelas controladas por programa (responde "usuário ou senha incorretos"), por isso o login
-acontece no seu navegador de verdade.
+A senha não vai pra VPS. A pessoa entra na página da própria Riot e o valbot só recebe a sessão. A Riot recusa
+janelas controladas por programa (responde "usuário ou senha incorretos"), por isso o login acontece no navegador
+de verdade.
 
-**Instalar a extensão (uma vez, no Chrome ou Edge do PC e/ou do Mac):**
+Qualquer conta da Riot pode entrar no site. Cada pessoa vira um usuário com uma ou mais contas (main e smurf), troca
+de conta pelo menu do cabeçalho e tem as favoritas separadas por conta. As credenciais da Riot ficam na tabela
+`accounts`, cifradas (AES-256-GCM) com uma chave derivada do `VALBOT_TOKEN`: trocar o token desconecta todas.
 
-1. Copie `extension/config.example.js` pra `extension/config.js` e preencha o `VALBOT_TOKEN`.
-2. Abra `chrome://extensions` (no Edge, `edge://extensions`), ligue o **Modo do desenvolvedor** e clique em
-   **Carregar sem compactação**. Escolha a pasta `extension/`.
+**Com a extensão (Chrome, Edge ou Brave do computador):** o botão "Entrar com a Riot" abre o login da Riot com um
+`state` assinado que vale 15 minutos (`vb1.…`) e grava esse `state` no cookie `vb_login` do site. A Riot volta pra
+`playvalorant.com/opt_in#…&state=vb1.…`; a extensão confere que o `state` é o mesmo do cookie `vb_login` daquele
+navegador (senão não manda nada), manda os cookies de `auth.riotgames.com` pra `POST /api/login/riot` e leva a aba
+pra `/entrar/riot?ticket=…`. O ticket só vale no navegador que tem o cookie daquele `state`, então um link de login
+mandado por outra pessoa não entra na conta de ninguém. A sessão renova sozinha e dura semanas: a cada renovação a
+Riot gira os cookies e o valbot guarda os novos.
 
-**Logar:** peça `/login` no chat e abra o link que o bot mandar. Ou abra direto:
-`https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in&client_id=play-valorant-web-prod&response_type=token%20id_token&nonce=1&scope=account%20openid`
+**O que cada login enxerga:** a sessão do site lembra quais contas foram provadas naquele navegador. Entrar com uma
+conta abre só ela, mesmo que o usuário tenha outras; as outras aparecem quando a pessoa adiciona cada uma ali. Só a
+sessão do dono (`VALBOT_TOKEN` ou `/painel`) vê todas as contas dele e as partidas. Quem prova uma conta que estava
+em outro usuário leva a conta, mas com as próprias credenciais: os cookies de outra pessoa nunca mudam de dono, e
+conta do dono não sai do dono. Tentativas de login são limitadas por IP.
 
-Depois do login a Riot cai numa página 404 (ela tirou essa página do ar). A extensão troca o 404 por
-"Conectado como SeuNick#TAG". Se você já estiver logado na Riot nesse navegador, nem precisa digitar a senha.
+"Adicionar outra conta" manda `prompt=login`, então a Riot pede login mesmo se o navegador já estiver logado.
 
-A cada renovação a Riot gira os cookies e o valbot guarda os novos, então o uso diário estende a sessão.
-Quando expirar, o chat avisa e você pede `/login` de novo.
+**Instalar a extensão:** o site oferece o `valbot-extensao.zip` (gerado com `npm run extension` a partir de
+`extension/`). Descompacte, abra `chrome://extensions` (no Edge, `edge://extensions`), ligue o **Modo do
+desenvolvedor**, clique em **Carregar sem compactação** e escolha a pasta `valbot-extensao`. A extensão não guarda
+segredo: ela só conversa com `valbot.vinivent.dev`.
 
-**Plano B, sem extensão:** copie o header `Cookie` da requisição `authorize` na aba Rede do DevTools e rode
-`docker compose exec valbot node src/cli.ts login` na VPS.
+**Sem extensão (celular, outros navegadores):** a pessoa abre o login da Riot numa aba nova, copia o endereço da
+página em que a Riot parou (`https://playvalorant.com/opt_in#access_token=…`) e cola no site
+(`POST /api/login/token`). Esse jeito vale 1 hora, que é quanto dura o token; depois é só entrar de novo.
+
+**Conta do bot:** é a primeira conta do usuário dono (quem entra com o `VALBOT_TOKEN` ou pelo `/painel`). O `/login`
+do chat manda o link `/entrar?renovar`: o dono clica em entrar, faz o login da Riot, e quando uma conta do dono
+renova o bot fica sabendo pelo `/login/status`. Plano B: copie o
+header `Cookie` da requisição `authorize` na aba Rede do DevTools e rode
+`docker compose exec valbot node src/cli.ts login` na VPS. O cookie antigo em `kv.riot_cookies` vira a conta do
+dono sozinho no primeiro boot, e as favoritas antigas vão com ele.
 
 ## OpenBot
 
@@ -122,8 +140,11 @@ Rode o exe. Pra abrir junto com o Windows, crie um atalho dele em `shell:startup
 
 ## Plataforma web
 
-- Entrar: peça `/painel` no chat (link de uso único, vale 10 min) ou abra `/entrar` e cole o `VALBOT_TOKEN`.
-  A sessão é um cookie assinado com uma chave derivada do token, vale 30 dias. Trocar o token derruba todas.
+- Entrar: "Entrar com a Riot" em `/entrar` (veja Login da Riot). O dono também entra pelo `/painel` do chat (link
+  de uso único, vale 10 min) ou colando o `VALBOT_TOKEN`. A sessão é um cookie assinado com o id do usuário e uma
+  chave derivada do token, vale 30 dias; a conta ativa fica no cookie `vb_conta`. Trocar o token derruba todas.
+- Análise de pré-jogo (`/partidas`), o chat do OpenBot e o agente do PC são só do dono. Amigos, grupo, perfil,
+  loja, coleção e favoritas funcionam pra qualquer conta.
 - Preço de skin só aparece quando ela está na sua loja: a Riot tirou do ar a rota que dava o preço de todas.
 - Rotas do site (`/`, `/favoritas`, `/colecao`, `/partidas`, `/perfil`, `/amigos`, `/jogador/:puuid`, `/skin/:id`,
   `/entrar`) e `/api/*` aceitam o cookie; `/api/*` também aceita o Bearer. Pedidos que mudam algo pelo cookie precisam
@@ -147,14 +168,19 @@ Todas as rotas, menos `/health` e as do site, pedem `Authorization: Bearer $VALB
 | `DELETE /favs` `{query}` | Tira uma favorita. |
 | `GET /match` | Analisa a seleção de agentes atual com a sessão da VPS. |
 | `POST /pregame` `{puuid, accessToken, entitlementsToken}` | Usado pelo agente do PC. Analisa e dispara o webhook do OpenBot uma vez por partida. |
-| `POST /login/request` | Devolve o `link` de login da Riot e marca o login como pendente. |
+| `POST /login/request` | Devolve o `link` (`/entrar?renovar`) e marca o login como pendente. |
 | `GET /login/status` | `status` (`idle` ou `pending`), `account` depois do login, ou `error`. |
-| `POST /cookie` `{cookie}` | Usado pela extensão. Salva o cookie, testa e devolve `account`. |
+| `POST /cookie` `{cookie}` | Extensão antiga (com token). Salva o cookie na conta do dono, testa e devolve `account`. |
 | `GET /skill` | O `openbot/SKILL.md`, pro agente do OpenBot criar a skill. |
 | `PUT /openbot/webhook` `{url, secret}` | Registra a rotina webhook do OpenBot e manda um teste por ela. |
 | `POST /panel/link` | Link de acesso único pro site (10 min), usado pelo `/painel` do chat. |
 | `GET /api/overview`, `/api/store`, `/api/skins`, `/api/skins/:id`, `/api/favs`, `/api/collection`, `/api/matches` | Dados do site. |
-| `POST /api/favs` `{uuid}`, `DELETE /api/favs/:uuid` | Favoritar e desfavoritar pelo site. |
+| `POST /api/favs` `{uuid}`, `DELETE /api/favs/:uuid` | Favoritar e desfavoritar pelo site, na conta ativa. |
+| `POST /api/login/start` `{add}` | Abre um login: devolve a `url` da Riot e grava o cookie `vb_login`. Sem sessão. |
+| `POST /api/login/riot` `{state, cookie}` | Usado pela extensão. Testa a sessão na Riot e devolve `next` (`/entrar/riot?ticket=…`). Sem sessão. |
+| `POST /api/login/token` `{url}` | Login colado: o endereço final da Riot. Vale 1 hora. Sem sessão, só do próprio site. |
+| `GET /api/me` | Usuário, se é o dono, conta ativa e contas (`expiresAt` nas de 1 hora). |
+| `PUT /api/accounts/active` `{puuid}`, `DELETE /api/accounts/:puuid` | Troca a conta ativa e tira uma conta. |
 | `GET /api/profile`, `GET /api/players/:puuid` | Perfil: rank, pico, carreira, accolades, maestria e últimas partidas. |
 | `GET /api/match/:id?player=<puuid>` | Placar de uma partida do ponto de vista do jogador (padrão: você): times, rounds e nomes só de quem pode aparecer. |
 | `GET /api/friends` | Amigos com presença, atividade, rank e pico (abre o chat da Riot). |

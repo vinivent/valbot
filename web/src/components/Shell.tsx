@@ -1,10 +1,11 @@
-import { LayoutGrid, LogOut, ShoppingBag, Star, Swords, Users } from "lucide-react";
+import { LayoutGrid, ShoppingBag, Star, Swords, Users } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
-import { type Disconnected, type Overview, request, useApi } from "../lib/api";
+import { type Disconnected, type Overview, useApi } from "../lib/api";
 import { formatNumber } from "../lib/format";
-import { Link, navigate } from "../lib/router";
+import { Link } from "../lib/router";
 import markUrl from "../assets/valbot-mark.png";
+import { AccountMenu } from "./AccountMenu";
 import { ChatPanel } from "./ChatPanel";
 import { PartyButton } from "./PartyDialog";
 
@@ -42,11 +43,6 @@ function Wallet({ overview, compact }: { overview: Overview; compact?: boolean }
       ))}
     </div>
   );
-}
-
-async function logout() {
-  await request("/api/session", { method: "DELETE" }).catch(() => {});
-  navigate("/entrar");
 }
 
 function useScrolled(): boolean {
@@ -122,15 +118,7 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
               </>
             )}
             <PartyButton />
-            <button
-              type="button"
-              onClick={logout}
-              className="grid size-9 place-items-center rounded-sm text-bone-dim transition-colors hover:bg-bone/6 hover:text-bone"
-              aria-label="Sair da plataforma"
-              title="Sair"
-            >
-              <LogOut className="size-[18px]" aria-hidden />
-            </button>
+            <AccountMenu />
           </div>
         </div>
       </header>

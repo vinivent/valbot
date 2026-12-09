@@ -3,6 +3,14 @@ import type { IncomingMessage } from "node:http";
 
 const COOKIE = "vb_session";
 const SESSION_DAYS = 30;
+export const ACCOUNT_COOKIE = "vb_conta";
+export const LOGIN_COOKIE = "vb_login";
+export const LEGACY_OWNER = "owner";
+const FULL = "all";
+const MAX_SCOPE = 12;
+
+export type Scope = string[] | null;
+export type SessionInfo = { userId: string; scope: Scope };
 
 export function safeEqual(a: string, b: string): boolean {
   const x = Buffer.from(a);
@@ -12,18 +20,26 @@ export function safeEqual(a: string, b: string): boolean {
 
 export function createSessions(apiToken: string) {
   const key = createHmac("sha256", apiToken).update("valbot web session v1").digest();
-  const sign = (exp: string) => createHmac("sha256", key).update(exp).digest("base64url");
+  const sign = (payload: string) => createHmac("sha256", key).update(payload).digest("base64url");
+  const fresh = (exp: string) => /^\d+$/.test(exp) && Number(exp) >= Date.now();
 
-  function issue(): string {
+  function issue(userId: string, scope: Scope): string {
     const exp = String(Date.now() + SESSION_DAYS * 86_400_000);
-    return `${exp}.${sign(exp)}`;
+    const body = `${userId}.${scope ? [...new Set(scope)].slice(-MAX_SCOPE).join("~") : FULL}.${exp}`;
+    return `${body}.${sign(body)}`;
   }
 
-  function valid(value: string | undefined): boolean {
-    if (!value) return false;
-    const [exp, mac] = value.split(".");
-    if (!exp || !mac || !/^\d+$/.test(exp) || Number(exp) < Date.now()) return false;
-    return safeEqual(mac, sign(exp));
+  function read(value: string | undefined): SessionInfo | null {
+    const parts = value?.split(".") ?? [];
+    if (parts.length === 2) {
+      const [exp, mac] = parts as [string, string];
+      return fresh(exp) && safeEqual(mac, sign(exp)) ? { userId: LEGACY_OWNER, scope: null } : null;
+    }
+    if (parts.length !== 4) return null;
+    const [user, scope, exp, mac] = parts as [string, string, string, string];
+    if (!/^[\w-]+$/.test(user) || !/^[\w~-]+$/.test(scope) || !fresh(exp)) return null;
+    if (!safeEqual(mac, sign(`${user}.${scope}.${exp}`))) return null;
+    return { userId: user, scope: scope === FULL ? null : scope.split("~") };
   }
 
   const codes = new Map<string, number>();
@@ -40,7 +56,7 @@ export function createSessions(apiToken: string) {
     return exp !== undefined && exp > Date.now();
   }
 
-  return { issue, valid, newCode, useCode };
+  return { issue, read, newCode, useCode };
 }
 
 export type Sessions = ReturnType<typeof createSessions>;
@@ -53,15 +69,15 @@ export function readCookie(req: IncomingMessage, name: string): string | undefin
   return undefined;
 }
 
-export function sessionCookie(value: string, secure: boolean): string {
-  return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86_400}${secure ? "; Secure" : ""}`;
+export function cookie(name: string, value: string, maxAgeSeconds: number, secure: boolean): string {
+  return `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure ? "; Secure" : ""}`;
 }
 
-export function clearSessionCookie(secure: boolean): string {
-  return `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}`;
-}
+export const sessionCookie = (value: string, secure: boolean) => cookie(COOKIE, value, SESSION_DAYS * 86_400, secure);
+export const accountCookie = (puuid: string, secure: boolean) => cookie(ACCOUNT_COOKIE, puuid, SESSION_DAYS * 86_400, secure);
+export const clearCookies = (secure: boolean) => [COOKIE, ACCOUNT_COOKIE, LOGIN_COOKIE].map((name) => cookie(name, "", 0, secure));
 
-export const hasSession = (req: IncomingMessage, sessions: Sessions) => sessions.valid(readCookie(req, COOKIE));
+export const sessionOf = (req: IncomingMessage, sessions: Sessions) => sessions.read(readCookie(req, COOKIE));
 
 export function publicOrigin(req: IncomingMessage, configured?: string): string {
   if (configured) return configured.replace(/\/$/, "");
@@ -79,10 +95,7 @@ export function sameOrigin(req: IncomingMessage): boolean {
   }
 }
 
-const failures: number[] = [];
-export function tooManyFailures(): boolean {
-  const since = Date.now() - 15 * 60_000;
-  while (failures.length && failures[0]! < since) failures.shift();
-  return failures.length >= 10;
+export function clientIp(req: IncomingMessage): string {
+  const forwarded = (req.headers["x-forwarded-for"] as string | undefined)?.split(",").pop()?.trim();
+  return forwarded || req.socket.remoteAddress || "?";
 }
-export const recordFailure = () => failures.push(Date.now());

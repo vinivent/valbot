@@ -37,7 +37,7 @@ export function createDashboard(app: App) {
     };
   }
 
-  async function owned(api: Awaited<ReturnType<App["vpsApi"]>>): Promise<Set<string>> {
+  async function owned(api: Awaited<ReturnType<App["api"]>>): Promise<Set<string>> {
     const levels = await cached(db, `owned:${api.puuid}`, 10 * 60_000, async () =>
       ((await api.entitlements(ITEM_TYPES.skinLevel)).Entitlements ?? []).map((e) => e.ItemID),
     );
@@ -48,7 +48,7 @@ export function createDashboard(app: App) {
   return {
     overview: () =>
       whenConnected(app.login.get, async () => {
-        const api = await app.vpsApi();
+        const api = await app.api();
         const me = api.puuid;
         const [names, wallet, loadout, xp, mmr, tiers] = await Promise.all([
           settle(cached(db, `name:${me}`, 60 * 60_000, () => api.names([me]))),
@@ -120,12 +120,13 @@ export function createDashboard(app: App) {
       const [{ byUuid }, rarities] = await Promise.all([content.skins(), content.rarities()]);
       const skin = byUuid.get(uuid);
       if (!skin) return null;
-      const favorite = listFavs(db).some((f) => f.skinUuid === uuid);
+      const me = app.currentPuuid();
+      const favorite = !!me && listFavs(db, me).some((f) => f.skinUuid === uuid);
       let price: number | null = null;
       let isOwned: boolean | null = null;
       let inStore: "daily" | "night" | "bundle" | null = null;
       try {
-        const api = await app.vpsApi();
+        const api = await app.api();
         const [o, view] = await Promise.all([settle(owned(api)), settle(app.store())]);
         isOwned = o ? o.has(uuid) : null;
         const daily = view?.daily.find((i) => i.skinUuid === uuid);
@@ -142,7 +143,8 @@ export function createDashboard(app: App) {
 
     async favorites() {
       const [{ byUuid }, rarities] = await Promise.all([content.skins(), content.rarities()]);
-      const favs = listFavs(db, byUuid);
+      const me = app.currentPuuid();
+      const favs = me ? listFavs(db, me, byUuid) : [];
       let today = new Map<string, "daily" | "night" | "bundle">();
       try {
         const view = await app.store();
@@ -163,7 +165,7 @@ export function createDashboard(app: App) {
 
     collection: () =>
       whenConnected(app.login.get, async () => {
-        const api = await app.vpsApi();
+        const api = await app.api();
         const [mine, loadout, { byUuid }, rarities] = await Promise.all([
           owned(api),
           settle(cached(db, `loadout:${api.puuid}`, 5 * 60_000, () => api.loadout())),
@@ -190,6 +192,7 @@ export function createDashboard(app: App) {
     async matches() {
       const [maps, tiers] = await Promise.all([content.maps(), content.tiers()]);
       return {
+        owner: true,
         matches: listMatches<MatchReport>(db).map((m) => ({
           ...m,
           mapImage: (m.mapUrl && maps.get(m.mapUrl)?.icon) || null,

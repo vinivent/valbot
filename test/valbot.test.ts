@@ -68,11 +68,14 @@ test("favoritas: busca aproximada sem acento, adicionar e remover", () => {
   assert.deepEqual(searchSkins(all, "sheriff ion").map((s) => s.name), ["Sheriff Íon"]);
   assert.deepEqual(searchSkins(all, "vandal reaver").map((s) => s.name), ["Vandal Reaver"]);
   const db = openDb(":memory:");
-  addFav(db, all[2]!);
-  addFav(db, all[2]!);
-  assert.deepEqual(listFavs(db), [{ skinUuid: "u2", name: "Sheriff Íon" }]);
-  removeFav(db, "u2");
-  assert.deepEqual(listFavs(db), []);
+  addFav(db, "main", all[2]!);
+  addFav(db, "main", all[2]!);
+  addFav(db, "smurf", all[0]!);
+  assert.deepEqual(listFavs(db, "main"), [{ skinUuid: "u2", name: "Sheriff Íon" }]);
+  assert.deepEqual(listFavs(db, "smurf"), [{ skinUuid: "u0", name: "Vandal Reaver" }], "cada conta tem as suas");
+  removeFav(db, "main", "u2");
+  assert.deepEqual(listFavs(db, "main"), []);
+  assert.equal(listFavs(db, "smurf").length, 1);
 });
 
 test("favoritas: nome em inglês do catálogo e busca pelo nome em pt-BR", () => {
@@ -80,17 +83,22 @@ test("favoritas: nome em inglês do catálogo e busca pelo nome em pt-BR", () =>
   assert.deepEqual(searchSkins(all, "vandal saqueador").map((s) => s.name), ["Reaver Vandal"]);
   assert.deepEqual(searchSkins(all, "reaver").map((s) => s.name), ["Reaver Vandal"]);
   const db = openDb(":memory:");
-  addFav(db, { ...all[0]!, name: "Vandal Saqueador" });
-  assert.deepEqual(listFavs(db, new Map([["r", all[0]!]])), [{ skinUuid: "r", name: "Reaver Vandal" }]);
+  addFav(db, "main", { ...all[0]!, name: "Vandal Saqueador" });
+  assert.deepEqual(listFavs(db, "main", new Map([["r", all[0]!]])), [{ skinUuid: "r", name: "Reaver Vandal" }]);
 });
 
 test("plataforma: sessão assinada e link de acesso único", () => {
   const sessions = createSessions("token-a");
-  const cookie = sessions.issue();
-  assert.ok(sessions.valid(cookie));
-  assert.ok(!createSessions("token-b").valid(cookie), "trocar o token derruba a sessão");
-  assert.ok(!sessions.valid(`${Date.now() - 1}.${cookie.split(".")[1]}`));
-  assert.ok(!sessions.valid("garbage"));
+  const cookie = sessions.issue("user_1", ["p1", "p2"]);
+  assert.deepEqual(sessions.read(cookie), { userId: "user_1", scope: ["p1", "p2"] });
+  assert.deepEqual(sessions.read(sessions.issue("dono", null)), { userId: "dono", scope: null });
+  assert.equal(createSessions("token-b").read(cookie), null, "trocar o token derruba a sessão");
+  const [, scope, exp, mac] = cookie.split(".");
+  assert.equal(sessions.read(`user_2.${scope}.${exp}.${mac}`), null, "não dá pra trocar o usuário do cookie");
+  assert.equal(sessions.read(`user_1.all.${exp}.${mac}`), null, "não dá pra ampliar as contas do cookie");
+  assert.equal(sessions.read(`user_1.${scope}.${Date.now() - 1}.${mac}`), null);
+  assert.equal(sessions.read("garbage"), null);
+  assert.equal(sessions.read(undefined), null);
   const code = sessions.newCode();
   assert.ok(sessions.useCode(code));
   assert.ok(!sessions.useCode(code), "o link vale uma vez só");

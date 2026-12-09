@@ -1,16 +1,14 @@
+import { createAccounts } from "./accounts.ts";
 import { config } from "./config.ts";
 import { Content } from "./content.ts";
 import { cached, openDb } from "./db.ts";
 import { listFavs } from "./favs.ts";
 import { createRiotApi, type Storefront } from "./riot/api.ts";
-import { RiotAuth, type Session } from "./riot/auth.ts";
+import { AuthExpiredError, type Session } from "./riot/auth.ts";
 import { buildStoreView, type StoreView } from "./store.ts";
+import { currentViewer } from "./viewer.ts";
 
 export type LoginState = { status: "idle" | "pending"; since: number; account?: string; error?: string };
-
-export const LOGIN_URL =
-  "https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in" +
-  "&client_id=play-valorant-web-prod&response_type=token%20id_token&nonce=1&scope=account%20openid";
 
 function ageStorefront(sf: Storefront, seconds: number): Storefront {
   if (seconds <= 0) return sf;
@@ -30,32 +28,41 @@ function ageStorefront(sf: Storefront, seconds: number): Storefront {
 
 export function createApp() {
   const db = openDb(config.dbPath);
-  const auth = new RiotAuth(db);
+  const accounts = createAccounts(db, config.apiToken);
   const content = new Content(config.language);
   let login: LoginState = { status: "idle", since: 0 };
 
+  const currentPuuid = (): string | null => {
+    const viewer = currentViewer();
+    return viewer ? viewer.puuid : accounts.botPuuid();
+  };
   const apiFor = async (session: Session) => createRiotApi(session, await content.clientVersion(), config.region, config.shard);
-  const vpsApi = async () => apiFor(await auth.getSession());
+  const api = async () => {
+    const puuid = currentPuuid();
+    if (!puuid) throw new AuthExpiredError("Nenhuma conta da Riot conectada");
+    return apiFor(await accounts.session(puuid));
+  };
 
   async function store(): Promise<StoreView> {
-    const [api, skins] = await Promise.all([vpsApi(), content.skins()]);
-    const { at, sf } = await cached(db, `storefront:${api.puuid}`, 60_000, async () => ({ at: Date.now(), sf: await api.storefront() }));
-    const favs = new Set(listFavs(db).map((f) => f.skinUuid));
+    const [riot, skins] = await Promise.all([api(), content.skins()]);
+    const { at, sf } = await cached(db, `storefront:${riot.puuid}`, 60_000, async () => ({ at: Date.now(), sf: await riot.storefront() }));
+    const favs = new Set(listFavs(db, riot.puuid).map((f) => f.skinUuid));
     return buildStoreView(ageStorefront(sf, Math.floor((Date.now() - at) / 1000)), skins.byLevel, favs);
   }
 
   return {
     db,
-    auth,
+    accounts,
     content,
     apiFor,
-    vpsApi,
+    api,
+    currentPuuid,
     store,
     login: {
-      get: () => login,
-      request: () => {
+      get: (): LoginState => (currentViewer()?.owner === false ? { status: "idle", since: 0 } : login),
+      request: (link: string) => {
         login = { status: "pending", since: Date.now() };
-        return LOGIN_URL;
+        return link;
       },
       done: (account: string) => (login = { status: "idle", since: Date.now(), account }),
       fail: (error: string) => (login = { status: "idle", since: Date.now(), error }),

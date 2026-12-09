@@ -1,9 +1,11 @@
 {
   "manifest_version": 3,
   "name": "valbot · login da Riot",
-  "version": "1.0.0",
-  "description": "Depois que você loga na Riot pelo link do valbot, manda o cookie da sessão pra sua VPS. A senha nunca sai da página da Riot.",
+  "version": "2.0.0",
+  "description": "Depois que você entra na Riot pelo botão do valbot, leva a sessão de volta pro valbot. A senha nunca sai da página da Riot.",
+  "icons": { "128": "icon.png" },
   "permissions": ["cookies", "webNavigation", "scripting"],
-  "host_permissions": ["https://*.riotgames.com/*", "https://playvalorant.com/*", "https://valbot.vinivent.dev/*"],
-  "background": { "service_worker": "background.js", "type": "module" }
+  "host_permissions": ["https://*.riotgames.com/*", "https://playvalorant.com/*", "https://www.playvalorant.com/*", "https://valbot.vinivent.dev/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [{ "matches": ["https://valbot.vinivent.dev/*"], "js": ["marker.js"], "run_at": "document_start" }]
 }

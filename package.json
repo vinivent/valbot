@@ -12,7 +12,8 @@
     "typecheck": "tsc",
     "agent:build": "bun build agent/main.ts --compile --target=bun-windows-x64 --outfile dist/valbot-agent.exe",
     "web:dev": "cd web && VALBOT_DEV_PROXY=1 npm run dev",
-    "web:build": "cd web && npm run build"
+    "web:build": "cd web && npm run build",
+    "extension": "node scripts/zip-extension.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

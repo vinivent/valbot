@@ -4,8 +4,15 @@ import { AppError } from "../errors.ts";
 import { addFav, removeFav } from "../favs.ts";
 import { readJson, requireString } from "../http/io.ts";
 import { type Guard, Router } from "../http/router.ts";
+import { currentViewer } from "../viewer.ts";
 
 export function platformRoutes(app: App, dashboard: Dashboard, guard: Guard): Router {
+  const me = () => {
+    const puuid = app.currentPuuid();
+    if (!puuid) throw new AppError("invalid", "Entre com uma conta da Riot primeiro.");
+    return puuid;
+  };
+
   return new Router(guard)
     .get("/api/overview", () => dashboard.overview())
     .get("/api/store", () => dashboard.store())
@@ -24,15 +31,13 @@ export function platformRoutes(app: App, dashboard: Dashboard, guard: Guard): Ro
       const uuid = requireString(await readJson(req), "uuid");
       const skin = (await app.content.skins()).byUuid.get(uuid);
       if (!skin) throw new AppError("not_found", "Skin não encontrada.");
-      addFav(app.db, skin);
+      addFav(app.db, me(), skin);
       return dashboard.favorites();
     })
     .delete("/api/favs/:uuid", ({ params }) => {
-      removeFav(app.db, params.uuid!);
+      removeFav(app.db, me(), params.uuid!);
       return dashboard.favorites();
     })
     .get("/api/collection", () => dashboard.collection())
-    .get("/api/matches", () => dashboard.matches())
-    .get("/api/riot/status", () => app.login.get())
-    .post("/api/riot/login", () => ({ link: app.login.request() }));
+    .get("/api/matches", () => (currentViewer()?.owner ? dashboard.matches() : { owner: false, matches: [] }));
 }
