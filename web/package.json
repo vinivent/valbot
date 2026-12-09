@@ -10,10 +10,12 @@
   "dependencies": {
     "@fontsource/barlow": "5.3.1",
     "@fontsource/barlow-condensed": "5.3.1",
+    "@videojs/react": "10.7.1",
     "lucide-react": "1.89.0",
     "motion": "15.0.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "sonner": "2.0.8"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",

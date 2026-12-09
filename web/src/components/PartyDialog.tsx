@@ -1,9 +1,9 @@
 import { Crown, Play, Square, Users, X } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { type Disconnected, type Party, type PartyMember, type PartyPhase, request, setCached, useApi, useElapsed, usePolling } from "../lib/api";
 import { formatElapsed } from "../lib/format";
 import { Link } from "../lib/router";
-import { toast } from "../lib/toast";
 import { Avatar, PeakInline, RankInline } from "./Player";
 import { Button, ErrorPanel, Skeleton } from "./ui";
 
@@ -74,7 +74,7 @@ function PartyBody({ party, onNavigate }: { party: Party; onNavigate: () => void
       const next = await request<Exclude<Party, { open: false }>>(path, init);
       setCached<Party | Disconnected>(PATH, () => ({ ...next, connected: true }));
     } catch (error) {
-      toast((error as Error).message, { tone: "error" });
+      toast.error((error as Error).message);
     } finally {
       setBusy(null);
     }

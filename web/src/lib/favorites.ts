@@ -1,5 +1,5 @@
+import { toast } from "sonner";
 import { type Favorite, invalidate, request, setCached, type SkinDetail } from "./api";
-import { toast } from "./toast";
 
 export async function setFavorite(skin: { uuid: string; name: string }, favorite: boolean, quiet = false): Promise<void> {
   try {
@@ -10,10 +10,10 @@ export async function setFavorite(skin: { uuid: string; name: string }, favorite
     setCached<SkinDetail>(`/api/skins/${skin.uuid}`, (old) => old && { ...old, favorite });
     invalidate("/api/store");
     if (quiet) return;
-    if (favorite) toast(`${skin.name} nas favoritas. O bot avisa quando ela aparecer na sua loja.`, { tone: "ok" });
-    else toast(`${skin.name} saiu das favoritas.`, { action: { label: "Desfazer", run: () => void setFavorite(skin, true, true) } });
+    if (favorite) toast.success(`${skin.name} nas favoritas`, { description: "O bot avisa quando ela aparecer na sua loja." });
+    else toast(`${skin.name} saiu das favoritas`, { duration: 6000, action: { label: "Desfazer", onClick: () => void setFavorite(skin, true, true) } });
   } catch (error) {
-    toast((error as Error).message, { tone: "error" });
+    toast.error((error as Error).message);
     throw error;
   }
 }

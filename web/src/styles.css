@@ -80,6 +80,19 @@
   clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
 }
 
+.video-player {
+  --media-accent-color: var(--color-red);
+  --media-accent-text-color: var(--color-night-950);
+  --media-border-color: transparent;
+  --media-border-radius: 0;
+  --media-focus-ring-color: var(--color-red);
+  --media-font-family: var(--font-sans);
+  background: var(--color-night-950);
+}
+.video-player:focus-visible {
+  outline-offset: -2px;
+}
+
 .mesh {
   position: absolute;
   inset: 0;

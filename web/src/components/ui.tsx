@@ -1,9 +1,9 @@
-import { CircleAlert, CircleCheck, LoaderCircle, Plug, RefreshCw } from "lucide-react";
+import { CircleCheck, Info, LoaderCircle, OctagonX, Plug, RefreshCw, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { type Disconnected, invalidate, type LoginState, request } from "../lib/api";
 import { formatClock, formatNumber } from "../lib/format";
-import { dismiss, useToast } from "../lib/toast";
 import { HOUSE_MESH, Mesh } from "./Mesh";
 
 export function Button({
@@ -137,38 +137,33 @@ export function StarBurst({ play }: { play: number }) {
   );
 }
 
-export function Toaster() {
-  const t = useToast();
+export function Toaster(props: ToasterProps) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 md:bottom-6" role="status" aria-live="polite">
-      <AnimatePresence>
-        {t && (
-          <motion.div
-            key={t.id}
-            initial={{ opacity: 0, y: 16, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, transition: { duration: 0.18 } }}
-            transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className="chamfer-sm pointer-events-auto flex max-w-[560px] items-center gap-3 bg-night-700 py-3 pr-3 pl-4 shadow-[0_18px_48px_-12px_rgb(0_0_0/0.7)] ring-1 ring-bone/12 ring-inset"
-          >
-            {t.tone === "error" ? <CircleAlert className="size-[18px] shrink-0 text-red" aria-hidden /> : <CircleCheck className="size-[18px] shrink-0 text-ok" aria-hidden />}
-            <p className="text-[14px] leading-snug text-bone">{t.text}</p>
-            {t.action && (
-              <button
-                type="button"
-                onClick={() => {
-                  t.action!.run();
-                  dismiss();
-                }}
-                className="ml-1 shrink-0 px-2.5 py-1.5 font-display text-[14px] font-600 tracking-[0.06em] text-bone uppercase underline decoration-bone/40 underline-offset-4 transition-colors hover:decoration-bone"
-              >
-                {t.action.label}
-              </button>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+    <Sonner
+      theme="dark"
+      position="bottom-right"
+      className="toaster group [--toast-bottom:calc(5rem+env(safe-area-inset-bottom))] md:[--toast-bottom:1.5rem]"
+      offset={{ bottom: "var(--toast-bottom)" }}
+      mobileOffset={{ bottom: "var(--toast-bottom)" }}
+      icons={{
+        success: <CircleCheck className="size-4 text-ok" />,
+        info: <Info className="size-4" />,
+        warning: <TriangleAlert className="size-4 text-warn" />,
+        error: <OctagonX className="size-4 text-red" />,
+        loading: <LoaderCircle className="size-4 animate-spin" />,
+      }}
+      toastOptions={{ classNames: { description: "text-bone-soft!" } }}
+      style={
+        {
+          "--normal-bg": "var(--color-night-800)",
+          "--normal-text": "var(--color-bone)",
+          "--normal-border": "color-mix(in oklab, var(--color-bone) 10%, transparent)",
+          "--border-radius": "0px",
+          fontFamily: "var(--font-sans)",
+        } as CSSProperties
+      }
+      {...props}
+    />
   );
 }
 

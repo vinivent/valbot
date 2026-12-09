@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, Play, Star, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, lazy, Suspense, useEffect, useState } from "react";
 import { Mesh, rarityMesh } from "../components/Mesh";
 import { RarityTag, WeaponImage } from "../components/SkinCard";
 import { Button, ErrorPanel, Price, Skeleton, StarBurst } from "../components/ui";
@@ -14,6 +14,8 @@ function chromaLabel(name: string): { title: string; detail: string } {
   if (m) return { title: `Variante ${m[1]}`, detail: m[2]!.trim() };
   return { title: "Variante", detail: name.replace(/\s+/g, " ").trim() };
 }
+
+const VideoPlayer = lazy(() => import("../components/VideoPlayer"));
 
 const IN_STORE = { daily: "Na loja hoje", night: "No Mercado Noturno", bundle: "No pacote em destaque" };
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -143,11 +145,13 @@ export function SkinPage({ uuid }: { uuid: string }) {
             <AnimatePresence mode="wait" initial={false}>
               {video ? (
                 <motion.div key={video.src} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="absolute inset-0 bg-night-950">
-                  <video src={video.src} className="size-full object-contain" autoPlay controls playsInline loop aria-label={`${video.title}: ${video.detail}`} />
+                  <Suspense fallback={null}>
+                    <VideoPlayer src={video.src} label={`${video.title}: ${video.detail}`} className="size-full" />
+                  </Suspense>
                   <button
                     type="button"
                     onClick={() => setVideo(null)}
-                    className="absolute top-3 right-3 grid size-10 place-items-center bg-night-950/80 text-bone transition-[background-color,transform] hover:bg-night-800 active:scale-95"
+                    className="absolute top-3 right-3 z-10 grid size-10 place-items-center bg-night-950/80 text-bone transition-[background-color,transform] hover:bg-night-800 active:scale-95"
                     aria-label="Fechar vídeo"
                   >
                     <X className="size-5" aria-hidden />

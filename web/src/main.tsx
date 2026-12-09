@@ -45,12 +45,15 @@ function App() {
     document.title = `${title} · valbot`;
   }, [path]);
 
-  if (path.startsWith("/entrar")) return <LoginPage />;
   return (
     <>
-      <Shell path={path}>
-        <Fragment key={path}>{page(path)}</Fragment>
-      </Shell>
+      {path.startsWith("/entrar") ? (
+        <LoginPage />
+      ) : (
+        <Shell path={path}>
+          <Fragment key={path}>{page(path)}</Fragment>
+        </Shell>
+      )}
       <Toaster />
     </>
   );

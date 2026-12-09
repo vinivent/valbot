@@ -156,6 +156,11 @@ components:
     backgroundColor: "{colors.night-900}"
     textColor: "{colors.bone-dim}"
     height: "64px"
+  toast:
+    backgroundColor: "{colors.night-800}"
+    textColor: "{colors.bone}"
+    rounded: "{rounded.none}"
+    padding: "16px"
 ---
 
 # Design System: valbot
@@ -181,7 +186,7 @@ Red is not decoration. It is the one voice that says "act now, time is running, 
 Cold, low-chroma night with warm bone text and a single hot red; all saturated colour beyond red belongs to the meshes.
 
 ### Primary
-- **Valorant Red** (red): the action colour. Primary buttons, the favourite badge, the countdown bar, the nav and tab-bar active underline, selected-state rings (chroma swatch, highlighted tile, focused input), the focus outline, text selection, the input caret, risk markers and error text. Hover lifts to **Red Hover** (red-hover); press sinks to **Red Deep** (red-deep).
+- **Valorant Red** (red): the action colour. Primary buttons, the favourite badge, the countdown bar, the nav and tab-bar active underline, selected-state rings (chroma swatch, highlighted tile, focused input), the focus outline, text selection, the input caret, risk markers, error text and the error toast icon, and the video player's accent (played progress, volume fill, hovered or focused controls). Hover lifts to **Red Hover** (red-hover); press sinks to **Red Deep** (red-deep).
 
 ### Secondary
 - **Ember** (ember) and **Plum** (plum): mesh-only colours. Together with red they make the house mesh behind the account banner, page title bands and login. Never used as text, fill or border in the chrome.
@@ -239,7 +244,7 @@ Responsive: below `md` (768px) the top nav hides and a fixed bottom tab bar take
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from the meshes, from bottom-up night gradients that seat text on imagery, and from hairline rings, not from box shadows. Two soft shadows exist, both functional: a drop-shadow under weapon renders so guns float over their mesh, and one ambient shadow under the login card where it floats over a full-bleed mesh.
+Flat by default. Depth comes from the meshes, from bottom-up night gradients that seat text on imagery, and from hairline rings, not from box shadows. Two soft shadows exist, both functional: a drop-shadow under weapon renders so guns float over their mesh, and one ambient shadow under the login card where it floats over a full-bleed mesh. Toasts keep Sonner's own faint shadow, and the video player's tooltips and menus keep the library's.
 
 ### Shadow Vocabulary
 - **Weapon lift** (`filter: drop-shadow(0 18px 24px rgb(7 12 17 / 0.55))`): every WeaponImage.
@@ -252,7 +257,7 @@ Flat by default. Depth comes from the meshes, from bottom-up night gradients tha
 
 One corner, cut: the top-right corner of a piece is chamfered with a 45° clip-path; the other three stay square. The cut scales with the piece: 8px on buttons, badges, swatches and inputs; 12px on collection tiles and md cards; 14px default; 18px on large store cards; 20px on match cards; 24px on page title bands, the bundle feature and the login card; 28px on the account banner. The valbot mark is the same shape (a red plate with an 8/32 cut and a crosshair).
 
-Everything else is square: filter chips, icon wells, markers, error and empty-state panels. A 4px radius appears only on the quiet button and the exit icon button. Circles are reserved for status dots. Because the chamfer is a clip-path, borders are drawn as inset rings on an overlay span, never as CSS borders, so the hairline follows the cut.
+Everything else is square: filter chips, icon wells, markers, error and empty-state panels, toasts and the video player frame. A 4px radius appears only on the quiet button, the exit icon button and the toast action button; the video player's own controls, tooltips and menus keep the library's rounded shapes. Circles are reserved for status dots. Because the chamfer is a clip-path, borders are drawn as inset rings on an overlay span, never as CSS borders, so the hairline follows the cut.
 
 **The One Cut Rule.** A piece has exactly one cut corner, top-right; never round a chamfered piece and never cut more than one corner.
 
@@ -306,7 +311,13 @@ A rarity-mesh stage (16:10, 4:3 from `sm` on lg) with the weapon centred at 62% 
 The collection-density version: 16:9 paused mesh stage, 12px chamfer, 17px name, meta line "weapon · rarity" with the separator in bone-dim and the rarity in rarityText. Hover scales the mesh 1.05 and nudges the gun 4px right at -2° over 500ms expo-out. Optional corner badge (bone "Equipada" plate), trailing action (favourite star toggle in a 36px square well, red tint when on) and footer; in the Favoritas catalogue the footer is a 6px palette strip, one segment per colour sized by its share of the image. Tiles share the card's pointer sheen but never tilt.
 
 ### Skin page
-The stage (16:10 rarity mesh, 28px chamfer) leads the left column, with "Prévia em vídeo" directly under it and never wider than the stage. It holds two groups, "Níveis" first and "Variantes" below, each under a 14px bone-soft heading, made of 60px plates (a 44px play well, then "Nível N" or "Variante N" and its kind). Both groups share one grid: 4 columns once the column is 42rem wide (container query), 2 below that, so plates line up across the groups. On phones the section moves below Favoritar. Variant plates show the chroma swatch behind the play icon; the playing plate turns its well red with three bouncing bars. The right column holds name, meta, price band, "Variantes" swatches in a row with the current variant's name, then Favoritar.
+The stage (16:10 rarity mesh, 28px chamfer) leads the left column, with "Prévia em vídeo" directly under it and never wider than the stage. It holds two groups, "Níveis" first and "Variantes" below, each under a 14px bone-soft heading, made of 60px plates (a 44px play well, then "Nível N" or "Variante N" and its kind). Both groups share one grid: 4 columns once the column is 42rem wide (container query), 2 below that, so plates line up across the groups. On phones the section moves below Favoritar. Variant plates show the chroma swatch behind the play icon; the playing plate turns its well red with three bouncing bars. The plate swaps the stage, with a 300ms fade, for the video player, and a square night-950/80 close button (X) sits top-right above it. The right column holds name, meta, price band, "Variantes" swatches in a row with the current variant's name, then Favoritar.
+
+### Video player
+`VideoPlayer` (`web/src/components/VideoPlayer.tsx`) wraps Video.js 10's Neutral video skin (`@videojs/react`), lazy-loaded with its stylesheet so only the skin page pays for it, with labels in pt-BR. It is themed only through the skin's public custom properties on `.video-player`: red accent with night-950 text on it, Barlow, no radius, no hairline, night-950 letterbox. Videos autoplay and loop. Controls: play, mute with a volume slider on hover, current and total time, a scrubber showing buffered and played, a speed menu, cast and picture-in-picture where the browser supports them, and fullscreen. While playing they hide after a short idle; a mouse shows them on move and a click in the middle plays or pauses, a touch tap toggles them, and a double tap seeks back on the left third, forward on the right and goes fullscreen in the middle. Opening a video focuses the player, so Space or K (play), arrows (seek 10s, volume), M (mute) and F (fullscreen) work at once, with on-screen feedback. Player focus is a 2px red ring drawn inside the frame (the stage clips anything outside); focused controls fill red.
+
+### Toast
+Sonner, set up the way shadcn's `components/ui/sonner.tsx` is: one `Toaster` at the app root (it also covers the login page), `theme="dark"`, bottom-right, with shadcn's variables mapped to house tokens: `--normal-bg` night-800, `--normal-text` bone, `--normal-border` bone/10, `--border-radius` 0, Barlow. A toast is a 13px title with an optional bone-soft description and an optional action (Sonner's bone plate, night text). Variants carry a 16px lucide icon: success CircleCheck in ok, error OctagonX in red, warning in warn, loading a spinner. Toasts stack with the newest in front, expand on hover, swipe away and close after 4s; "saiu das favoritas" carries "Desfazer" and stays 6s. The bottom offset is 24px from `md` and 80px plus the safe area below it, so toasts clear the tab bar; under 600px they span the width with 16px gutters.
 
 ### Price
 Tabular numerals with the VP icon at 1em before the amount; "Grátis" for zero, "Preço indisponível" in bone-dim for null; struck-through bone-dim for base prices.
@@ -328,7 +339,7 @@ A right-hand 420px sheet (full screen below `md`) on night-850 with a bone/10 le
 ### Party dialog
 A native modal `dialog`, 640px max, night-850 with a 20px cut and a blurred night-950/70 backdrop. Phase label ("No lobby", "Procurando partida") over the queue name in 26px Display; while queueing the elapsed time runs in red tabular Display (a running clock). The owner gets the queue modes as filter chips. Members are rows with avatar, Riot ID, "Dono"/"Você"/"Não está pronto" and their rank and peak. The footer holds the one action: red "Procurar partida" in the lobby, ghost "Sair da fila" while queueing.
 ### Motion grammar
-One easing, `cubic-bezier(0.16, 1, 0.3, 1)` (expo-out), for entrances, mesh hover, image fades and bars. Entrances rise 12-18px while fading in over 450-700ms, staggered 50ms; below-fold sections trigger once on scroll. Springs for things that move under the hand: card guns (220/22), nav underlines (500/40), star toggles (500/18, scale from 0.4-0.5). Colour state changes are 150ms; ring changes 300ms. Meshes drift continuously at 26-37s. Page changes use the browser's View Transitions: the old page crossfades out over 280ms while the clicked card's stage morphs into the skin page stage over 550ms (and back into its card on return); the header and tab bar hold still. Cards prefetch the skin on hover so the page opens complete; when it has not arrived the page opens with the card's name, image and rarity and fills in. Content that replaces a skeleton enters with a 400ms fade and 6px rise. Favouriting bursts eight red sparks out of the star and raises a toast (night-700 plate, 8px chamfer, spring 420/32) above the tab bar; removing offers "Desfazer" for 6 seconds. Under `prefers-reduced-motion` view transitions, tilt and sheen are skipped, mesh drift stops and all durations collapse.
+One easing, `cubic-bezier(0.16, 1, 0.3, 1)` (expo-out), for entrances, mesh hover, image fades and bars. Entrances rise 12-18px while fading in over 450-700ms, staggered 50ms; below-fold sections trigger once on scroll. Springs for things that move under the hand: card guns (220/22), nav underlines (500/40), star toggles (500/18, scale from 0.4-0.5). Colour state changes are 150ms; ring changes 300ms. Meshes drift continuously at 26-37s. Page changes use the browser's View Transitions: the old page crossfades out over 280ms while the clicked card's stage morphs into the skin page stage over 550ms (and back into its card on return); the header and tab bar hold still. Cards prefetch the skin on hover so the page opens complete; when it has not arrived the page opens with the card's name, image and rarity and fills in. Content that replaces a skeleton enters with a 400ms fade and 6px rise. Favouriting bursts eight red sparks out of the star and raises a success toast; removing raises one with "Desfazer" for 6 seconds (see Toast). Under `prefers-reduced-motion` view transitions, tilt and sheen are skipped, mesh drift stops and all durations collapse.
 
 ## Do's and Don'ts
 

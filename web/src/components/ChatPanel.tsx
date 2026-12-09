@@ -1,9 +1,9 @@
 import { LoaderCircle, SendHorizontal, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { type ChatMessage, type Conversation, type Disconnected, request, setCached, useApi, usePolling } from "../lib/api";
 import { type ChatTarget, closeChat, useChatTarget } from "../lib/chat";
-import { toast } from "../lib/toast";
 
 const MAX_LENGTH = 500;
 const POLL_MS = 4_000;
@@ -62,7 +62,7 @@ function Composer({ path, target }: { path: string; target: ChatTarget }) {
       setCached<Conversation | Disconnected>(path, (old) => (old?.connected ? { ...old, messages: [...old.messages, message] } : old));
       setText("");
     } catch (error) {
-      toast((error as Error).message, { tone: "error" });
+      toast.error((error as Error).message);
     } finally {
       setSending(false);
       input.current?.focus();
