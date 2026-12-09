@@ -38,7 +38,7 @@ const MASCOT_EYES: Eye[] = [
   { x: 620 / 1024, y: 849 / 1536, rx: 38 / 1024, ry: 28 / 1536 },
 ];
 
-const measure = "mx-auto w-full max-w-[560px]";
+const measure = "mx-auto w-full max-w-[520px]";
 
 const chip =
   "chamfer-sm inline-flex h-9 items-center gap-2 bg-night-800 px-3 text-[13px] font-600 text-bone-soft ring-1 ring-bone/12 transition-colors ring-inset hover:bg-night-700 hover:text-bone";
@@ -66,15 +66,16 @@ function Field({ id, icon, error, className = "", children }: { id: string; icon
   );
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+function Step({ n, title, last, children }: { n: number; title: string; last?: boolean; children: ReactNode }) {
   return (
-    <li className="grid grid-cols-[28px_minmax(0,1fr)] gap-x-3">
+    <li className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-4">
       <span className="num grid size-7 place-items-center bg-night-700 font-display text-[16px] font-700 text-bone" aria-hidden>
         {n}
       </span>
+      {!last && <span aria-hidden className="absolute top-9 bottom-[-28px] left-[13.5px] w-px bg-bone/10" />}
       <div className="min-w-0">
         <p className="pt-0.5 text-[15px] font-600 text-bone">{title}</p>
-        <div className="mt-2.5">{children}</div>
+        <div className="mt-4">{children}</div>
       </div>
     </li>
   );
@@ -82,7 +83,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 function ExtensionHelp({ old }: { old: string | null }) {
   return (
-    <details className="group border-t border-bone/8 pt-5" open={!!old}>
+    <details className="group border-t border-bone/8 pt-6" open={!!old}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px] text-bone [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-2.5">
           <PlugZap className="size-[18px] text-bone-soft" aria-hidden />
@@ -283,32 +284,32 @@ export function LoginPage() {
         >
           <div>
             <p className={label}>{COPY[mode].label}</p>
-            <h1 className="mt-4 font-display text-[40px] leading-[0.92] font-700 uppercase sm:text-[48px]">{COPY[mode].title}</h1>
-            <p className="mt-4 text-[16px] leading-relaxed text-bone-soft">{COPY[mode].lead}</p>
+            <h1 className="mt-5 font-display text-[40px] leading-[0.92] font-700 uppercase sm:text-[48px]">{COPY[mode].title}</h1>
+            <p className="mt-5 text-[16px] leading-relaxed text-bone-soft">{COPY[mode].lead}</p>
             {errorBox}
 
             {extension ? (
-              <div className="mt-7">
-                <Button onClick={riot} loading={busy === "riot"} className="h-12 w-full text-[17px] @[30rem]:w-auto @[30rem]:px-8" icon={<ExternalLink className="size-[18px]" aria-hidden />}>
+              <div className="mt-10">
+                <Button onClick={riot} loading={busy === "riot"} className="h-12 w-full text-[17px]" icon={<ExternalLink className="size-[18px]" aria-hidden />}>
                   Entrar com a Riot
                 </Button>
                 <p className="mt-3 text-[13px] text-bone-dim">Extensão do VALBOT ativa: a Riot te devolve pra cá sozinha.</p>
               </div>
             ) : (
-              <ol className="mt-7 flex flex-col gap-6">
+              <ol className="mt-10 flex flex-col gap-9">
                 <Step n={1} title="Entre na página da Riot">
                   <Button
                     onClick={riot}
                     variant={opened ? "ghost" : "primary"}
                     loading={busy === "riot"}
-                    className="h-12 w-full @[30rem]:w-auto @[30rem]:px-6"
+                    className="h-12 w-full"
                     icon={<ExternalLink className="size-[18px]" aria-hidden />}
                   >
                     {opened ? "Abrir de novo" : "Abrir o login da Riot"}
                   </Button>
-                  <p className="mt-2 text-[13px] leading-snug text-bone-dim">Abre numa aba nova. Quando terminar, a Riot para numa página do VALORANT com erro 404. É essa mesma.</p>
+                  <p className="mt-3 text-[13px] leading-snug text-bone-dim">Abre numa aba nova. Quando terminar, a Riot para numa página do VALORANT com erro 404. É essa mesma.</p>
                 </Step>
-                <Step n={2} title="Cole aqui o endereço dessa página">
+                <Step n={2} title="Cole aqui o endereço dessa página" last>
                   <form onSubmit={paste} className="flex flex-col gap-3 @[30rem]:flex-row" noValidate>
                     <label htmlFor="endereco" className="sr-only">
                       Endereço da página em que a Riot parou
@@ -330,16 +331,16 @@ export function LoginPage() {
                       Entrar
                     </Button>
                   </form>
-                  <p className="mt-2 text-[13px] leading-snug text-bone-dim">Copie o endereço inteiro da barra do navegador. Esse jeito vale 1 hora.</p>
+                  <p className="mt-3 text-[13px] leading-snug text-bone-dim">Copie o endereço inteiro da barra do navegador. Esse jeito vale 1 hora.</p>
                 </Step>
               </ol>
             )}
 
             {(!extension || mode === "entrar") && (
-              <div className="mt-8 flex flex-col gap-5">
+              <div className="mt-12 flex flex-col gap-6">
                 {!extension && <ExtensionHelp old={old} />}
                 {mode === "entrar" && (
-                  <div className="border-t border-bone/8 pt-5">
+                  <div className="border-t border-bone/8 pt-6">
                     <TokenLogin />
                   </div>
                 )}
