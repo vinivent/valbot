@@ -197,7 +197,7 @@ Cold, low-chroma night with warm bone text and a single hot red; all saturated c
 
 ### Neutral
 - **Night 950** (night-950): text on red and bone fills; deepest shadow tone.
-- **Night 900** (night-900): page ground, top bar, tab bar, sticky filter bar.
+- **Night 900** (night-900): page ground, top bar, tab bar, the collection's sticky filter bar.
 - **Night 850** (night-850): card and panel bodies; default mesh base.
 - **Night 800** (night-800): inputs, inactive chips, skeletons, hovered rows.
 - **Night 700 / 600** (night-700, night-600): ghost button rest and hover; icon wells.
@@ -272,12 +272,19 @@ Tactile plates, display-face uppercase, 40px tall (48px for the favourite action
 - **Quiet:** no fill, bone-soft text, 4px radius, bone/6 wash on hover.
 
 ### Chips (filters)
-- **Style:** square, 36px, night-800, bone-soft 14px 500; active is bone fill with night-950 text.
-- **Weapon chips:** the first filter row ("Arma"), standard chips in weapon-popularity order (Vandal, Phantom, Faca, Operator…) with a tabular count that follows the search and rarity; several can be on at once, and a weapon with no match dims to 35% and disables.
-- **Rarity filters:** 32px, uppercase 13px with rarity icon and a tabular count; resting text in rarityText on night-850, active filled with the pure rarity colour and night-950 text.
-- **Colour swatches:** 32px squares filled with the canonical colour (Preto to Marrom, 13 names), inset bone/15 ring; active gets a 2px bone ring offset by 2px. A swatch only counts a skin when the colour defines it (at least 20% of the image, or the leading chromatic colour at 12%; neutrals need 30%). Swatches with no matching skin dim to 25% and disable.
-- **Palette chips:** a standard chip led by two overlapping 14px squares of the pair's colours, then "Preto e dourado" and a tabular count.
-- **Segmented sort:** a night-800 well holding three options; the bone fill slides between them with the nav spring.
+- **Style:** square, 36px, night-800, bone-soft 14px 500; active is bone fill with night-950 text. Inside the filter sidebar they shrink to 32px and 13px.
+- **Weapon chips:** grouped under small bone-soft labels in buy-menu families (Rifles, Corpo a corpo, Pistolas, Snipers, Submetralhadoras, Escopetas, Metralhadoras), weapon-popularity order inside each group, wrapping. Each carries a tabular count; several can be on at once (OR), and a weapon with no match dims to 35% and disables.
+- **Rarity filters:** full-width 36px rows: rarity icon, uppercase 13px name in rarityText, tabular count at the right. Active rows fill with the pure rarity colour and night-950 text; several can be on at once (OR).
+- **Colour swatches:** square cells of a 7-column grid filled with the canonical colour (Preto to Marrom, 13 names), inset bone/15 ring; active gets a 2px bone ring offset by 2px and a small night square at the centre. Picking two or more colours keeps only skins that have all of them (AND), which replaces the old palette chips. A swatch counts a skin when that colour covers at least 10% of the image; neutrals need more because every render has some (Branco and Marrom 15%, Cinza 25%, Preto 30%). A swatch with no match dims to 40%, gets a night diagonal slash and disables.
+- **Active filter chips:** a removable row above the results: standard 32px chips with the label, an X, and a 12px colour square for colours, then a "Limpar tudo" text link.
+- **Facet counts:** every count reflects the other active filters, the search and the owned switch, so a count is the number of results that option would give (weapons and rarities ignore their own facet).
+- **Segmented sort:** a night-800 well holding three options ("Mais usadas", "Raridade", "A–Z", each with its hint as a tooltip); the bone fill slides between them with the nav spring.
+
+### Filter sidebar (catálogo)
+- **Desktop (lg+):** a 264px sticky left column (top 96px, scrolling inside itself with a thin scrollbar) beside the results. No card around it: sections are separated by bone/8 hairlines, each headed by the 13px uppercase bone-dim label with a "Limpar" text link while it has active options. Order: the owned switch, Raridade, Cor, Arma.
+- **Owned switch:** "Esconder as que já tenho" with "N já são suas" under it, and a square 44×24 switch (bone fill with a night knob when on). On by default; shown only when the Riot collection is connected.
+- **Results column:** the 48px search input on top, then the result count ("N skins") with the segmented sort on the right, then the active filter chips, then the grid (2 columns, 3 from md, 4 from xl).
+- **Mobile (<lg):** the search shares its row with a 48px "Filtros" button (icon only under 640px) whose bone badge counts active filters. It opens a bottom sheet: a native modal dialog, 560px max, night-850 with a 20px cut, blurred night-950/70 backdrop, page scroll locked. It scrolls inside, leads with "Ordenar" under 640px, and ends in a sticky footer with a quiet "Limpar" and the red "Ver N skins".
 
 ### Cards / Containers
 - **Corner Style:** top-right chamfer sized per Shapes.
