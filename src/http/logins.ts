@@ -5,7 +5,7 @@ import { createLimiter } from "../limiter.ts";
 import { safeEqual } from "./sessions.ts";
 
 const STATE_TTL_MS = 15 * 60_000;
-const TICKET_TTL_MS = 2 * 60_000;
+const TICKET_TTL_MS = 10 * 60_000;
 const MAX_TICKETS = 200;
 
 export function createLogins(secret: string) {

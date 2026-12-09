@@ -251,7 +251,7 @@ export function LoginPage() {
               >
                 {opened ? "Abrir de novo" : "Abrir o login da Riot"}
               </Button>
-              <p className="mt-2 text-[13px] leading-snug text-bone-dim">Abre numa aba nova. Quando terminar, a Riot para numa página do VALORANT.</p>
+              <p className="mt-2 text-[13px] leading-snug text-bone-dim">Abre numa aba nova. Quando terminar, a Riot para numa página do VALORANT com erro 404. É essa mesma.</p>
             </Step>
             <Step n={2} title="Cole aqui o endereço dessa página">
               <form onSubmit={paste} className="flex flex-col gap-3" noValidate>

@@ -76,10 +76,10 @@ de conta pelo menu do cabeçalho e tem as favoritas separadas por conta. As cred
 
 **Com a extensão (Chrome, Edge ou Brave do computador):** o botão "Entrar com a Riot" abre o login da Riot com um
 `state` assinado que vale 15 minutos (`vb1.…`) e grava esse `state` no cookie `vb_login` do site. A Riot volta pra
-`playvalorant.com/opt_in#…&state=vb1.…` (que redireciona pra `/pt-br/opt_in/`); a extensão troca a aba pela página dela
-("Entrando no valbot"), confere que o `state` é o mesmo do cookie `vb_login` daquele
-navegador (senão mostra o erro e não manda nada), manda os cookies de `auth.riotgames.com` pra `POST /api/login/riot` e leva a aba
-pra `/entrar/riot?ticket=…`. O ticket só vale no navegador que tem o cookie daquele `state`, então um link de login
+`playvalorant.com/opt_in#…&state=vb1.…` (que redireciona pra `/pt-br/opt_in/`); a extensão cobre essa página com um overlay
+("Entrando no valbot", depois "Tudo pronto" com o botão "Acessar o valbot"), confere que o `state` é o mesmo do cookie `vb_login` daquele
+navegador (senão mostra o erro e não manda nada), manda os cookies de `auth.riotgames.com` pra `POST /api/login/riot` e o botão leva a aba
+pra `/entrar/riot?ticket=…` (o ticket vale 10 minutos e uma vez só). O ticket só vale no navegador que tem o cookie daquele `state`, então um link de login
 mandado por outra pessoa não entra na conta de ninguém. A sessão renova sozinha e dura semanas: a cada renovação a
 Riot gira os cookies e o valbot guarda os novos.
 

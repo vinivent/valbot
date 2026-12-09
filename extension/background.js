@@ -1,21 +1,10 @@
 const VALBOT_URL = "https://valbot.vinivent.dev";
 const RIOT_AUTH = "https://auth.riotgames.com/";
-const seen = new Set();
-
-function stateOf(url) {
-  const parsed = new URL(url);
-  if (!/^\/(?:[a-z]{2}-[a-z]{2}\/)?opt_in\/?$/i.test(parsed.pathname)) return null;
-  return new URLSearchParams(parsed.hash.slice(1)).get("state") ?? parsed.searchParams.get("state");
-}
+const RIOT_HOSTS = new Set(["playvalorant.com", "www.playvalorant.com"]);
 
 async function startedHere(state) {
   const login = await chrome.cookies.get({ url: VALBOT_URL, name: "vb_login" });
   return login?.value === state;
-}
-
-function show(tabId, error) {
-  const query = error ? `?erro=${encodeURIComponent(error)}` : "";
-  return chrome.tabs.update(tabId, { url: chrome.runtime.getURL(`page.html${query}`) });
 }
 
 async function deliver(state) {
@@ -31,21 +20,13 @@ async function deliver(state) {
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !body.next) throw new Error(body.error ?? `O valbot respondeu com erro (HTTP ${res.status}). Tente de novo.`);
-  return body.next;
+  return { account: body.account, next: body.next };
 }
 
-function track(tabId, url) {
-  const state = stateOf(url);
-  if (!state?.startsWith("vb1.") || seen.has(state)) return;
-  seen.add(state);
-  show(tabId).catch(() => {});
-  deliver(state).then(
-    (next) => chrome.tabs.update(tabId, { url: next }),
-    (error) => show(tabId, error.message),
-  ).catch(() => {});
-}
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message?.type !== "login" || sender.id !== chrome.runtime.id || !sender.url || !RIOT_HOSTS.has(new URL(sender.url).hostname)) return;
+  deliver(String(message.state)).then(reply, (error) => reply({ error: error.message }));
+  return true;
+});
 
-const RIOT_PAGES = { url: [{ hostEquals: "playvalorant.com" }, { hostEquals: "www.playvalorant.com" }] };
-
-chrome.webNavigation.onCommitted.addListener(({ tabId, frameId, url }) => frameId === 0 && track(tabId, url), RIOT_PAGES);
-chrome.webNavigation.onCompleted.addListener(({ tabId, frameId, url }) => frameId === 0 && track(tabId, url), RIOT_PAGES);
+chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: `${VALBOT_URL}/` }));
