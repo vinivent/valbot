@@ -1,10 +1,10 @@
 import { type CSSProperties, useEffect, useState } from "react";
 
 const GLOWS = [
-  { c: "var(--color-plum)", x: "8%", y: "22%", w: "85vw", h: "80vh", o: 0.55, t: 58, d: 0, dx: "9vw", dy: "7vh" },
-  { c: "var(--color-red)", x: "96%", y: "4%", w: "62vw", h: "58vh", o: 0.26, t: 47, d: -14, dx: "-8vw", dy: "9vh" },
-  { c: "#21405c", x: "24%", y: "104%", w: "80vw", h: "62vh", o: 0.7, t: 63, d: -30, dx: "10vw", dy: "-6vh" },
-  { c: "var(--color-ember)", x: "86%", y: "92%", w: "52vw", h: "48vh", o: 0.16, t: 52, d: -22, dx: "-9vw", dy: "-8vh" },
+  { c: "var(--color-plum)", x: "10%", y: "24%", w: "80vw", h: "75vh", o: 0.3, t: 24, d: 0, ax: "34vw", ay: "18vh", bx: "12vw", by: "40vh" },
+  { c: "var(--color-red)", x: "92%", y: "6%", w: "58vw", h: "55vh", o: 0.13, t: 21, d: -7, ax: "-30vw", ay: "26vh", bx: "-8vw", by: "48vh" },
+  { c: "#21405c", x: "26%", y: "100%", w: "78vw", h: "60vh", o: 0.4, t: 27, d: -16, ax: "38vw", ay: "-22vh", bx: "8vw", by: "-44vh" },
+  { c: "var(--color-ember)", x: "84%", y: "90%", w: "50vw", h: "46vh", o: 0.08, t: 19, d: -11, ax: "-36vw", ay: "-14vh", bx: "-14vw", by: "-38vh" },
 ];
 
 const TILE = 200;
@@ -39,7 +39,7 @@ export function GrainField() {
         <span
           key={i}
           className="grain-glow"
-          style={{ "--c": g.c, "--x": g.x, "--y": g.y, "--w": g.w, "--h": g.h, "--o": g.o, "--t": `${g.t}s`, "--d": `${g.d}s`, "--dx": g.dx, "--dy": g.dy } as CSSProperties}
+          style={{ "--c": g.c, "--x": g.x, "--y": g.y, "--w": g.w, "--h": g.h, "--o": g.o, "--t": `${g.t}s`, "--d": `${g.d}s`, "--ax": g.ax, "--ay": g.ay, "--bx": g.bx, "--by": g.by } as CSSProperties}
         />
       ))}
     </div>

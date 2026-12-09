@@ -133,7 +133,7 @@
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--c), transparent);
   opacity: var(--o);
-  animation: glow-drift var(--t) ease-in-out infinite alternate;
+  animation: glow-drift var(--t) ease-in-out infinite;
   animation-delay: var(--d);
   will-change: transform;
 }
@@ -147,26 +147,30 @@
   background-size: var(--grain-size, 200px);
 }
 .grain-field::before {
-  opacity: 0.08;
+  opacity: 0.03;
 }
 .grain-field::after {
   mix-blend-mode: overlay;
-  opacity: 0.5;
+  opacity: 0.2;
 }
 @media (max-resolution: 1.5dppx) {
   .grain-field::before {
-    opacity: 0.045;
+    opacity: 0.02;
   }
   .grain-field::after {
-    opacity: 0.32;
+    opacity: 0.14;
   }
 }
 @keyframes glow-drift {
-  from {
+  0%,
+  100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
-  to {
-    transform: translate3d(var(--dx), var(--dy), 0) scale(1.12);
+  33% {
+    transform: translate3d(var(--ax), var(--ay), 0) scale(1.18);
+  }
+  66% {
+    transform: translate3d(var(--bx), var(--by), 0) scale(0.88);
   }
 }
 .mesh-canvas {
