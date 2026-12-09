@@ -22,7 +22,7 @@ const TYPES: Record<string, string> = {
 
 const CSP = [
   "default-src 'self'",
-  "img-src 'self' data: https://media.valorant-api.com",
+  "img-src 'self' data: blob: https://media.valorant-api.com",
   "media-src https://valorant.dyn.riotcdn.net https://media.valorant-api.com",
   "style-src 'self' 'unsafe-inline'",
   "script-src 'self'",

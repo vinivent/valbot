@@ -115,6 +115,60 @@
   animation-delay: var(--d, 0s);
   will-change: transform;
 }
+.grain-field {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--color-night-900);
+}
+.grain-glow {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c), transparent);
+  opacity: var(--o);
+  animation: glow-drift var(--t) ease-in-out infinite alternate;
+  animation-delay: var(--d);
+  will-change: transform;
+}
+.grain-field::before,
+.grain-field::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: var(--grain, none);
+  background-size: var(--grain-size, 200px);
+}
+.grain-field::before {
+  opacity: 0.08;
+}
+.grain-field::after {
+  mix-blend-mode: overlay;
+  opacity: 0.5;
+}
+@media (max-resolution: 1.5dppx) {
+  .grain-field::before {
+    opacity: 0.045;
+  }
+  .grain-field::after {
+    opacity: 0.32;
+  }
+}
+@keyframes glow-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(var(--dx), var(--dy), 0) scale(1.12);
+  }
+}
 .mesh-canvas {
   position: absolute;
   inset: 0;
@@ -200,7 +254,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mesh-blob {
+  .mesh-blob,
+  .grain-glow {
     animation: none;
   }
   *,

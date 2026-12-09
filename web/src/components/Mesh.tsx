@@ -56,7 +56,6 @@ export function Mesh({
   grain = true,
   seed,
   lines = 1,
-  ambient = 0,
   className = "",
   style,
 }: {
@@ -66,7 +65,6 @@ export function Mesh({
   grain?: boolean;
   seed?: string;
   lines?: number;
-  ambient?: number;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -74,7 +72,7 @@ export function Mesh({
   const [webgl] = useState(meltSupported);
   return (
     <div aria-hidden className={`mesh ${animated ? "" : "mesh-paused"} ${className}`} style={{ "--mesh-base": base, ...style } as CSSProperties}>
-      {webgl ? <Melt options={{ colors, base, seed: seedOf(seed ?? id), animated, lines, dim: ambient }} /> : <Blobs colors={colors} />}
+      {webgl ? <Melt options={{ colors, base, seed: seedOf(seed ?? id), animated, lines }} /> : <Blobs colors={colors} />}
       {grain && <span className="mesh-grain" />}
     </div>
   );

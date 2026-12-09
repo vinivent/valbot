@@ -6,7 +6,6 @@ uniform float uTime;
 uniform float uSeed;
 uniform float uZoom;
 uniform float uLines;
-uniform float uDim;
 uniform vec3 uBase;
 uniform vec3 uC0;
 uniform vec3 uC1;
@@ -62,22 +61,15 @@ void main() {
 
   float d = abs(fract((f + 0.35 * length(r)) * 10.0) - 0.5);
   float line = smoothstep(0.44, 0.5, d) * uLines;
-  vec3 bone = vec3(1.0, 0.95, 0.92);
-  if (uDim > 0.0) {
-    float glow = smoothstep(0.42, 0.82, f) * smoothstep(0.2, 0.9, length(q));
-    col = mix(uBase, col, glow * (1.0 - uDim));
-    col = mix(col, bone, line * 0.045);
-  } else {
-    col = mix(uBase, col, 0.88);
-    col = mix(col, mix(col, bone, 0.55), line * 0.22);
-  }
+  col = mix(uBase, col, 0.88);
+  col = mix(col, mix(col, vec3(1.0, 0.95, 0.92), 0.55), line * 0.22);
 
   vec2 uv = px / uRes;
   col *= mix(0.78, 1.0, smoothstep(1.3, 0.3, length((uv - 0.5) * vec2(1.0, 1.3))));
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-export type MeltOptions = { colors: string[]; base: string; seed: number; animated: boolean; lines: number; dim: number };
+export type MeltOptions = { colors: string[]; base: string; seed: number; animated: boolean; lines: number };
 
 type Surface = {
   canvas: HTMLCanvasElement;
@@ -100,7 +92,7 @@ type Engine = {
 const FPS = 30;
 const QUALITY = 0.5;
 const MAX_PIXELS = 520_000;
-const UNIFORMS = ["uRes", "uTime", "uSeed", "uZoom", "uLines", "uDim", "uBase", "uC0", "uC1", "uC2", "uC3"];
+const UNIFORMS = ["uRes", "uTime", "uSeed", "uZoom", "uLines", "uBase", "uC0", "uC1", "uC2", "uC3"];
 
 let engine: Engine | null | undefined;
 const surfaces = new Set<Surface>();
@@ -185,7 +177,7 @@ function draw(s: Surface): void {
     s.canvas.width = w;
     s.canvas.height = h;
   }
-  const { colors, base, seed, lines, dim } = s.options;
+  const { colors, base, seed, lines } = s.options;
   const span = Math.max(s.width, s.height);
   gl.viewport(0, 0, w, h);
   gl.uniform2f(u.uRes!, w, h);
@@ -193,7 +185,6 @@ function draw(s: Surface): void {
   gl.uniform1f(u.uSeed!, seed);
   gl.uniform1f(u.uZoom!, 1.25 * Math.min(1, Math.max(0.55, span / 1100)));
   gl.uniform1f(u.uLines!, lines);
-  gl.uniform1f(u.uDim!, dim);
   gl.uniform3fv(u.uBase!, rgb(base));
   ["uC0", "uC1", "uC2", "uC3"].forEach((name, i) => gl.uniform3fv(u[name]!, rgb(colors[i] ?? colors[0] ?? base)));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
