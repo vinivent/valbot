@@ -91,10 +91,16 @@ conta do dono não sai do dono. Tentativas de login são limitadas por IP.
 
 "Adicionar outra conta" manda `prompt=login`, então a Riot pede login mesmo se o navegador já estiver logado.
 
-**Instalar a extensão:** o site e as [releases](https://github.com/vinivent/valbot/releases/latest) oferecem o
-`valbot-extensao.zip` (gerado com `npm run extension` a partir de `extension/`). Descompacte, abra `chrome://extensions` (no Edge, `edge://extensions`), ligue o **Modo do
-desenvolvedor**, clique em **Carregar sem compactação** e escolha a pasta `valbot-extensao`. A extensão não guarda
-segredo: ela só conversa com `valbot.vinivent.dev`.
+**Instalar a extensão:** o login do site baixa o `valbot-extensao.zip` direto da [última
+release](https://github.com/vinivent/valbot/releases/latest), que traz o passo a passo. Descompacte, abra
+`chrome://extensions` (no Edge, `edge://extensions`), ligue o **Modo do desenvolvedor**, clique em **Carregar sem
+compactação** e escolha a pasta `valbot-extensao`. A extensão não guarda segredo: ela só conversa com
+`valbot.vinivent.dev`.
+
+**Publicar uma versão nova da extensão:** suba o `version` do `extension/manifest.json`, rode `npm run extension`
+(gera `dist/valbot-extensao.zip`) e crie a release com o zip:
+`gh release create vX.Y.Z dist/valbot-extensao.zip --title "Extensão X.Y.Z" --latest`. O link do login sempre aponta
+pra última release. Se a versão antiga parar de funcionar, suba o `MIN_EXTENSION` em `web/src/pages/Login.tsx`.
 
 **Sem extensão (celular, outros navegadores):** a pessoa abre o login da Riot numa aba nova, copia o endereço da
 página em que a Riot parou (`https://playvalorant.com/opt_in#access_token=…`) e cola no site

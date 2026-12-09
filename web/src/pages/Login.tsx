@@ -25,6 +25,7 @@ const COPY = {
 const label = "text-[13px] font-600 tracking-[0.1em] text-bone-dim uppercase";
 
 const MIN_EXTENSION = [2, 1, 0];
+const RELEASES = "https://github.com/vinivent/valbot/releases/latest";
 
 function outdated(version: string) {
   const parts = version.split(".").map(Number);
@@ -71,14 +72,24 @@ function ExtensionHelp({ old }: { old: string | null }) {
             ? `A versão instalada (${old}) não entra mais. Remova ela em chrome://extensions e instale a nova; enquanto isso, entre pelos passos acima.`
             : "No Chrome, Edge ou Brave do computador, a extensão leva a sessão da Riot sozinha: entrar vira um clique e o acesso dura semanas, não 1 hora."}
         </p>
-        <a
-          href="/valbot-extensao.zip"
-          download
-          className="chamfer-sm mt-4 inline-flex h-10 items-center gap-2 bg-night-700/70 px-4 font-display text-[15px] font-600 tracking-[0.06em] text-bone uppercase ring-1 ring-bone/12 transition-[background-color,transform] duration-150 ring-inset hover:bg-night-600 active:scale-[0.97]"
-        >
-          <Download className="size-4" aria-hidden />
-          Baixar a extensão
-        </a>
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <a
+            href={`${RELEASES}/download/valbot-extensao.zip`}
+            className="chamfer-sm inline-flex h-10 items-center gap-2 bg-night-700/70 px-4 font-display text-[15px] font-600 tracking-[0.06em] text-bone uppercase ring-1 ring-bone/12 transition-[background-color,transform] duration-150 ring-inset hover:bg-night-600 active:scale-[0.97]"
+          >
+            <Download className="size-4" aria-hidden />
+            Baixar a extensão
+          </a>
+          <a
+            href={RELEASES}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center gap-1.5 text-[13px] text-bone-soft underline decoration-bone/30 underline-offset-4 transition-colors hover:text-bone hover:decoration-bone"
+          >
+            Novidades e passo a passo
+            <ExternalLink className="size-3.5" aria-hidden />
+          </a>
+        </div>
         <ol className="mt-4 list-decimal space-y-1.5 pl-5 marker:text-bone-dim">
           <li>Descompacte o arquivo baixado.</li>
           <li>

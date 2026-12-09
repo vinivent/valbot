@@ -1,8 +1,8 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { crc32, deflateRawSync } from "node:zlib";
 
 const ROOT = new URL("../extension/", import.meta.url);
-const OUT = new URL("../web/public/valbot-extensao.zip", import.meta.url);
+const OUT = new URL("../dist/valbot-extensao.zip", import.meta.url);
 const FOLDER = "valbot-extensao/";
 const FILES = [
   "manifest.json",
@@ -70,5 +70,6 @@ end.writeUInt16LE(FILES.length, 10);
 end.writeUInt32LE(directory.length, 12);
 end.writeUInt32LE(offset, 16);
 
+mkdirSync(new URL(".", OUT), { recursive: true });
 writeFileSync(OUT, Buffer.concat([...locals, directory, end]));
 console.log(`extensão empacotada em ${OUT.pathname}`);
