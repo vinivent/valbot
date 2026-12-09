@@ -19,7 +19,7 @@ uniform vec2 uRes;
 uniform vec2 uCells;
 uniform float uCell;
 uniform float uTime;
-uniform float uReveal;
+uniform vec3 uPower;
 uniform vec3 uPointer;
 uniform vec4 uEyes[2];
 uniform float uBlink;
@@ -31,8 +31,17 @@ void main() {
   vec2 cell = floor(frag / uCell);
   vec2 local = frag / uCell - cell;
   vec2 center = (cell + 0.5) * uCell;
-  vec3 color = texture2D(uGrid, (cell + 0.5) / uCells).rgb;
+  vec2 uv = (cell + 0.5) / uCells;
   float h = hash(cell);
+
+  float open = max(uPower.y, 2.0 / uCells.y);
+  float spread = abs(uv.y - 0.5) * 2.0;
+  float across = step(abs(uv.x - 0.5) * 2.0, uPower.x) * step(0.0001, uPower.x);
+  float inside = across * step(spread, open);
+  float rows = (open - spread) * uCells.y * 0.5;
+  float moving = smoothstep(0.0, 0.05, uPower.y) * (1.0 - smoothstep(0.7, 1.0, uPower.y));
+  float front = across * exp(-abs(rows) * 0.22) * (0.35 * uPower.z + moving);
+  vec3 color = texture2D(uGrid, vec2(uv.x, 0.5 + (uv.y - 0.5) / open)).rgb;
 
   for (int i = 0; i < 2; i++) {
     vec4 eye = uEyes[i];
@@ -41,10 +50,6 @@ void main() {
     float lid = -1.0 + 2.0 * uBlink;
     if (dot(d, d) < 1.0 && d.y < lid) color = mix(color, vec3(0.05, 0.04, 0.05), 0.92);
   }
-
-  float delay = h * 0.75 + (cell.y / uCells.y) * 0.25;
-  float on = smoothstep(delay, delay + 0.18, uReveal);
-  float flash = 1.0 + 0.6 * (1.0 - smoothstep(0.0, 0.18, uReveal - delay)) * step(delay, uReveal);
 
   float shimmer = 0.95 + 0.05 * sin(uTime * 2.1 + h * 6.2832);
   float band = (cell.x * 0.35 + cell.y) / (uCells.x * 0.35 + uCells.y);
@@ -57,9 +62,11 @@ void main() {
   float body = 1.0 - smoothstep(0.5 - gap - 1.2 / uCell, 0.5 - gap, edge);
   float glow = 1.0 - 0.28 * length(local - 0.5);
 
-  vec3 lit = pow(color, vec3(0.86)) * 1.1 * shimmer * (1.0 + 0.16 * wave + 0.35 * near) * glow * flash;
-  vec3 panel = vec3(0.027, 0.047, 0.067) + color * 0.07;
-  gl_FragColor = vec4(mix(panel, lit, body * on), 1.0);
+  vec3 lit = pow(color, vec3(0.86)) * 1.1 * shimmer * (1.0 + 0.16 * wave + 0.35 * near) * glow;
+  lit = mix(lit * (1.0 + 0.8 * uPower.z), vec3(1.0, 0.95, 0.93) * glow, uPower.z * uPower.z);
+  vec3 led = mix(vec3(0.045, 0.06, 0.075), lit, inside) + vec3(1.0, 0.36, 0.42) * front * glow;
+  vec3 panel = vec3(0.027, 0.047, 0.067) + color * 0.07 * inside;
+  gl_FragColor = vec4(mix(panel, led, body), 1.0);
 }`;
 
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
@@ -140,6 +147,12 @@ export function LedImage({ src, focus = [0.5, 0.5], eyes = [], cell = 5, classNa
       if (still) draw(performance.now());
     }
 
+    function power(t: number) {
+      const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 4);
+      const heat = t < 0.45 ? 1 : Math.pow(1 - Math.min(1, (t - 0.45) / 0.65), 2);
+      return [ease((t - 0.15) / 0.2), ease((t - 0.45) / 0.55), heat] as const;
+    }
+
     function blinkAt(t: number) {
       const cycle = t % 5.2;
       const one = 1 - Math.min(1, Math.abs(cycle - 0.12) / 0.09);
@@ -151,9 +164,9 @@ export function LedImage({ src, focus = [0.5, 0.5], eyes = [], cell = 5, classNa
       const t = (now - start) / 1000;
       pointer.value += (pointer.target - pointer.value) * 0.12;
       gl!.uniform1f(u("uTime"), still ? 0 : t);
-      gl!.uniform1f(u("uReveal"), still ? 2 : Math.min(2, t / 1.5));
+      gl!.uniform3f(u("uPower"), ...(still ? ([1, 1, 0] as const) : power(t)));
       gl!.uniform3f(u("uPointer"), pointer.x, pointer.y, still ? 0 : pointer.value);
-      gl!.uniform1f(u("uBlink"), still || t < 2 ? 0 : blinkAt(t));
+      gl!.uniform1f(u("uBlink"), still || t < 1.1 ? 0 : blinkAt(t - 1.1));
       gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
     }
 
@@ -204,7 +217,7 @@ export function LedImage({ src, focus = [0.5, 0.5], eyes = [], cell = 5, classNa
       {mode === "image" ? (
         <img src={src} alt="" className="absolute inset-0 size-full object-cover" style={{ objectPosition: `${focus[0] * 100}% ${focus[1] * 100}%` }} />
       ) : (
-        <canvas ref={canvasRef} aria-hidden className={`absolute inset-0 size-full transition-opacity duration-500 ${mode === "led" ? "opacity-100" : "opacity-0"}`} />
+        <canvas ref={canvasRef} aria-hidden className={`absolute inset-0 size-full ${mode === "led" ? "opacity-100" : "opacity-0"}`} />
       )}
     </div>
   );
