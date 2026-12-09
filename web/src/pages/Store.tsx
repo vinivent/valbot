@@ -1,7 +1,7 @@
 import { Moon } from "lucide-react";
 import { motion } from "motion/react";
 import { type CSSProperties, useState } from "react";
-import { HOUSE_MESH, Mesh, rarityText } from "../components/Mesh";
+import { rarityText } from "../components/Mesh";
 import { RankPlate } from "../components/Player";
 import { StoreSkinCard, WeaponImage } from "../components/SkinCard";
 import { Countdown, ErrorPanel, Price, RiotDisconnected, SectionHeader, Skeleton } from "../components/ui";
@@ -17,15 +17,14 @@ function AccountBanner({ overview }: { overview: Overview }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.6 }}
-      className="chamfer relative mb-12 overflow-hidden"
+      className="chamfer relative mb-12 overflow-hidden bg-night-850 ring-1 ring-bone/8 ring-inset"
       style={{ "--cut": "28px" } as CSSProperties}
     >
-      <Mesh colors={HOUSE_MESH.colors} base={HOUSE_MESH.base} />
       {overview.card?.wide && (
         <img
           src={overview.card.wide}
           alt=""
-          className="absolute inset-y-0 right-0 h-full w-full object-cover object-right opacity-70 [mask-image:linear-gradient(to_left,black_25%,transparent_75%)] sm:w-2/3"
+          className="absolute inset-y-0 right-0 h-full w-full object-cover object-right opacity-80 [mask-image:linear-gradient(to_left,black_25%,transparent_75%)] sm:w-2/3"
         />
       )}
       <div className="absolute inset-0 bg-linear-to-r from-night-900/80 via-night-900/30 to-transparent" />

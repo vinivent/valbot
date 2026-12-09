@@ -311,7 +311,7 @@ function Board({ match, viewer }: { match: MatchDetail; viewer: ScoreRow | null 
   return (
     <section aria-labelledby="placar" className="mt-12">
       <SectionHeader title={match.mode === "solo" ? "Classificação" : "Placar"} id="placar" />
-      <div className="grid items-start gap-5 xl:grid-cols-2">
+      <div className={`grid items-start gap-5 ${match.teams.length > 1 ? "xl:grid-cols-2" : ""}`}>
         {match.teams.map((team, i) => (
           <TeamTable
             key={i}

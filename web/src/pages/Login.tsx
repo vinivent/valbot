@@ -1,7 +1,7 @@
 import { ArrowLeft, Download, ExternalLink, KeyRound, Link2, PlugZap } from "lucide-react";
 import { motion } from "motion/react";
 import { type CSSProperties, type FormEvent, type ReactNode, useState } from "react";
-import { HOUSE_MESH, Mesh } from "../components/Mesh";
+import { GrainField } from "../components/GrainField";
 import { Mark } from "../components/Shell";
 import { Button } from "../components/ui";
 import { extensionVersion, invalidate, request, startRiotLogin } from "../lib/api";
@@ -193,8 +193,8 @@ export function LoginPage() {
   );
 
   return (
-    <div className="relative grid min-h-dvh place-items-center overflow-hidden px-4 py-10">
-      <Mesh colors={HOUSE_MESH.colors} base={HOUSE_MESH.base} seed="entrar" className="opacity-75" />
+    <div className="relative isolate grid min-h-dvh place-items-center overflow-hidden px-4 py-10">
+      <GrainField />
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}

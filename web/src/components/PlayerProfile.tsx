@@ -4,7 +4,6 @@ import type { CSSProperties, ReactNode } from "react";
 import { type Accolade, type MasteryEntry, matchApi, type PlayerMatch, type Profile, prefetch } from "../lib/api";
 import { formatNumber, formatPercent, formatRatio, plural, timeAgo } from "../lib/format";
 import { Link } from "../lib/router";
-import { HOUSE_MESH, Mesh } from "./Mesh";
 import { RankPlate } from "./Player";
 import { SectionHeader } from "./ui";
 
@@ -27,15 +26,14 @@ function Hero({ profile, actions }: { profile: Profile; actions?: ReactNode }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.6 }}
-      className="chamfer relative overflow-hidden"
+      className="chamfer relative overflow-hidden bg-night-850 ring-1 ring-bone/8 ring-inset"
       style={{ "--cut": "28px" } as CSSProperties}
     >
-      <Mesh colors={HOUSE_MESH.colors} base={HOUSE_MESH.base} />
       {profile.card?.wide && (
         <img
           src={profile.card.wide}
           alt=""
-          className="absolute inset-y-0 right-0 h-full w-full object-cover object-right opacity-60 [mask-image:linear-gradient(to_left,black_20%,transparent_70%)] sm:w-2/3"
+          className="absolute inset-y-0 right-0 h-full w-full object-cover object-right opacity-75 [mask-image:linear-gradient(to_left,black_20%,transparent_70%)] sm:w-2/3"
         />
       )}
       <div className="absolute inset-0 bg-linear-to-r from-night-900/80 via-night-900/30 to-transparent" />
