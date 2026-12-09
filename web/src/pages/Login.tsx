@@ -24,6 +24,14 @@ const COPY = {
 
 const label = "text-[13px] font-600 tracking-[0.1em] text-bone-dim uppercase";
 
+const MIN_EXTENSION = [2, 1, 0];
+
+function outdated(version: string) {
+  const parts = version.split(".").map(Number);
+  const i = MIN_EXTENSION.findIndex((n, k) => (parts[k] || 0) !== n);
+  return i !== -1 && (parts[i] || 0) < (MIN_EXTENSION[i] ?? 0);
+}
+
 function Field({ id, icon, error, children }: { id: string; icon: ReactNode; error: boolean; children: ReactNode }) {
   return (
     <div id={`${id}-campo`} className={`chamfer-sm flex h-12 items-center bg-night-800 ring-inset focus-within:ring-2 focus-within:ring-red ${error ? "ring-2 ring-red" : "ring-1 ring-bone/12"}`}>
@@ -47,18 +55,22 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
-function ExtensionHelp() {
+function ExtensionHelp({ old }: { old: string | null }) {
   return (
-    <details className="group border-t border-bone/8 pt-5">
+    <details className="group border-t border-bone/8 pt-5" open={!!old}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px] text-bone [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-2.5">
           <PlugZap className="size-[18px] text-bone-soft" aria-hidden />
-          Melhor com a extensão do valbot
+          {old ? "Atualize a extensão do valbot" : "Melhor com a extensão do valbot"}
         </span>
         <span className="shrink-0 text-[13px] whitespace-nowrap text-bone-soft underline decoration-bone/30 underline-offset-4 group-open:hidden">Ver como</span>
       </summary>
       <div className="mt-4 text-[14px] leading-relaxed text-bone-soft">
-        <p>No Chrome, Edge ou Brave do computador, a extensão leva a sessão da Riot sozinha: entrar vira um clique e o acesso dura semanas, não 1 hora.</p>
+        <p>
+          {old
+            ? `A versão instalada (${old}) não entra mais. Remova ela em chrome://extensions e instale a nova; enquanto isso, entre pelos passos acima.`
+            : "No Chrome, Edge ou Brave do computador, a extensão leva a sessão da Riot sozinha: entrar vira um clique e o acesso dura semanas, não 1 hora."}
+        </p>
         <a
           href="/valbot-extensao.zip"
           download
@@ -148,7 +160,9 @@ function TokenLogin() {
 export function LoginPage() {
   const search = useSearch();
   const mode = search.has("adicionar") ? "adicionar" : search.has("renovar") ? "renovar" : "entrar";
-  const extension = extensionVersion();
+  const installed = extensionVersion();
+  const old = installed && outdated(installed) ? installed : null;
+  const extension = old ? null : installed;
   const [opened, setOpened] = useState(false);
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState<"riot" | "colar" | null>(null);
@@ -268,7 +282,7 @@ export function LoginPage() {
 
         {(!extension || mode === "entrar") && (
           <div className="mt-8 flex flex-col gap-5">
-            {!extension && <ExtensionHelp />}
+            {!extension && <ExtensionHelp old={old} />}
             {mode === "entrar" && (
               <div className="border-t border-bone/8 pt-5">
                 <TokenLogin />

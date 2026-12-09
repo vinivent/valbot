@@ -1,218 +1,58 @@
-# valbot
+<p align="center">
+  <img src="web/src/assets/valbot-mark.png" width="88" alt="">
+</p>
 
-Bot pessoal de Valorant que fala pelo chat do OpenBot:
+<h1 align="center">valbot</h1>
 
-- **Loja diária**: as 4 skins do dia e o Mercado Noturno, com preço.
-- **Skins favoritas**: `/fav <skin>` e aviso quando uma favorita aparece na loja.
-- **Análise da partida**: na seleção de agentes, elo e histórico recente de cada aliado, com alerta de risco
-  (troll ou feeder recente, saiu no meio, subiu de elo agora, sequência, possível smurf).
-- **Plataforma web** em `https://valbot.vinivent.dev`: loja com as imagens e a contagem, pacote em destaque, Mercado
-  Noturno, página de cada skin (variantes e vídeos dos níveis e das variantes), favoritas com o catálogo de Premium pra cima que ainda pode cair na loja (sem edições limitadas, Champions, VCT nem passe)
-  (busca, raridade, cor e paleta), coleção por arma e o histórico
-  das partidas analisadas. Pra entrar: `/painel` no chat (link de uso único) ou o `VALBOT_TOKEN`.
-- **Perfil** (`/perfil`, clicando no seu nome): rank atual com RR, pico da carreira com o ato, resumo da carreira,
-  accolades, maestria de agente e as últimas 8 partidas. `/jogador/:puuid` mostra o mesmo de outra pessoa.
-- **Partida** (clicando numa partida do perfil, `/perfil/partida/:id` ou `/jogador/:puuid/partida/:id`): placar
-  final, os dois times com agente, elo na época, K/D/A, ACS, ADR e HS, e os rounds (quem ganhou e como). Mata-mata
-  vira classificação. Nome só aparece de quem é você, do grupo do jogador ou seu amigo; o resto aparece pelo agente,
-  como no jogo, e o valbot nem consulta o nome de quem não conhece.
-- **Amigos** (`/amigos`): quem está online e fazendo o quê (fila, seleção, partida com placar), rank, RR e pico de
-  cada um, perfil completo e conversa pelo chat da Riot.
-- **Grupo** (botão no topo): quem está no seu grupo, o modo, se está na fila, e iniciar ou sair da fila. Só funciona
-  com o VALORANT aberto no PC.
+<p align="center">
+  Sua loja do Valorant, suas favoritas e suas partidas num site só.
+  <br><br>
+  <a href="https://valbot.vinivent.dev"><b>Abrir o valbot</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/vinivent/valbot/releases/latest"><b>Baixar a extensão</b></a>
+</p>
 
-Os nomes das skins ficam em inglês; a busca aceita o nome em português também.
+<br>
 
-Contexto e decisões: doc "Valorant Bot — Contexto do Projeto".
+## O que tem
 
-## Como funciona
+- **Loja do dia**: as 4 skins, o pacote em destaque, o Mercado Noturno e a contagem até a loja virar.
+- **Favoritas**: marque as skins que você quer e veja na hora quando uma cair na sua loja.
+- **Coleção**: tudo o que você já tem, separado por arma.
+- **Perfil**: rank, pico da carreira, maestria de agente, accolades e as últimas partidas.
+- **Partidas**: placar, rounds e o desempenho de cada um. Quem joga no modo anônimo continua anônimo.
+- **Amigos**: quem está online e jogando o quê, com conversa pelo chat da Riot.
+- **Várias contas**: main e smurf no mesmo login, cada uma com as suas favoritas.
 
-```
- PC (Windows)                       VPS                                   OpenBot (na VPS)
- valbot-agent.exe                   valbot (Docker, 127.0.0.1:8787)       agente "Valorant"
-   lê o lockfile                      ← Caddy: valbot.vinivent.dev  ←───── skill: GET /store, /favs, /match
-   vê PREGAME na API local  ─POST /pregame→ analisa os aliados
-   (127.0.0.1, sem polling na Riot)          └── webhook assinado ───────→ rotina "Partida encontrada"
-                                                                          rotina agendada "Loja diária" → GET /store
-```
+## Como entrar
 
-- **VPS** guarda o cookie da Riot (nunca a senha), renova o token sozinha e atende a loja e as favoritas com o PC desligado.
-- **Agente do PC** só lê a API local do client. Quando você entra na seleção de agentes, manda os tokens do client
-  (valem 1h) pra VPS. Assim a análise da partida funciona mesmo se o cookie da VPS expirar.
-- **OpenBot** é a interface: a skill ensina o agente a chamar a API, uma rotina agendada manda a loja e uma rotina
-  webhook recebe a análise da partida.
+1. Abra [valbot.vinivent.dev](https://valbot.vinivent.dev) e clique em **Entrar com a Riot**.
+2. Faça login na página oficial da Riot. Sua senha nunca passa pelo valbot.
 
-Stack: Node 24 rodando TypeScript direto, `node:sqlite` pro cache, as favoritas e as partidas. Zero dependência em
-runtime. O site (`web/`) é React + Vite + Tailwind + motion; o Docker gera o build e o servidor Node serve os arquivos.
+Com a extensão, entrar é um clique e o acesso dura semanas. Sem ela, você cola no site o endereço em que a Riot parou e o acesso dura 1 hora.
 
-## Subir na VPS
+## Instalar a extensão
+
+Funciona no Chrome, Edge e Brave do computador.
+
+1. Baixe o `valbot-extensao.zip` na [última versão](https://github.com/vinivent/valbot/releases/latest) e descompacte.
+2. Abra `chrome://extensions` (no Edge, `edge://extensions`; no Brave, `brave://extensions`).
+3. Ligue o **Modo do desenvolvedor**.
+4. Clique em **Carregar sem compactação** e escolha a pasta `valbot-extensao`.
+
+A extensão só conversa com o valbot e só age depois que você clica em entrar por lá.
+
+## Rodar o seu
+
+Node 24 sem dependências em runtime, React + Vite no site e SQLite pra guardar tudo.
 
 ```sh
-git clone git@github.com:vinivent/valbot.git ~/valbot && cd ~/valbot
-cp .env.example .env
-sed -i "s/^VALBOT_TOKEN=.*/VALBOT_TOKEN=$(openssl rand -hex 32)/" .env
+cp .env.example .env   # gere o VALBOT_TOKEN com: openssl rand -hex 32
 docker compose up -d --build
-curl -s 127.0.0.1:8787/health
 ```
 
-DNS: registro `A` de `valbot.vinivent.dev` pra IP da VPS. Caddy (`/etc/caddy/Caddyfile`):
+Login, API, bot do chat e agente do PC estão na [documentação técnica](docs/TECNICO.md).
 
-```
-valbot.vinivent.dev {
-	encode zstd gzip
-	reverse_proxy 127.0.0.1:8787
-}
-```
+<br>
 
-Atualizar: `git pull && docker compose up -d --build`.
-
-## Login da Riot
-
-A senha não vai pra VPS. A pessoa entra na página da própria Riot e o valbot só recebe a sessão. A Riot recusa
-janelas controladas por programa (responde "usuário ou senha incorretos"), por isso o login acontece no navegador
-de verdade.
-
-Qualquer conta da Riot pode entrar no site. Cada pessoa vira um usuário com uma ou mais contas (main e smurf), troca
-de conta pelo menu do cabeçalho e tem as favoritas separadas por conta. As credenciais da Riot ficam na tabela
-`accounts`, cifradas (AES-256-GCM) com uma chave derivada do `VALBOT_TOKEN`: trocar o token desconecta todas.
-
-**Com a extensão (Chrome, Edge ou Brave do computador):** o botão "Entrar com a Riot" abre o login da Riot com um
-`state` assinado que vale 15 minutos (`vb1.…`) e grava esse `state` no cookie `vb_login` do site. A Riot volta pra
-`playvalorant.com/opt_in#…&state=vb1.…`; a extensão confere que o `state` é o mesmo do cookie `vb_login` daquele
-navegador (senão não manda nada), manda os cookies de `auth.riotgames.com` pra `POST /api/login/riot` e leva a aba
-pra `/entrar/riot?ticket=…`. O ticket só vale no navegador que tem o cookie daquele `state`, então um link de login
-mandado por outra pessoa não entra na conta de ninguém. A sessão renova sozinha e dura semanas: a cada renovação a
-Riot gira os cookies e o valbot guarda os novos.
-
-**O que cada login enxerga:** a sessão do site lembra quais contas foram provadas naquele navegador. Entrar com uma
-conta abre só ela, mesmo que o usuário tenha outras; as outras aparecem quando a pessoa adiciona cada uma ali. Só a
-sessão do dono (`VALBOT_TOKEN` ou `/painel`) vê todas as contas dele e as partidas. Quem prova uma conta que estava
-em outro usuário leva a conta, mas com as próprias credenciais: os cookies de outra pessoa nunca mudam de dono, e
-conta do dono não sai do dono. Tentativas de login são limitadas por IP.
-
-"Adicionar outra conta" manda `prompt=login`, então a Riot pede login mesmo se o navegador já estiver logado.
-
-**Instalar a extensão:** o site oferece o `valbot-extensao.zip` (gerado com `npm run extension` a partir de
-`extension/`). Descompacte, abra `chrome://extensions` (no Edge, `edge://extensions`), ligue o **Modo do
-desenvolvedor**, clique em **Carregar sem compactação** e escolha a pasta `valbot-extensao`. A extensão não guarda
-segredo: ela só conversa com `valbot.vinivent.dev`.
-
-**Sem extensão (celular, outros navegadores):** a pessoa abre o login da Riot numa aba nova, copia o endereço da
-página em que a Riot parou (`https://playvalorant.com/opt_in#access_token=…`) e cola no site
-(`POST /api/login/token`). Esse jeito vale 1 hora, que é quanto dura o token; depois é só entrar de novo.
-
-**Conta do bot:** é a primeira conta do usuário dono (quem entra com o `VALBOT_TOKEN` ou pelo `/painel`). O `/login`
-do chat manda o link `/entrar?renovar`: o dono clica em entrar, faz o login da Riot, e quando uma conta do dono
-renova o bot fica sabendo pelo `/login/status`. Plano B: copie o
-header `Cookie` da requisição `authorize` na aba Rede do DevTools e rode
-`docker compose exec valbot node src/cli.ts login` na VPS. O cookie antigo em `kv.riot_cookies` vira a conta do
-dono sozinho no primeiro boot, e as favoritas antigas vão com ele.
-
-## OpenBot
-
-O setup é feito pelo próprio chat, sem copiar segredo:
-
-1. Em qualquer agente que você já tem (ex.: Tintin), peça pra criar o agente "Valorant" (`openbot.create_agent`).
-2. No chat do Valorant, cole a mensagem de setup (abaixo). O agente:
-   - pede o `VALBOT_TOKEN` num formulário seguro (`openbot.request_api_key`), sem o token aparecer no chat;
-   - baixa a skill em `GET /skill` e cria a skill `valorant`;
-   - cria a rotina agendada **Loja diária** (21:05, a loja vira às 21h de Brasília);
-   - cria a rotina webhook **Partida encontrada** (evento `valorant.pregame`);
-   - depois que você aperta **Give the signing secret to Valorant** no card do webhook, registra URL e segredo no
-     valbot (`PUT /openbot/webhook`), que manda uma mensagem de teste pela rotina.
-
-Reserva: `OPENBOT_WEBHOOK_URL` e `OPENBOT_WEBHOOK_SECRET` no `.env` da VPS valem quando nada foi registrado pela API.
-
-## Agente do PC (Windows)
-
-```sh
-npm run agent:build   # gera dist/valbot-agent.exe (precisa do Bun)
-```
-
-Coloque o `valbot-agent.exe` numa pasta com um `valbot-agent.json` (modelo em `valbot-agent.example.json`):
-
-```json
-{ "url": "https://valbot.vinivent.dev", "token": "o VALBOT_TOKEN" }
-```
-
-Rode o exe. Pra abrir junto com o Windows, crie um atalho dele em `shell:startup`. A janela mostra o estado
-(`MENUS`, `PREGAME`, `INGAME`) e a análise que foi enviada.
-
-## Plataforma web
-
-- Entrar: "Entrar com a Riot" em `/entrar` (veja Login da Riot). O dono também entra pelo `/painel` do chat (link
-  de uso único, vale 10 min) ou colando o `VALBOT_TOKEN`. A sessão é um cookie assinado com o id do usuário e uma
-  chave derivada do token, vale 30 dias; a conta ativa fica no cookie `vb_conta`. Trocar o token derruba todas.
-- Análise de pré-jogo (`/partidas`), o chat do OpenBot e o agente do PC são só do dono. Amigos, grupo, perfil,
-  loja, coleção e favoritas funcionam pra qualquer conta.
-- Preço de skin só aparece quando ela está na sua loja: a Riot tirou do ar a rota que dava o preço de todas.
-- Rotas do site (`/`, `/favoritas`, `/colecao`, `/partidas`, `/perfil`, `/amigos`, `/jogador/:puuid`, `/skin/:id`,
-  `/entrar`) e `/api/*` aceitam o cookie; `/api/*` também aceita o Bearer. Pedidos que mudam algo pelo cookie precisam
-  vir do próprio site (Origin).
-- Amigos e mensagens usam o chat da Riot (XMPP) com a sessão da VPS. A conexão abre quando você abre a página e fecha
-  depois de 3 minutos sem uso. Ela entra com presença `offline`, então você não aparece online por causa do site.
-  Mensagem só vai pra quem está na sua lista de amigos, até 500 caracteres e 10 por minuto.
-- O grupo vem da API do jogo (`glz`), que só responde com o VALORANT aberto. A tela consulta a cada 4 s enquanto está
-  aberta. Iniciar, sair e trocar o modo só funcionam pro dono do grupo.
-
-## API
-
-Todas as rotas, menos `/health` e as do site, pedem `Authorization: Bearer $VALBOT_TOKEN`.
-
-| Rota | O que faz |
-| --- | --- |
-| `GET /health` | `{ ok: true }` |
-| `GET /store` | Loja do dia + Mercado Noturno. `text` vem pronto pro chat; `favoritesFound` lista favoritas na loja. |
-| `GET /favs` | Lista as favoritas. |
-| `POST /favs` `{query}` | Busca a skin (pt-BR ou inglês). Uma só: salva (`added`). Várias: devolve `candidates`. |
-| `DELETE /favs` `{query}` | Tira uma favorita. |
-| `GET /match` | Analisa a seleção de agentes atual com a sessão da VPS. |
-| `POST /pregame` `{puuid, accessToken, entitlementsToken}` | Usado pelo agente do PC. Analisa e dispara o webhook do OpenBot uma vez por partida. |
-| `POST /login/request` | Devolve o `link` (`/entrar?renovar`) e marca o login como pendente. |
-| `GET /login/status` | `status` (`idle` ou `pending`), `account` depois do login, ou `error`. |
-| `POST /cookie` `{cookie}` | Extensão antiga (com token). Salva o cookie na conta do dono, testa e devolve `account`. |
-| `GET /skill` | O `openbot/SKILL.md`, pro agente do OpenBot criar a skill. |
-| `PUT /openbot/webhook` `{url, secret}` | Registra a rotina webhook do OpenBot e manda um teste por ela. |
-| `POST /panel/link` | Link de acesso único pro site (10 min), usado pelo `/painel` do chat. |
-| `GET /api/overview`, `/api/store`, `/api/skins`, `/api/skins/:id`, `/api/favs`, `/api/collection`, `/api/matches` | Dados do site. |
-| `POST /api/favs` `{uuid}`, `DELETE /api/favs/:uuid` | Favoritar e desfavoritar pelo site, na conta ativa. |
-| `POST /api/login/start` `{add}` | Abre um login: devolve a `url` da Riot e grava o cookie `vb_login`. Sem sessão. |
-| `POST /api/login/riot` `{state, cookie}` | Usado pela extensão. Testa a sessão na Riot e devolve `next` (`/entrar/riot?ticket=…`). Sem sessão. |
-| `POST /api/login/token` `{url}` | Login colado: o endereço final da Riot. Vale 1 hora. Sem sessão, só do próprio site. |
-| `GET /api/me` | Usuário, se é o dono, conta ativa e contas (`expiresAt` nas de 1 hora). |
-| `PUT /api/accounts/active` `{puuid}`, `DELETE /api/accounts/:puuid` | Troca a conta ativa e tira uma conta. |
-| `GET /api/profile`, `GET /api/players/:puuid` | Perfil: rank, pico, carreira, accolades, maestria e últimas partidas. |
-| `GET /api/match/:id?player=<puuid>` | Placar de uma partida do ponto de vista do jogador (padrão: você): times, rounds e nomes só de quem pode aparecer. |
-| `GET /api/friends` | Amigos com presença, atividade, rank e pico (abre o chat da Riot). |
-| `GET /api/friends/:puuid/messages`, `POST` `{text}` | Conversa com um amigo e envio de mensagem. |
-| `GET /api/party` | Grupo atual (`open: false` com o jogo fechado). |
-| `POST /api/party/queue/start`, `POST /api/party/queue/stop`, `PUT /api/party/queue` `{queueId}` | Fila do grupo (só o dono). |
-| | `/api/skins` só traz skins Premium, Exclusive e Ultra com animação, cada uma com a paleta lida da imagem (`src/palette.ts`, guardada na tabela `palettes`). `pending` conta as que ainda estão sendo lidas logo depois do deploy. |
-
-## Desenvolvimento
-
-```sh
-npm install        # só o typecheck (typescript, @types/node)
-npm test
-npm run typecheck
-VALBOT_TOKEN=dev npm start
-
-cd web && npm install && cd ..
-npm run web:dev    # site em localhost:5173, com /api indo pra VPS com o token do valbot-agent.json
-npm run web:build  # gera web/dist, que o servidor serve
-```
-
-Os limites da análise ficam em `LIMITS`, em [`src/match.ts`](src/match.ts). São um chute inicial: calibrar com partidas reais.
-
-Organização do servidor: [`src/main.ts`](src/main.ts) só monta as peças. `src/http/` tem o roteador, sessões, acesso e
-arquivos do site; `src/routes/` tem as rotas por área (público, site, social, bot); os serviços (`dashboard`,
-`profile`, `friends`, `party`, `pregame`) recebem as dependências por parâmetro. `src/riot/` fala com a Riot: `api.ts`
-(HTTP), `xmpp.ts` + `chat.ts` (chat) e `presence.ts` (presença, usada também pelo agente do PC).
-
-## Riscos
-
-A API do client não é oficial e vai contra os termos da Riot, que tolera esse uso há anos, sem garantia. Por isso:
-jogador em modo anônimo nunca é consultado, a VPS não faz polling (a detecção é pela API local do PC), partidas antigas
-ficam em cache pra sempre e o histórico recente por 5 minutos (cerca de 20 requisições por análise). O perfil
-guarda cada partida resumida pra sempre e o MMR por 3 minutos; o primeiro perfil de alguém custa umas 13 requisições,
-os seguintes quase nada.
+<sub>O valbot não é endossado pela Riot Games e não reflete a visão nem a opinião da Riot Games ou de qualquer pessoa oficialmente envolvida na produção ou no gerenciamento das propriedades da Riot Games. Riot Games e todas as propriedades associadas são marcas comerciais ou marcas registradas da Riot Games, Inc. O valbot usa a API não oficial do client: use por sua conta e risco.</sub>

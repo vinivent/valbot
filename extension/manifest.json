@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "valbot · login da Riot",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Depois que você entra na Riot pelo botão do valbot, leva a sessão de volta pro valbot. A senha nunca sai da página da Riot.",
   "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
   "action": { "default_title": "valbot", "default_icon": { "16": "icon16.png", "32": "icon32.png" } },
-  "permissions": ["cookies", "webNavigation", "scripting"],
+  "permissions": ["cookies", "webNavigation"],
   "host_permissions": ["https://*.riotgames.com/*", "https://playvalorant.com/*", "https://www.playvalorant.com/*", "https://valbot.vinivent.dev/*"],
   "background": { "service_worker": "background.js", "type": "module" },
   "content_scripts": [{ "matches": ["https://valbot.vinivent.dev/*"], "js": ["marker.js"], "run_at": "document_start" }]
