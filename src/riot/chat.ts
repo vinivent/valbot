@@ -9,6 +9,7 @@ export type GamePresence = { product: string; status: string | null; since: numb
 export type ContactPresence = { show: string; games: GamePresence[] };
 export type ChatMessage = { id: string; from: string; to: string; body: string; at: number };
 export type ChatSnapshot = { me: string; contacts: (Contact & { presence: ContactPresence | null })[] };
+type SelfListener = (presence: ContactPresence | null) => void;
 
 const PAS_URL = "https://riot-geo.pas.si.riotgames.com/pas/v1/service/chat";
 const CONFIG_URL = "https://clientconfig.rpg.riotgames.com/api/v1/config/player?app=Riot%20Client";
@@ -17,6 +18,8 @@ const IDLE_MS = 3 * 60_000;
 const PRESENCE_SETTLE_MS = 700;
 const PRESENCE_MAX_WAIT_MS = 2_500;
 const HISTORY_SIZE = 60;
+const RECONNECT_MIN_MS = 5_000;
+const RECONNECT_MAX_MS = 10 * 60_000;
 
 const bareId = (jid: string | undefined): string => (jid ?? "").split("/")[0]!.split("@")[0]!;
 
@@ -130,6 +133,9 @@ export class RiotChat {
   #connecting: Promise<XmppConnection> | null = null;
   #state = new ChatState();
   #idle: NodeJS.Timeout | null = null;
+  #selfListeners = new Set<SelfListener>();
+  #retry: NodeJS.Timeout | null = null;
+  #backoff = RECONNECT_MIN_MS;
 
   constructor(session: () => Promise<Session>) {
     this.#session = session;
@@ -180,6 +186,39 @@ export class RiotChat {
     this.#connection?.close();
   }
 
+  watchSelf(listener: SelfListener): void {
+    this.#selfListeners.add(listener);
+    if (this.#idle) clearTimeout(this.#idle);
+    this.#stay();
+  }
+
+  unwatchSelf(): void {
+    this.#selfListeners.clear();
+    if (this.#retry) clearTimeout(this.#retry);
+    this.#retry = null;
+    this.close();
+  }
+
+  #stay(): void {
+    if (!this.#selfListeners.size || this.#retry) return;
+    this.#ready()
+      .then(() => (this.#backoff = RECONNECT_MIN_MS))
+      .catch((error: Error) => {
+        console.error("[chat]", error.message);
+        this.#retry = setTimeout(() => {
+          this.#retry = null;
+          this.#stay();
+        }, this.#backoff);
+        this.#retry.unref();
+        this.#backoff = Math.min(this.#backoff * 2, RECONNECT_MAX_MS);
+      });
+  }
+
+  #emitSelf(state: ChatState): void {
+    const presence = mergePresences(state.presences.get(state.me));
+    for (const listener of this.#selfListeners) listener(presence);
+  }
+
   async #ready(): Promise<XmppConnection> {
     this.#touch();
     if (this.#connection && !this.#connection.closed) return this.#connection;
@@ -189,6 +228,7 @@ export class RiotChat {
 
   #touch(): void {
     if (this.#idle) clearTimeout(this.#idle);
+    if (this.#selfListeners.size) return;
     this.#idle = setTimeout(() => this.close(), IDLE_MS);
     this.#idle.unref();
   }
@@ -201,7 +241,15 @@ export class RiotChat {
     state.me = bareId(connection.jid) || session.puuid;
     connection.onStanza((el) => this.#receive(connection, state, el));
     connection.onClose(() => {
-      if (this.#connection === connection) this.#connection = null;
+      if (this.#connection !== connection) return;
+      this.#connection = null;
+      if (!this.#selfListeners.size) return;
+      for (const listener of this.#selfListeners) listener(null);
+      this.#retry ??= setTimeout(() => {
+        this.#retry = null;
+        this.#stay();
+      }, RECONNECT_MIN_MS);
+      this.#retry.unref();
     });
     try {
       const roster = await connection.iq("get", `<query xmlns="jabber:iq:riotgames:roster" last_state="true"/>`);
@@ -214,11 +262,15 @@ export class RiotChat {
     }
     this.#state = state;
     this.#connection = connection;
+    this.#emitSelf(state);
     return connection;
   }
 
   #receive(connection: XmppConnection, state: ChatState, el: XmlElement): void {
-    if (el.name === "presence") state.applyPresence(el);
+    if (el.name === "presence") {
+      state.applyPresence(el);
+      if (this.#state === state && bareId(el.attrs.from) === state.me) this.#emitSelf(state);
+    }
     else if (el.name === "message") {
       const message = parseMessage(el);
       if (message) state.record(message);

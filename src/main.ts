@@ -27,18 +27,21 @@ const dashboard = createDashboard(app);
 const sessions = createSessions(config.apiToken);
 const logins = createLogins(config.apiToken);
 const chats = new Map<string, RiotChat>();
-const chat = () => {
-  const puuid = app.currentPuuid();
-  if (!puuid) throw new AuthExpiredError("Nenhuma conta da Riot conectada");
+const chatFor = (puuid: string) => {
   let found = chats.get(puuid);
   if (!found) chats.set(puuid, (found = new RiotChat(() => app.accounts.session(puuid))));
   return found;
+};
+const chat = () => {
+  const puuid = app.currentPuuid();
+  if (!puuid) throw new AuthExpiredError("Nenhuma conta da Riot conectada");
+  return chatFor(puuid);
 };
 const profiles = createProfiles({ db: app.db, content: app.content, api: app.api });
 const friends = createFriends({ chat, profiles, content: app.content });
 const party = createParty({ api: app.api, content: app.content, profiles });
 const scoreboard = createScoreboard({ db: app.db, content: app.content, api: app.api, profiles, friends });
-const pregame = createPregame(app);
+const pregame = createPregame(app, chatFor);
 const platformGuard = platformAccess(config.apiToken);
 
 const handler = createHandler(
@@ -46,7 +49,7 @@ const handler = createHandler(
     publicRoutes(sessions, app.accounts),
     loginRoutes({ app, sessions, logins }),
     accountRoutes({ app, sessions, logins }, platformGuard),
-    platformRoutes(app, dashboard, platformGuard),
+    platformRoutes(app, dashboard, pregame, platformGuard),
     socialRoutes({ profiles, friends, party, scoreboard, login: app.login.get }, platformGuard),
     botRoutes(app, sessions, pregame, bearerOnly(config.apiToken)),
   ],
@@ -58,6 +61,8 @@ app.accounts
   .migrateLegacy()
   .then((account) => account && console.log(`[contas] cookie antigo virou a conta ${account}`))
   .catch((e) => console.error("[contas] não deu pra migrar o cookie antigo:", (e as Error).message));
+
+pregame.watch();
 
 setTimeout(() => dashboard.warmPalettes().catch((e) => console.error("[palette]", (e as Error).message)), PALETTE_WARMUP_DELAY_MS).unref();
 

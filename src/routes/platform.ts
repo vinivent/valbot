@@ -1,12 +1,13 @@
 import type { App } from "../app.ts";
 import type { Dashboard } from "../dashboard.ts";
+import type { Pregame } from "../pregame.ts";
 import { AppError } from "../errors.ts";
 import { addFav, removeFav } from "../favs.ts";
 import { readJson, requireString } from "../http/io.ts";
 import { type Guard, Router } from "../http/router.ts";
 import { currentViewer } from "../viewer.ts";
 
-export function platformRoutes(app: App, dashboard: Dashboard, guard: Guard): Router {
+export function platformRoutes(app: App, dashboard: Dashboard, pregame: Pregame, guard: Guard): Router {
   const me = () => {
     const puuid = app.currentPuuid();
     if (!puuid) throw new AppError("invalid", "Entre com uma conta da Riot primeiro.");
@@ -39,5 +40,6 @@ export function platformRoutes(app: App, dashboard: Dashboard, guard: Guard): Ro
       return dashboard.favorites();
     })
     .get("/api/collection", () => dashboard.collection())
-    .get("/api/matches", () => (currentViewer()?.owner ? dashboard.matches() : { owner: false, matches: [] }));
+    .get("/api/matches", async () => (currentViewer()?.owner ? { ...(await dashboard.matches()), live: pregame.current() } : { owner: false, matches: [], live: null }))
+    .get("/api/live", () => ({ live: currentViewer()?.owner ? pregame.current() : null }));
 }

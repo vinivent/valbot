@@ -26,19 +26,24 @@ Os nomes das skins ficam em inglês; a busca aceita o nome em português também
 ## Como funciona
 
 ```
- PC (Windows)                       VPS                                   OpenBot (na VPS)
- valbot-agent.exe                   VALBOT (Docker, 127.0.0.1:8787)       agente "Valorant"
-   lê o lockfile                      ← Caddy: valbot.vinivent.dev  ←───── skill: GET /store, /favs, /match
-   vê PREGAME na API local  ─POST /pregame→ analisa os aliados
-   (127.0.0.1, sem polling na Riot)          └── webhook assinado ───────→ rotina "Partida encontrada"
-                                                                          rotina agendada "Loja diária" → GET /store
+ Riot                                VPS                                   OpenBot (na VPS)
+ chat da Riot (XMPP)                 VALBOT (Docker, 127.0.0.1:8787)       agente "Valorant"
+   seu status muda pra PREGAME ────→   analisa os aliados e salva     ←──── skill: GET /store, /favs, /match
+                                       site /partidas mostra ao vivo        rotina agendada "Loja diária" → GET /store
+ PC (opcional)
+ valbot-agent.exe ──POST /pregame──→   mesma análise, com os tokens do client
 ```
 
 - **VPS** guarda o cookie da Riot (nunca a senha), renova o token sozinha e atende a loja e as favoritas com o PC desligado.
-- **Agente do PC** só lê a API local do client. Quando você entra na seleção de agentes, manda os tokens do client
-  (valem 1h) pra VPS. Assim a análise da partida funciona mesmo se o cookie da VPS expirar.
-- **OpenBot** é a interface: a skill ensina o agente a chamar a API, uma rotina agendada manda a loja e uma rotina
-  webhook recebe a análise da partida.
+- **Partidas sem depender de nada:** a VPS fica conectada no chat da Riot com cada conta do dono (presença `offline`,
+  ninguém te vê online por isso). O chat manda o seu próprio status em tempo real; quando ele vira seleção de
+  agentes, a VPS pede o id da partida e analisa na hora. Não é polling: é o mesmo aviso que os seus amigos recebem.
+  A conexão cai e volta sozinha (5 s, dobrando até 10 min).
+- **Agente do PC** é opcional: lê a API local do client e manda os tokens dele (valem 1h). Serve quando o cookie da
+  VPS expirou. A análise é a mesma e não repete: cada partida é analisada uma vez só.
+- **OpenBot** é a interface: a skill ensina o agente a chamar a API e uma rotina agendada manda a loja. É a única
+  mensagem que chega sem você pedir; a análise fica no site e o `/match` responde na hora porque ela já está pronta.
+  A rotina webhook "Partida encontrada" não recebe mais nada e pode ser apagada.
 
 Stack: Node 24 rodando TypeScript direto, `node:sqlite` pro cache, as favoritas e as partidas. Zero dependência em
 runtime. O site (`web/`) é React + Vite + Tailwind + motion; o Docker gera o build e o servidor Node serve os arquivos.
@@ -128,7 +133,10 @@ O setup é feito pelo próprio chat, sem copiar segredo:
 
 Reserva: `OPENBOT_WEBHOOK_URL` e `OPENBOT_WEBHOOK_SECRET` no `.env` da VPS valem quando nada foi registrado pela API.
 
-## Agente do PC (Windows)
+## Agente do PC (Windows, opcional)
+
+Não é mais preciso pra análise aparecer: a VPS percebe a seleção de agentes pelo chat da Riot. O agente continua útil
+se o cookie da VPS expirar, porque ele usa os tokens do client aberto.
 
 ```sh
 npm run agent:build   # gera dist/valbot-agent.exe (precisa do Bun)
@@ -171,15 +179,16 @@ Todas as rotas, menos `/health` e as do site, pedem `Authorization: Bearer $VALB
 | `GET /favs` | Lista as favoritas. |
 | `POST /favs` `{query}` | Busca a skin (pt-BR ou inglês). Uma só: salva (`added`). Várias: devolve `candidates`. |
 | `DELETE /favs` `{query}` | Tira uma favorita. |
-| `GET /match` | Analisa a seleção de agentes atual com a sessão da VPS. |
-| `POST /pregame` `{puuid, accessToken, entitlementsToken}` | Usado pelo agente do PC. Analisa e dispara o webhook do OpenBot uma vez por partida. |
+| `GET /match` | A análise da seleção de agentes atual (a que a VPS já fez sozinha; se ainda não fez, faz na hora). |
+| `POST /pregame` `{puuid, accessToken, entitlementsToken}` | Usado pelo agente do PC (opcional). Analisa uma vez por partida e salva; não manda nada pro chat. |
 | `POST /login/request` | Devolve o `link` (`/entrar?renovar`) e marca o login como pendente. |
 | `GET /login/status` | `status` (`idle` ou `pending`), `account` depois do login, ou `error`. |
 | `POST /cookie` `{cookie}` | Extensão antiga (com token). Salva o cookie na conta do dono, testa e devolve `account`. |
 | `GET /skill` | O `openbot/SKILL.md`, pro agente do OpenBot criar a skill. |
 | `PUT /openbot/webhook` `{url, secret}` | Registra a rotina webhook do OpenBot e manda um teste por ela. |
 | `POST /panel/link` | Link de acesso único pro site (10 min), usado pelo `/painel` do chat. |
-| `GET /api/overview`, `/api/store`, `/api/skins`, `/api/skins/:id`, `/api/favs`, `/api/collection`, `/api/matches` | Dados do site. |
+| `GET /api/overview`, `/api/store`, `/api/skins`, `/api/skins/:id`, `/api/favs`, `/api/collection`, `/api/matches` | Dados do site. `/api/matches` traz `live` (conta, estado, partida, analisando). |
+| `GET /api/live` | Só o `live`: o site consulta a cada 8 s pra acender o aviso no menu Partidas. |
 | `POST /api/favs` `{uuid}`, `DELETE /api/favs/:uuid` | Favoritar e desfavoritar pelo site, na conta ativa. |
 | `POST /api/login/start` `{add}` | Abre um login: devolve a `url` da Riot e grava o cookie `vb_login`. Sem sessão. |
 | `POST /api/login/riot` `{state, cookie}` | Usado pela extensão. Testa a sessão na Riot e devolve `next` (`/entrar/riot?ticket=…`). Sem sessão. |
@@ -217,7 +226,8 @@ arquivos do site; `src/routes/` tem as rotas por área (público, site, social, 
 ## Riscos
 
 A API do client não é oficial e vai contra os termos da Riot, que tolera esse uso há anos, sem garantia. Por isso:
-jogador em modo anônimo nunca é consultado, a VPS não faz polling (a detecção é pela API local do PC), partidas antigas
-ficam em cache pra sempre e o histórico recente por 5 minutos (cerca de 20 requisições por análise). O perfil
+jogador em modo anônimo nunca é consultado, a VPS não faz polling (a detecção é pelo status que o chat da Riot empurra), partidas antigas
+ficam em cache pra sempre e o histórico recente por 5 minutos (cerca de 20 requisições por análise). A detecção da
+seleção de agentes usa o chat da Riot, que empurra o status; a VPS só chama a API do jogo quando a seleção começa. O perfil
 guarda cada partida resumida pra sempre e o MMR por 3 minutos; o primeiro perfil de alguém custa umas 13 requisições,
 os seguintes quase nada.

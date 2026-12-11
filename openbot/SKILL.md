@@ -24,7 +24,7 @@ curl -s https://valbot.vinivent.dev/store -H "Authorization: Bearer $TOKEN"
 | `/fav <skin>` | `POST /favs` com `{"query":"<skin>"}` | `added` é o nome salvo. Se `added` for `null`, mostre `candidates` (de `total`) e pergunte qual. |
 | `/unfav <skin>` | `DELETE /favs` com `{"query":"<skin>"}` | `removed` é o nome tirado. Se for `null`, mostre `candidates`. |
 | `/favs` | `GET /favs` | A lista `favs`, um nome por linha. |
-| "analisa minha partida", "quem tá comigo" | `GET /match` | O campo `text`, como veio. |
+| "analisa minha partida", "quem tá comigo" | `GET /match` | O campo `text`, como veio. O VALBOT já analisou sozinho quando a seleção começou, então a resposta é imediata. |
 | `/login`, "reconecta minha conta", "o login expirou" | `POST /login/request` | Veja abaixo. |
 | `/painel`, "abre o site", "link da plataforma" | `POST /panel/link` | Mande o `link` e diga que vale uma vez, por 10 minutos. |
 
@@ -60,8 +60,9 @@ A resposta de erro tem `{"error": "..."}`. Repasse em uma linha.
 ## Rotinas
 
 - **Loja diária** (agendada): chame `GET /store` e mande o `text`, com o destaque de favorita se houver.
-- **Partida encontrada** (webhook, evento `valorant.pregame`): o evento já traz a análise pronta em `data.text`.
-  Mande exatamente esse texto, sem comentar e sem chamar a API. A seleção de agentes dura uns 80 segundos, então seja rápido.
+
+Essa é a única mensagem que o bot manda sem ser chamado. A análise da partida aparece sozinha no site
+(`/partidas`) e o bot só responde quando o usuário pergunta.
 
 ## Como ler a análise
 

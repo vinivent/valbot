@@ -7,6 +7,8 @@ export type Disconnected = { connected: false; login: LoginState };
 export type AccountInfo = { puuid: string; name: string; tag: string; expiresAt: number | null };
 export type Me = { owner: boolean; active: string | null; accounts: AccountInfo[]; loggedOut?: boolean };
 
+export type LiveMatch = { puuid: string; account: string; state: string | null; matchId: string | null; analyzing: boolean; error: string | null; since: number };
+
 export type Swatch = { name: string; hex: string; share: number };
 
 export type SkinSummary = {
@@ -334,6 +336,17 @@ export function usePolling(run: () => unknown, intervalMs: number, enabled = tru
     };
   }, [run, intervalMs, enabled]);
 }
+
+const LIVE_POLL_MS = 8_000;
+
+export function useLive(): LiveMatch | null {
+  const { data: me } = useApi<Me>("/api/me");
+  const { data, reload } = useApi<{ live: LiveMatch | null }>(me?.owner ? "/api/live" : null, LIVE_POLL_MS);
+  usePolling(reload, LIVE_POLL_MS, !!me?.owner);
+  return data?.live ?? null;
+}
+
+export const inPregame = (live: LiveMatch | null | undefined): boolean => !!live && (live.state === "PREGAME" || live.analyzing);
 
 export function useElapsed(since: number | null | undefined): number | null {
   const [now, setNow] = useState(Date.now());

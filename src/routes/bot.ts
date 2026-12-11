@@ -43,10 +43,7 @@ export function botRoutes(app: App, sessions: Sessions, pregame: Pregame, guard:
       removeFav(app.db, bot(), found[0]!.uuid);
       return { removed: found[0]!.name, favs: listFavs(app.db, bot(), await catalog()) };
     })
-    .get("/match", async () => {
-      const api = await app.api();
-      return pregame.analyze(api, await pregame.currentMatchId(api));
-    })
+    .get("/match", () => pregame.forBot())
     .post("/panel/link", ({ req }) => ({ link: `${publicOrigin(req, config.publicUrl)}/entrar?code=${sessions.newCode()}`, expiresInMinutes: 10 }))
     .post("/cookie", async ({ req }) => {
       try {
@@ -78,7 +75,7 @@ export function botRoutes(app: App, sessions: Sessions, pregame: Pregame, guard:
         entitlementsToken: requireString(body, "entitlementsToken"),
       });
       const matchId = optionalString(body, "matchId") ?? (await pregame.currentMatchId(api));
-      const { report, pushed, pushError } = await pregame.analyzeAndPush(api, matchId);
-      return { text: report.text, pushed, pushError };
+      const report = await pregame.analyzeOnce(api, matchId);
+      return { text: report.text, pushed: false, pushError: "a análise fica no site e o bot responde quando você pergunta" };
     });
 }

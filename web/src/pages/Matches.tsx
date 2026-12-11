@@ -1,8 +1,8 @@
-import { CircleCheck, EyeOff, ShieldAlert, ShieldQuestion, TriangleAlert } from "lucide-react";
+import { CircleCheck, EyeOff, LoaderCircle, ShieldAlert, ShieldQuestion, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
 import type { CSSProperties } from "react";
 import { ErrorPanel, PageTitle, Skeleton } from "../components/ui";
-import { type MatchReport, type PlayerReport, useApi } from "../lib/api";
+import { inPregame, type LiveMatch, type MatchReport, type PlayerReport, useApi, usePolling } from "../lib/api";
 import { timeAgo } from "../lib/format";
 import { Link } from "../lib/router";
 
@@ -51,7 +51,46 @@ function Verdict({ players }: { players: PlayerReport[] }) {
   );
 }
 
-function MatchCard({ match, index }: { match: MatchReport; index: number }) {
+const FAST_POLL_MS = 3_000;
+const SLOW_POLL_MS = 10_000;
+
+function LiveTag({ state }: { state: string }) {
+  return (
+    <span className="inline-flex h-6 items-center gap-1.5 bg-red px-2 text-[12px] font-700 tracking-[0.1em] text-night-950 uppercase">
+      <span className="size-1.5 bg-night-950 motion-safe:animate-pulse" aria-hidden />
+      {state === "INGAME" ? "Em jogo" : "Agora"}
+    </span>
+  );
+}
+
+function LivePanel({ live }: { live: LiveMatch }) {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      aria-live="polite"
+      className="chamfer relative overflow-hidden bg-night-850 px-5 py-6 ring-1 ring-red/30 ring-inset sm:px-6"
+      style={{ "--cut": "20px" } as CSSProperties}
+    >
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-linear-to-r from-red/12 to-transparent motion-safe:animate-pulse" aria-hidden />
+      <div className="relative flex items-start gap-4">
+        {live.error ? (
+          <TriangleAlert className="mt-1 size-6 shrink-0 text-[#f5b544]" aria-hidden />
+        ) : (
+          <LoaderCircle className="mt-1 size-6 shrink-0 animate-spin text-red" aria-hidden />
+        )}
+        <div className="min-w-0">
+          <p className="text-[13px] font-600 tracking-[0.1em] text-bone-dim uppercase">Seleção de agentes · {live.account}</p>
+          <h2 className="mt-1 font-display text-[28px] leading-tight font-700 uppercase">{live.error ? "Não deu pra analisar" : "Analisando os aliados"}</h2>
+          <p className="mt-1 text-[15px] text-bone-soft">{live.error ?? "Elo e histórico recente de cada um. Fica pronto em alguns segundos."}</p>
+        </div>
+      </div>
+    </motion.section>
+  );
+}
+
+function MatchCard({ match, index, now }: { match: MatchReport; index: number; now?: string | null }) {
   return (
     <motion.article
       initial={{ opacity: 0, y: 14 }}
@@ -64,6 +103,11 @@ function MatchCard({ match, index }: { match: MatchReport; index: number }) {
         {match.mapImage && <img src={match.mapImage} alt="" className="absolute inset-0 size-full object-cover opacity-60" />}
         <div className="absolute inset-0 bg-linear-to-r from-night-850 via-night-850/70 to-night-850/20" />
         <div className="relative">
+          {now && (
+            <div className="mb-2">
+              <LiveTag state={now} />
+            </div>
+          )}
           <h2 className="font-display text-[36px] leading-none font-700 tracking-[0.02em] uppercase">{match.map}</h2>
           <p className="mt-1.5 text-[14px] text-bone-soft">
             {match.queue}
@@ -112,7 +156,11 @@ function MatchCard({ match, index }: { match: MatchReport; index: number }) {
 }
 
 export function MatchesPage() {
-  const { data, error, loading, reload } = useApi<{ owner: boolean; matches: MatchReport[] }>("/api/matches", 30_000);
+  const { data, error, loading, reload } = useApi<{ owner: boolean; matches: MatchReport[]; live: LiveMatch | null }>("/api/matches", 30_000);
+  const live = data?.live ?? null;
+  usePolling(reload, inPregame(live) ? FAST_POLL_MS : SLOW_POLL_MS, !!data?.owner);
+  const liveReport = live?.matchId ? data?.matches.find((m) => m.matchId === live.matchId) : undefined;
+  const now = (m: MatchReport) => (live && live.matchId === m.matchId && (live.state === "PREGAME" || live.state === "INGAME") ? live.state : null);
 
   return (
     <div>
@@ -133,25 +181,25 @@ export function MatchesPage() {
         <div className="border border-dashed border-bone/12 px-6 py-8">
           <h2 className="font-display text-[24px] leading-tight font-700 uppercase">Análise de pré-jogo é do dono do bot</h2>
           <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-bone-soft">
-            Ela depende do valbot-agent rodando no PC de quem joga. Seu histórico de partidas, com placar e line up, está no{" "}
+            Ela roda nas contas do dono do VALBOT. Seu histórico de partidas, com placar e line up, está no{" "}
             <Link href="/perfil" className="text-bone underline decoration-bone/30 underline-offset-4 transition-colors hover:decoration-bone">
               seu perfil
             </Link>
             .
           </p>
         </div>
-      ) : data?.matches.length ? (
+      ) : data?.matches.length || inPregame(live) ? (
         <div className="flex flex-col gap-6">
-          {data.matches.map((m, i) => (
-            <MatchCard key={m.matchId} match={m} index={i} />
+          {live && inPregame(live) && !liveReport && <LivePanel live={live} />}
+          {data?.matches.map((m, i) => (
+            <MatchCard key={m.matchId} match={m} index={i} now={now(m)} />
           ))}
         </div>
       ) : (
         <div className="border border-dashed border-bone/12 px-6 py-8">
           <h2 className="font-display text-[24px] leading-tight font-700 uppercase">Nenhuma partida analisada ainda</h2>
           <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-bone-soft">
-            Deixe o <span className="text-bone">valbot-agent</span> aberto no PC. Quando você entrar na seleção de agentes, a análise chega no chat e fica guardada aqui.
-            Pelo chat também dá: “analisa minha partida”.
+            Quando você entrar na seleção de agentes, a análise aparece aqui sozinha, em alguns segundos. Pelo chat também dá: “analisa minha partida”.
           </p>
         </div>
       )}

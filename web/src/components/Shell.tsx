@@ -1,7 +1,7 @@
 import { LayoutGrid, ShoppingBag, Star, Swords, Users } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
-import { type Disconnected, type Overview, useApi } from "../lib/api";
+import { type Disconnected, inPregame, type Overview, useApi, useLive } from "../lib/api";
 import { formatNumber } from "../lib/format";
 import { Link } from "../lib/router";
 import markUrl from "../assets/valbot-mark.png";
@@ -57,8 +57,19 @@ function useScrolled(): boolean {
   return scrolled;
 }
 
+function LiveDot({ className = "" }: { className?: string }) {
+  return (
+    <span className={`relative flex size-2 ${className}`}>
+      <span className="absolute inset-0 bg-red opacity-70 motion-safe:animate-ping" />
+      <span className="relative size-2 bg-red" />
+      <span className="sr-only">: seleção de agentes agora</span>
+    </span>
+  );
+}
+
 export function Shell({ path, children }: { path: string; children: ReactNode }) {
   const { data } = useApi<Overview | Disconnected>("/api/overview", 5 * 60_000);
+  const live = inPregame(useLive());
   const overview = data?.connected ? data : null;
   const scrolled = useScrolled();
 
@@ -86,6 +97,7 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
                     className={`relative flex items-center px-4 font-display text-[16px] font-600 tracking-[0.08em] uppercase transition-colors duration-150 ${active ? "text-bone" : "text-bone-dim hover:text-bone"}`}
                   >
                     {item.label}
+                    {live && item.href === "/partidas" && <LiveDot className="ml-2" />}
                     {active && (
                       <motion.span layoutId="nav-active" className="absolute inset-x-4 bottom-0 h-[3px] bg-red" transition={{ type: "spring", stiffness: 500, damping: 40 }} />
                     )}
@@ -147,7 +159,10 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
                   className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-500 tracking-[0.04em] uppercase min-[400px]:text-[12px] ${active ? "text-bone" : "text-bone-dim"}`}
                 >
                   {active && <motion.span layoutId="tab-active" className="absolute inset-x-4 top-0 h-[3px] bg-red" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
-                  <Icon className={`size-5 ${active ? "text-red" : ""}`} aria-hidden />
+                  <span className="relative">
+                    <Icon className={`size-5 ${active ? "text-red" : ""}`} aria-hidden />
+                    {live && item.href === "/partidas" && <LiveDot className="absolute -top-1 -right-2" />}
+                  </span>
                   {item.label}
                 </Link>
               );
