@@ -25,7 +25,7 @@ ele vê tudo de forma visual. *(inferido do histórico do projeto)*
 ## Product Purpose
 
 Companheiro pessoal de Valorant: loja diária com aviso de favoritas, coleção, e análise dos aliados na seleção de
-agentes pra decidir se a fila é segura. O site existe pra "ver qual a skin e ter acesso aos dados de forma visual".
+agentes pra decidir se a fila é segura, com o time inimigo entrando quando a partida carrega. O site existe pra "ver qual a skin e ter acesso aos dados de forma visual".
 
 ## Positioning
 

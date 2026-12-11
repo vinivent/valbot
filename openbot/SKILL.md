@@ -1,6 +1,6 @@
 ---
 name: valorant
-description: Loja diária do Valorant, skins favoritas e análise dos aliados na seleção de agentes, pela API do valbot na VPS.
+description: Loja diária do Valorant, skins favoritas e análise da partida (aliados na seleção de agentes, time inimigo quando a partida carrega), pela API do valbot na VPS.
 ---
 
 # Valorant (valbot)
@@ -24,7 +24,7 @@ curl -s https://valbot.vinivent.dev/store -H "Authorization: Bearer $TOKEN"
 | `/fav <skin>` | `POST /favs` com `{"query":"<skin>"}` | `added` é o nome salvo. Se `added` for `null`, mostre `candidates` (de `total`) e pergunte qual. |
 | `/unfav <skin>` | `DELETE /favs` com `{"query":"<skin>"}` | `removed` é o nome tirado. Se for `null`, mostre `candidates`. |
 | `/favs` | `GET /favs` | A lista `favs`, um nome por linha. |
-| "analisa minha partida", "quem tá comigo" | `GET /match` | O campo `text`, como veio. O VALBOT já analisou sozinho quando a seleção começou, então a resposta é imediata. |
+| "analisa minha partida", "quem tá comigo", "quem é o time inimigo" | `GET /match` | O campo `text`, como veio. O VALBOT já analisou sozinho quando a seleção começou, então a resposta é imediata. Com a partida carregada, o texto traz também o bloco "Time inimigo". |
 | `/login`, "reconecta minha conta", "o login expirou" | `POST /login/request` | Veja abaixo. |
 | `/painel`, "abre o site", "link da plataforma" | `POST /panel/link` | Mande o `link` e diga que vale uma vez, por 10 minutos. |
 
@@ -54,7 +54,7 @@ A senha do usuário nunca passa pelo bot nem pela VPS: ele loga na página da pr
 A resposta de erro tem `{"error": "..."}`. Repasse em uma linha.
 
 - `503`: o cookie da Riot expirou. Siga o fluxo de `/login` acima.
-- `404` em `/match`: não está na seleção de agentes agora.
+- `404` em `/match`: não está na seleção de agentes nem numa partida com dois times agora.
 - `502`: a Riot respondeu com erro. Repasse a mensagem.
 
 ## Rotinas

@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
 import { parseLockfile, sessionLoopState } from "../agent/presence.ts";
-import type { Level, Skin } from "../src/content.ts";
+import type { Content, Level, Skin } from "../src/content.ts";
 import { cached, openDb } from "../src/db.ts";
 import { addFav, listFavs, removeFav, searchSkins } from "../src/favs.ts";
-import { computeSignals, formatMatch, type RecentGame } from "../src/match.ts";
+import { analyzeGame, computeSignals, formatMatch, type MatchReport, type RecentGame } from "../src/match.ts";
 import { signWebhook } from "../src/openbot.ts";
-import type { CompetitiveUpdate, Storefront } from "../src/riot/api.ts";
+import type { CompetitiveUpdate, CoreGameMatch, CoreGamePlayer, RiotApi, Storefront } from "../src/riot/api.ts";
 import { applySetCookie, AuthExpiredError, parseCookieInput, parseTokenRedirect } from "../src/riot/auth.ts";
 import { buildStoreView, formatDuration } from "../src/store.ts";
 import { createSessions } from "../src/http/sessions.ts";
@@ -162,6 +162,80 @@ test("mensagem da partida no formato do doc", () => {
       "[?]  Jogador oculto · modo anônimo, sem análise",
     ].join("\n"),
   );
+});
+
+test("mensagem da partida com o time inimigo no fim", () => {
+  const text = formatMatch("Ascent", "Competitivo", [{ hidden: false, name: "Fulano#BR1", tier: "Platina 2", rr: 45, wins: 6, losses: 4, flags: [] }], [
+    { hidden: false, name: "Rival#1", tier: "Ouro 3", rr: null, wins: 0, losses: 0, flags: [{ severity: "info", text: "sem partidas competitivas recentes" }] },
+    { hidden: true },
+  ]);
+  assert.equal(
+    text,
+    [
+      "Partida encontrada: Ascent (Competitivo)",
+      "[ok] Fulano#BR1 · Platina 2 (45 RR) · 6V/4D · estável",
+      "",
+      "Time inimigo:",
+      "[ok] Rival#1 · Ouro 3 · sem partidas competitivas recentes",
+      "[?]  Jogador oculto · modo anônimo, sem análise",
+    ].join("\n"),
+  );
+});
+
+function fakeGame(players: Partial<CoreGamePlayer>[], queue = "competitive") {
+  const asked: string[] = [];
+  const match: CoreGameMatch = {
+    MatchID: "g1",
+    MapID: "/Game/Maps/Ascent/Ascent",
+    MatchmakingData: { QueueID: queue, IsRanked: true },
+    Players: players.map((p, i) => ({ Subject: `p${i}`, TeamID: "Blue", CharacterID: "c", ...p })),
+  };
+  const api = {
+    puuid: "me",
+    coreGameMatch: async () => match,
+    names: async (ids: string[]) => {
+      asked.push(...ids);
+      return ids.map((id) => ({ Subject: id, GameName: id, TagLine: "BR1" }));
+    },
+    competitiveUpdates: async () => ({ Matches: [] }),
+    matchDetails: async () => {
+      throw new Error("sem detalhes");
+    },
+  } as unknown as RiotApi;
+  const content = { tiers: async () => new Map([[12, { name: "Ouro 1" }]]), maps: async () => new Map([["/Game/Maps/Ascent/Ascent", { name: "Ascent" }]]) } as unknown as Content;
+  return { deps: { api, db: openDb(":memory:"), content }, asked };
+}
+
+test("partida carregada: analisa o time inimigo e junta na análise da seleção", async () => {
+  const { deps, asked } = fakeGame([
+    { Subject: "me" },
+    { Subject: "ally" },
+    { Subject: "foe", TeamID: "Red", SeasonalBadgeInfo: { Rank: 12 } },
+    { Subject: "ghost", TeamID: "Red", PlayerIdentity: { Subject: "ghost", AccountLevel: 90, Incognito: true, HideAccountLevel: false } },
+    { Subject: "coach", TeamID: "Red", IsCoach: true },
+  ]);
+  const base: MatchReport = { matchId: "g1", map: "Ascent", queue: "Competitivo", players: [{ hidden: false, name: "ally#BR1", tier: "Ouro 1", rr: 10, wins: 1, losses: 0, flags: [] }], text: "", analyzedAt: 5 };
+  const merged = await analyzeGame(deps, "g1", base);
+  assert.equal(merged?.analyzedAt, 5);
+  assert.deepEqual(merged?.players, base.players);
+  assert.deepEqual(
+    merged?.enemies?.map((p) => (p.hidden ? "oculto" : `${p.name} ${p.tier}`)),
+    ["foe#BR1 Ouro 1", "oculto"],
+  );
+  assert.deepEqual(asked, ["foe"]);
+  assert.match(merged?.text ?? "", /Time inimigo:\n\[ok\] foe#BR1/);
+
+  const fresh = await analyzeGame(deps, "g1", null);
+  assert.deepEqual(fresh?.players.map((p) => !p.hidden && p.name), ["ally#BR1"]);
+  assert.equal(fresh?.enemies?.length, 2);
+  assert.equal(fresh?.map, "Ascent");
+});
+
+test("partida carregada: sem dois times (Range, mata-mata) não analisa nada", async () => {
+  assert.equal(await analyzeGame(fakeGame([{ Subject: "me" }]).deps, "g1", null), null);
+  const dm = fakeGame([{ Subject: "me", TeamID: "me" }, { TeamID: "a" }, { TeamID: "b" }], "deathmatch");
+  assert.equal(await analyzeGame(dm.deps, "g1", null), null);
+  assert.deepEqual(dm.asked, []);
 });
 
 test("agente do PC: lockfile e estado da presença (formato novo e antigo)", () => {

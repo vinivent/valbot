@@ -5,7 +5,8 @@ Bot pessoal de Valorant que fala pelo chat do OpenBot:
 - **Loja diária**: as 4 skins do dia e o Mercado Noturno, com preço.
 - **Skins favoritas**: `/fav <skin>` e aviso quando uma favorita aparece na loja.
 - **Análise da partida**: na seleção de agentes, elo e histórico recente de cada aliado, com alerta de risco
-  (troll ou feeder recente, saiu no meio, subiu de elo agora, sequência, possível smurf).
+  (troll ou feeder recente, saiu no meio, subiu de elo agora, sequência, possível smurf). Quando a partida carrega,
+  o time inimigo entra na mesma análise.
 - **Plataforma web** em `https://valbot.vinivent.dev`: loja com as imagens e a contagem, pacote em destaque, Mercado
   Noturno, página de cada skin (variantes e vídeos dos níveis e das variantes), favoritas com o catálogo de Premium pra cima que ainda pode cair na loja (sem edições limitadas, Champions, VCT nem passe)
   (busca, raridade, cor e paleta), coleção por arma e o histórico
@@ -29,6 +30,7 @@ Os nomes das skins ficam em inglês; a busca aceita o nome em português também
  Riot                                VPS                                   OpenBot (na VPS)
  chat da Riot (XMPP)                 VALBOT (Docker, 127.0.0.1:8787)       agente "Valorant"
    seu status muda pra PREGAME ────→   analisa os aliados e salva     ←──── skill: GET /store, /favs, /match
+   seu status muda pra INGAME  ────→   analisa o time inimigo e junta
                                        site /partidas mostra ao vivo        rotina agendada "Loja diária" → GET /store
  PC (opcional)
  valbot-agent.exe ──POST /pregame──→   mesma análise, com os tokens do client
@@ -37,7 +39,10 @@ Os nomes das skins ficam em inglês; a busca aceita o nome em português também
 - **VPS** guarda o cookie da Riot (nunca a senha), renova o token sozinha e atende a loja e as favoritas com o PC desligado.
 - **Partidas sem depender de nada:** a VPS fica conectada no chat da Riot com cada conta do dono (presença `offline`,
   ninguém te vê online por isso). O chat manda o seu próprio status em tempo real; quando ele vira seleção de
-  agentes, a VPS pede o id da partida e analisa na hora. Não é polling: é o mesmo aviso que os seus amigos recebem.
+  agentes, a VPS pede o id da partida e analisa na hora. Quando vira partida (a tela de carregamento), ela lê a partida
+  inteira no core-game e analisa o time inimigo, que só existe a partir daí; se a seleção não foi analisada (a VPS
+  reiniciou no meio, por exemplo), analisa os dois times. Range e mata-mata, que não têm dois times, ficam de fora.
+  Não é polling: é o mesmo aviso que os seus amigos recebem.
   A conexão cai e volta sozinha (5 s, dobrando até 10 min).
 - **Agente do PC** é opcional: lê a API local do client e manda os tokens dele (valem 1h). Serve quando o cookie da
   VPS expirou. A análise é a mesma e não repete: cada partida é analisada uma vez só.
@@ -179,7 +184,7 @@ Todas as rotas, menos `/health` e as do site, pedem `Authorization: Bearer $VALB
 | `GET /favs` | Lista as favoritas. |
 | `POST /favs` `{query}` | Busca a skin (pt-BR ou inglês). Uma só: salva (`added`). Várias: devolve `candidates`. |
 | `DELETE /favs` `{query}` | Tira uma favorita. |
-| `GET /match` | A análise da seleção de agentes atual (a que a VPS já fez sozinha; se ainda não fez, faz na hora). |
+| `GET /match` | A análise da partida atual: na seleção, os aliados; com a partida carregada, também o time inimigo (a VPS já fez sozinha; se ainda não fez, faz na hora). |
 | `POST /pregame` `{puuid, accessToken, entitlementsToken}` | Usado pelo agente do PC (opcional). Analisa uma vez por partida e salva; não manda nada pro chat. |
 | `POST /login/request` | Devolve o `link` (`/entrar?renovar`) e marca o login como pendente. |
 | `GET /login/status` | `status` (`idle` ou `pending`), `account` depois do login, ou `error`. |
@@ -228,6 +233,7 @@ arquivos do site; `src/routes/` tem as rotas por área (público, site, social, 
 A API do client não é oficial e vai contra os termos da Riot, que tolera esse uso há anos, sem garantia. Por isso:
 jogador em modo anônimo nunca é consultado, a VPS não faz polling (a detecção é pelo status que o chat da Riot empurra), partidas antigas
 ficam em cache pra sempre e o histórico recente por 5 minutos (cerca de 20 requisições por análise). A detecção da
-seleção de agentes usa o chat da Riot, que empurra o status; a VPS só chama a API do jogo quando a seleção começa. O perfil
+seleção de agentes usa o chat da Riot, que empurra o status; a VPS só chama a API do jogo quando a seleção começa e
+quando a partida carrega (o time inimigo custa outras ~20 requisições, uma vez por partida). O perfil
 guarda cada partida resumida pra sempre e o MMR por 3 minutos; o primeiro perfil de alguém custa umas 13 requisições,
 os seguintes quase nada.

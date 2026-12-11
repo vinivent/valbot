@@ -66,6 +66,22 @@ export type PregameMatch = {
   AllyTeam: PregameTeam | null;
 };
 
+export type CoreGamePlayer = {
+  Subject: string;
+  TeamID: string;
+  CharacterID: string;
+  IsCoach?: boolean;
+  SeasonalBadgeInfo?: { Rank: number } | null;
+  PlayerIdentity?: { Subject: string; AccountLevel: number; Incognito: boolean; HideAccountLevel: boolean };
+};
+
+export type CoreGameMatch = {
+  MatchID: string;
+  MapID: string;
+  Players: CoreGamePlayer[];
+  MatchmakingData?: { QueueID: string; IsRanked: boolean } | null;
+};
+
 export type CompetitiveUpdate = {
   MatchID: string;
   MapID: string;
@@ -231,6 +247,7 @@ export function createRiotApi(session: Session, clientVersion: string, region: s
     stopMatchmaking: (partyId: string) => call<Party>("POST", `${glz}/parties/v1/parties/${partyId}/matchmaking/leave`),
     setQueue: (partyId: string, queueId: string) => call<Party>("POST", `${glz}/parties/v1/parties/${partyId}/queue`, { queueID: queueId }),
     coreGamePlayer: () => call<{ MatchID: string }>("GET", `${glz}/core-game/v1/players/${puuid}`),
+    coreGameMatch: (matchId: string) => call<CoreGameMatch>("GET", `${glz}/core-game/v1/matches/${matchId}`),
   };
 }
 

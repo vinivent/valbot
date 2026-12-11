@@ -62,7 +62,7 @@ function LiveDot({ className = "" }: { className?: string }) {
     <span className={`relative flex size-2 ${className}`}>
       <span className="absolute inset-0 bg-red opacity-70 motion-safe:animate-ping" />
       <span className="relative size-2 bg-red" />
-      <span className="sr-only">: seleção de agentes agora</span>
+      <span className="sr-only">: análise da partida rolando agora</span>
     </span>
   );
 }

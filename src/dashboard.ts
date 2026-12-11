@@ -5,7 +5,7 @@ import { whenConnected } from "./connection.ts";
 import type { Rarity, Skin } from "./content.ts";
 import { cached, listMatches } from "./db.ts";
 import { listFavs } from "./favs.ts";
-import type { MatchReport } from "./match.ts";
+import type { MatchReport, PlayerReport } from "./match.ts";
 import { createPaletteStore } from "./palette.ts";
 import { ITEM_TYPES } from "./riot/api.ts";
 import { AuthExpiredError } from "./riot/auth.ts";
@@ -193,11 +193,10 @@ export function createDashboard(app: App) {
       const [maps, tiers] = await Promise.all([content.maps(), content.tiers()]);
       return {
         owner: true,
-        matches: listMatches<MatchReport>(db).map((m) => ({
-          ...m,
-          mapImage: (m.mapUrl && maps.get(m.mapUrl)?.icon) || null,
-          players: m.players.map((p) => (p.hidden ? p : { ...p, tierIcon: (p.tierId && tiers.get(p.tierId)?.icon) || null })),
-        })),
+        matches: listMatches<MatchReport>(db).map((m) => {
+          const withIcons = (players: PlayerReport[]) => players.map((p) => (p.hidden ? p : { ...p, tierIcon: (p.tierId && tiers.get(p.tierId)?.icon) || null }));
+          return { ...m, mapImage: (m.mapUrl && maps.get(m.mapUrl)?.icon) || null, players: withIcons(m.players), enemies: m.enemies ? withIcons(m.enemies) : null };
+        }),
       };
     },
   };

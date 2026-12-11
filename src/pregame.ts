@@ -1,7 +1,7 @@
 import type { App } from "./app.ts";
-import { kvSet, saveMatch } from "./db.ts";
+import { getMatch, kvSet, saveMatch } from "./db.ts";
 import { AppError } from "./errors.ts";
-import { analyzePregame, type MatchReport } from "./match.ts";
+import { analyzeGame, analyzePregame, type MatchReport } from "./match.ts";
 import { sendOpenBotEvent } from "./openbot.ts";
 import { type RiotApi, RiotHttpError } from "./riot/api.ts";
 import type { RiotChat } from "./riot/chat.ts";
@@ -17,18 +17,38 @@ const MATCH_ID_WAIT_MS = 1_500;
 const PRIORITY: Record<string, number> = { PREGAME: 3, INGAME: 2, MENUS: 1 };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const missing = (error: unknown): null => {
+  if (error instanceof AppError && error.problem === "not_found") return null;
+  throw error;
+};
+
+type Phase = "pregame" | "game";
 
 export function createPregame(app: App, chatFor: (puuid: string) => RiotChat) {
   const jobs = new Map<string, Promise<MatchReport>>();
+  const games = new Map<string, Promise<MatchReport | null>>();
   const live = new Map<string, LiveMatch>();
   const watched = new Set<string>();
 
-  async function currentMatchId(api: RiotApi): Promise<string> {
+  async function matchIdOf(api: RiotApi, phase: Phase): Promise<string> {
     try {
-      return (await api.pregamePlayer()).MatchID;
+      return (await (phase === "pregame" ? api.pregamePlayer() : api.coreGamePlayer())).MatchID;
     } catch (error) {
-      if (error instanceof RiotHttpError && error.status === 404) throw new AppError("not_found", "Você não está na seleção de agentes agora");
+      if (error instanceof RiotHttpError && error.status === 404) throw new AppError("not_found", phase === "pregame" ? "Você não está na seleção de agentes agora" : "Você não está em partida agora");
       throw error;
+    }
+  }
+
+  const currentMatchId = (api: RiotApi) => matchIdOf(api, "pregame");
+
+  async function waitMatchId(api: RiotApi, phase: Phase): Promise<string> {
+    for (let i = 0; ; i++) {
+      try {
+        return await matchIdOf(api, phase);
+      } catch (error) {
+        if (i + 1 >= MATCH_ID_TRIES || !(error instanceof AppError)) throw error;
+        await sleep(MATCH_ID_WAIT_MS);
+      }
     }
   }
 
@@ -45,6 +65,23 @@ export function createPregame(app: App, chatFor: (puuid: string) => RiotChat) {
     return job;
   }
 
+  function analyzeGameOnce(api: RiotApi, matchId: string, pregameId: string | null): Promise<MatchReport | null> {
+    let job = games.get(matchId);
+    if (job) return job;
+    job = (async () => {
+      const pending = jobs.get(matchId) ?? (pregameId ? jobs.get(pregameId) : undefined);
+      const base = (await pending?.catch(() => null)) ?? getMatch<MatchReport>(app.db, matchId) ?? (pregameId ? getMatch<MatchReport>(app.db, pregameId) : null);
+      if (base?.enemies?.length) return base;
+      const report = await analyzeGame({ api, db: app.db, content: app.content }, matchId, base);
+      if (report) saveMatch(app.db, report);
+      return report;
+    })();
+    games.set(matchId, job);
+    job.catch(() => games.delete(matchId));
+    setTimeout(() => games.delete(matchId), JOB_TTL_MS).unref();
+    return job;
+  }
+
   function update(puuid: string, change: Partial<LiveMatch>): void {
     const before = live.get(puuid);
     if (before) live.set(puuid, { ...before, ...change });
@@ -54,18 +91,24 @@ export function createPregame(app: App, chatFor: (puuid: string) => RiotChat) {
     update(puuid, { analyzing: true, error: null, matchId: null });
     try {
       const api = await app.apiFor(await app.accounts.session(puuid));
-      let matchId: string | null = null;
-      for (let i = 0; !matchId; i++) {
-        try {
-          matchId = await currentMatchId(api);
-        } catch (error) {
-          if (i + 1 >= MATCH_ID_TRIES || !(error instanceof AppError)) throw error;
-          await sleep(MATCH_ID_WAIT_MS);
-        }
-      }
+      const matchId = await waitMatchId(api, "pregame");
       update(puuid, { matchId });
       await analyzeOnce(api, matchId);
       update(puuid, { analyzing: false });
+    } catch (error) {
+      update(puuid, { analyzing: false, error: (error as Error).message });
+      console.error("[partida]", (error as Error).message);
+    }
+  }
+
+  async function detectGame(puuid: string): Promise<void> {
+    const pregameId = live.get(puuid)?.matchId ?? null;
+    update(puuid, { analyzing: true, error: null });
+    try {
+      const api = await app.apiFor(await app.accounts.session(puuid));
+      const matchId = await waitMatchId(api, "game");
+      const report = await analyzeGameOnce(api, matchId, pregameId);
+      update(puuid, { analyzing: false, matchId: report?.matchId ?? pregameId, error: report ? null : "a partida não tem dois times" });
     } catch (error) {
       update(puuid, { analyzing: false, error: (error as Error).message });
       console.error("[partida]", (error as Error).message);
@@ -83,6 +126,7 @@ export function createPregame(app: App, chatFor: (puuid: string) => RiotChat) {
       live.set(puuid, { ...before, state, since: Date.now() });
       console.log(`[partida] ${account}: ${state ?? "fora do jogo"}`);
       if (state === "PREGAME") void detect(puuid);
+      if (state === "INGAME") void detectGame(puuid);
     });
   }
 
@@ -119,10 +163,17 @@ export function createPregame(app: App, chatFor: (puuid: string) => RiotChat) {
 
     async forBot(): Promise<MatchReport> {
       const playing = current();
-      const puuid = playing?.state === "PREGAME" ? playing.puuid : app.accounts.botPuuid();
+      const active = playing?.state === "PREGAME" || playing?.state === "INGAME" ? playing : null;
+      const puuid = active?.puuid ?? app.accounts.botPuuid();
       if (!puuid) throw new AppError("not_found", "Nenhuma conta da Riot conectada");
       const api = await app.apiFor(await app.accounts.session(puuid));
-      return analyzeOnce(api, playing?.state === "PREGAME" && playing.matchId ? playing.matchId : await currentMatchId(api));
+      if (active?.state === "PREGAME" && active.matchId) return analyzeOnce(api, active.matchId);
+      const pregameId = await matchIdOf(api, "pregame").catch(missing);
+      if (pregameId) return analyzeOnce(api, pregameId);
+      const gameId = await matchIdOf(api, "game").catch(missing);
+      const report = gameId ? await analyzeGameOnce(api, gameId, active?.matchId ?? null) : null;
+      if (report) return report;
+      throw new AppError("not_found", "Você não está na seleção de agentes nem numa partida com dois times agora");
     },
 
     async setWebhook(url: string, secret: string): Promise<{ saved: true; test: string }> {

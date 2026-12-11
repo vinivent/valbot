@@ -1,6 +1,6 @@
-import { CircleCheck, EyeOff, LoaderCircle, ShieldAlert, ShieldQuestion, TriangleAlert } from "lucide-react";
+import { CircleCheck, EyeOff, LoaderCircle, ShieldAlert, ShieldQuestion, Swords, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ErrorPanel, PageTitle, Skeleton } from "../components/ui";
 import { inPregame, type LiveMatch, type MatchReport, type PlayerReport, useApi, usePolling } from "../lib/api";
 import { timeAgo } from "../lib/format";
@@ -64,6 +64,7 @@ function LiveTag({ state }: { state: string }) {
 }
 
 function LivePanel({ live }: { live: LiveMatch }) {
+  const ingame = live.state === "INGAME";
   return (
     <motion.section
       initial={{ opacity: 0, y: 10 }}
@@ -81,16 +82,75 @@ function LivePanel({ live }: { live: LiveMatch }) {
           <LoaderCircle className="mt-1 size-6 shrink-0 animate-spin text-red" aria-hidden />
         )}
         <div className="min-w-0">
-          <p className="text-[13px] font-600 tracking-[0.1em] text-bone-dim uppercase">Seleção de agentes · {live.account}</p>
-          <h2 className="mt-1 font-display text-[28px] leading-tight font-700 uppercase">{live.error ? "Não deu pra analisar" : "Analisando os aliados"}</h2>
-          <p className="mt-1 text-[15px] text-bone-soft">{live.error ?? "Elo e histórico recente de cada um. Fica pronto em alguns segundos."}</p>
+          <p className="text-[13px] font-600 tracking-[0.1em] text-bone-dim uppercase">
+            {ingame ? "Partida carregando" : "Seleção de agentes"} · {live.account}
+          </p>
+          <h2 className="mt-1 font-display text-[28px] leading-tight font-700 uppercase">{live.error ? "Não deu pra analisar" : ingame ? "Analisando os dois times" : "Analisando os aliados"}</h2>
+          <p className="mt-1 text-[15px] text-bone-soft">{live.error ?? `Elo e histórico recente de ${ingame ? "aliados e inimigos" : "cada um"}. Fica pronto em alguns segundos.`}</p>
         </div>
       </div>
     </motion.section>
   );
 }
 
-function MatchCard({ match, index, now }: { match: MatchReport; index: number; now?: string | null }) {
+function PlayerRow({ player }: { player: PlayerReport }) {
+  const level = levelOf(player);
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:flex sm:gap-5 sm:px-6">
+      <Marker level={level} className="order-2 sm:order-last sm:w-[116px]" />
+      {player.hidden ? (
+        <span className="order-1 flex items-center gap-3 text-[15px] text-bone-dim sm:order-none sm:flex-1">
+          <span className="size-8 shrink-0" aria-hidden />
+          Jogador oculto · modo anônimo, sem análise
+        </span>
+      ) : (
+        <>
+          <div className="order-1 flex min-w-0 items-center gap-3 sm:order-none sm:w-[280px] sm:shrink-0">
+            {player.tierIcon ? <img src={player.tierIcon} alt="" className="size-8 shrink-0" /> : <span className="size-8 shrink-0" />}
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-600">{player.name}</p>
+              <p className="num text-[13px] text-bone-dim">
+                {player.tier}
+                {player.rr !== null && ` · ${player.rr} RR`}
+                {player.wins + player.losses > 0 && ` · ${player.wins}V/${player.losses}D`}
+              </p>
+            </div>
+          </div>
+          <p className="order-3 col-span-2 flex-1 text-[14px] leading-snug text-bone-soft sm:order-none">
+            {player.error ?? (player.flags.length ? player.flags.map((f) => f.text).join(" · ") : "Estável")}
+          </p>
+        </>
+      )}
+    </li>
+  );
+}
+
+function TeamLabel({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <h3 id={id} className="border-y border-bone/6 bg-night-900/50 px-5 py-2.5 text-[13px] font-600 tracking-[0.1em] text-bone-dim uppercase sm:px-6">
+      {children}
+    </h3>
+  );
+}
+
+function EnemyPending({ now, error }: { now: string; error: string | null }) {
+  const [Icon, text] =
+    now === "PREGAME"
+      ? [Swords, "Aparece aqui quando a partida carregar."]
+      : error
+        ? [TriangleAlert, `Não deu pra analisar o time inimigo: ${error}`]
+        : [LoaderCircle, "Analisando o time inimigo. Fica pronto em alguns segundos."];
+  return (
+    <p className="flex items-center gap-3 px-5 py-4 text-[15px] text-bone-soft sm:px-6" aria-live="polite">
+      <Icon className={`size-5 shrink-0 ${Icon === LoaderCircle ? "animate-spin text-red" : Icon === TriangleAlert ? "text-[#f5b544]" : "text-bone-dim"}`} aria-hidden />
+      {text}
+    </p>
+  );
+}
+
+function MatchCard({ match, index, now, error }: { match: MatchReport; index: number; now: string | null; error: string | null }) {
+  const enemies = match.enemies?.length ? match.enemies : null;
+  const split = !!enemies || !!now;
   return (
     <motion.article
       initial={{ opacity: 0, y: 14 }}
@@ -118,39 +178,28 @@ function MatchCard({ match, index, now }: { match: MatchReport; index: number; n
           <Verdict players={match.players} />
         </div>
       </header>
-      <ul className="divide-y divide-bone/6">
-        {match.players.map((p, i) => {
-          const level = levelOf(p);
-          return (
-            <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:flex sm:gap-5 sm:px-6">
-              <Marker level={level} className="order-2 sm:order-last sm:w-[116px]" />
-              {p.hidden ? (
-                <span className="order-1 flex items-center gap-3 text-[15px] text-bone-dim sm:order-none sm:flex-1">
-                  <span className="size-8 shrink-0" aria-hidden />
-                  Jogador oculto · modo anônimo, sem análise
-                </span>
-              ) : (
-                <>
-                  <div className="order-1 flex min-w-0 items-center gap-3 sm:order-none sm:w-[280px] sm:shrink-0">
-                    {p.tierIcon ? <img src={p.tierIcon} alt="" className="size-8 shrink-0" /> : <span className="size-8 shrink-0" />}
-                    <div className="min-w-0">
-                      <p className="truncate text-[15px] font-600">{p.name}</p>
-                      <p className="num text-[13px] text-bone-dim">
-                        {p.tier}
-                        {p.rr !== null && ` · ${p.rr} RR`}
-                        {p.wins + p.losses > 0 && ` · ${p.wins}V/${p.losses}D`}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="order-3 col-span-2 flex-1 text-[14px] leading-snug text-bone-soft sm:order-none">
-                    {p.error ?? (p.flags.length ? p.flags.map((f) => f.text).join(" · ") : "Estável")}
-                  </p>
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <section aria-labelledby={split ? `${match.matchId}-allies` : undefined}>
+        {split && <TeamLabel id={`${match.matchId}-allies`}>Seu time</TeamLabel>}
+        <ul className="divide-y divide-bone/6">
+          {match.players.map((p, i) => (
+            <PlayerRow key={i} player={p} />
+          ))}
+        </ul>
+      </section>
+      {split && (
+        <section aria-labelledby={`${match.matchId}-enemies`}>
+          <TeamLabel id={`${match.matchId}-enemies`}>Time inimigo</TeamLabel>
+          {enemies ? (
+            <ul className="divide-y divide-bone/6">
+              {enemies.map((p, i) => (
+                <PlayerRow key={i} player={p} />
+              ))}
+            </ul>
+          ) : (
+            now && <EnemyPending now={now} error={error} />
+          )}
+        </section>
+      )}
     </motion.article>
   );
 }
@@ -166,7 +215,7 @@ export function MatchesPage() {
     <div>
       <PageTitle title="Partidas">
         <p className="max-w-[52ch] text-[15px] leading-relaxed text-bone">
-          Na seleção de agentes, o VALBOT olha o histórico de cada aliado e marca quem merece atenção. A decisão de jogar é sua.
+          Na seleção de agentes, o VALBOT olha o histórico de cada aliado e marca quem merece atenção. Quando a partida carrega, entra o time inimigo. A decisão de jogar é sua.
         </p>
       </PageTitle>
 
@@ -192,14 +241,14 @@ export function MatchesPage() {
         <div className="flex flex-col gap-6">
           {live && inPregame(live) && !liveReport && <LivePanel live={live} />}
           {data?.matches.map((m, i) => (
-            <MatchCard key={m.matchId} match={m} index={i} now={now(m)} />
+            <MatchCard key={m.matchId} match={m} index={i} now={now(m)} error={now(m) ? (live?.error ?? null) : null} />
           ))}
         </div>
       ) : (
         <div className="border border-dashed border-bone/12 px-6 py-8">
           <h2 className="font-display text-[24px] leading-tight font-700 uppercase">Nenhuma partida analisada ainda</h2>
           <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-bone-soft">
-            Quando você entrar na seleção de agentes, a análise aparece aqui sozinha, em alguns segundos. Pelo chat também dá: “analisa minha partida”.
+            Quando você entrar na seleção de agentes, a análise aparece aqui sozinha, em alguns segundos, e o time inimigo entra quando a partida carrega. Pelo chat também dá: “analisa minha partida”.
           </p>
         </div>
       )}

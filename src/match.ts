@@ -2,7 +2,7 @@ import { mapLimit } from "./async.ts";
 import type { Content } from "./content.ts";
 import { cached, type Db } from "./db.ts";
 import { queueLabel } from "./queues.ts";
-import type { CompetitiveUpdate, MatchDetails, PregamePlayer, RiotApi } from "./riot/api.ts";
+import type { CompetitiveUpdate, CoreGamePlayer, MatchDetails, PregamePlayer, RiotApi } from "./riot/api.ts";
 
 export const LIMITS = {
   updatesWindow: 15,
@@ -41,6 +41,7 @@ export type MatchReport = {
   map: string;
   queue: string;
   players: PlayerReport[];
+  enemies?: PlayerReport[];
   text: string;
   mapUrl?: string;
   analyzedAt?: number;
@@ -110,18 +111,17 @@ function marker(report: PlayerReport): string {
   return "[ok]";
 }
 
-export function formatMatch(map: string, queue: string, players: PlayerReport[]): string {
-  const lines = [`Partida encontrada: ${map} (${queue})`];
-  for (const p of players) {
-    if (p.hidden) {
-      lines.push(`${marker(p)} Jogador oculto · modo anônimo, sem análise`);
-      continue;
-    }
-    const tier = p.rr === null ? p.tier : `${p.tier} (${p.rr} RR)`;
-    const record = p.wins + p.losses ? ` · ${p.wins}V/${p.losses}D` : "";
-    const details = p.error ? [p.error] : p.flags.map((f) => f.text);
-    lines.push(`${marker(p)} ${p.name} · ${tier}${record}${details.length ? ` · ${details.join("; ")}` : " · estável"}`);
-  }
+function formatPlayer(p: PlayerReport): string {
+  if (p.hidden) return `${marker(p)} Jogador oculto · modo anônimo, sem análise`;
+  const tier = p.rr === null ? p.tier : `${p.tier} (${p.rr} RR)`;
+  const record = p.wins + p.losses ? ` · ${p.wins}V/${p.losses}D` : "";
+  const details = p.error ? [p.error] : p.flags.map((f) => f.text);
+  return `${marker(p)} ${p.name} · ${tier}${record}${details.length ? ` · ${details.join("; ")}` : " · estável"}`;
+}
+
+export function formatMatch(map: string, queue: string, players: PlayerReport[], enemies?: PlayerReport[]): string {
+  const lines = [`Partida encontrada: ${map} (${queue})`, ...players.map(formatPlayer)];
+  if (enemies?.length) lines.push("", "Time inimigo:", ...enemies.map(formatPlayer));
   return lines.join("\n");
 }
 
@@ -132,19 +132,19 @@ function slimMatch(m: MatchDetails): SlimMatch {
   return { totalRounds, players: m.players.map((p) => ({ subject: p.subject, stats: p.stats })) };
 }
 
-export async function analyzePregame(deps: { api: RiotApi; db: Db; content: Content }, matchId?: string): Promise<MatchReport> {
-  const { api, db, content } = deps;
-  const id = matchId ?? (await api.pregamePlayer()).MatchID;
-  const match = await api.pregameMatch(id);
-  const ally = match.AllyTeam ?? match.Teams.find((t) => t.Players.some((p) => p.Subject === api.puuid));
-  const others = (ally?.Players ?? []).filter((p) => p.Subject !== api.puuid);
+type Deps = { api: RiotApi; db: Db; content: Content };
+type Seat = Pick<PregamePlayer, "Subject" | "CompetitiveTier" | "PlayerIdentity">;
 
-  const visible = others.filter((p) => !p.PlayerIdentity?.Incognito);
+const mapName = (maps: Map<string, { name: string }>, mapId: string) => maps.get(mapId)?.name ?? mapId.split("/").at(-1) ?? "?";
+
+async function analyzeSeats(deps: Deps, seats: Seat[]): Promise<PlayerReport[]> {
+  const { api, db, content } = deps;
+  const visible = seats.filter((p) => !p.PlayerIdentity?.Incognito);
   const names = new Map((visible.length ? await api.names(visible.map((p) => p.Subject)) : []).map((n) => [n.Subject, `${n.GameName}#${n.TagLine}`]));
-  const [tiers, maps] = await Promise.all([content.tiers(), content.maps()]);
+  const tiers = await content.tiers();
   const tierName = (t: number) => tiers.get(t)?.name ?? (t ? `Tier ${t}` : "Sem elo");
 
-  const report = async (p: PregamePlayer): Promise<PlayerReport> => {
+  const report = async (p: Seat): Promise<PlayerReport> => {
     if (p.PlayerIdentity?.Incognito) return { hidden: true };
     const name = names.get(p.Subject) ?? "Jogador";
     try {
@@ -165,8 +165,36 @@ export async function analyzePregame(deps: { api: RiotApi; db: Db; content: Cont
     }
   };
 
-  const players = await mapLimit(others, 2, report);
-  const map = maps.get(match.MapID)?.name ?? match.MapID.split("/").at(-1) ?? "?";
+  return mapLimit(seats, 2, report);
+}
+
+export async function analyzePregame(deps: Deps, matchId?: string): Promise<MatchReport> {
+  const { api, content } = deps;
+  const id = matchId ?? (await api.pregamePlayer()).MatchID;
+  const match = await api.pregameMatch(id);
+  const ally = match.AllyTeam ?? match.Teams.find((t) => t.Players.some((p) => p.Subject === api.puuid));
+  const others = (ally?.Players ?? []).filter((p) => p.Subject !== api.puuid);
+  const [players, maps] = await Promise.all([analyzeSeats(deps, others), content.maps()]);
+  const map = mapName(maps, match.MapID);
   const queue = queueLabel(match.QueueID);
   return { matchId: id, map, queue, players, text: formatMatch(map, queue, players), mapUrl: match.MapID, analyzedAt: Date.now() };
+}
+
+const seatOf = (p: CoreGamePlayer): Seat => ({ Subject: p.Subject, CompetitiveTier: p.SeasonalBadgeInfo?.Rank ?? 0, PlayerIdentity: p.PlayerIdentity });
+
+export async function analyzeGame(deps: Deps, matchId: string, base: MatchReport | null): Promise<MatchReport | null> {
+  const { api, content } = deps;
+  const match = await api.coreGameMatch(matchId);
+  const seats = match.Players.filter((p) => !p.IsCoach);
+  const team = seats.find((p) => p.Subject === api.puuid)?.TeamID;
+  if (!team || new Set(seats.map((p) => p.TeamID)).size !== 2) return null;
+  const allies = base ? [] : seats.filter((p) => p.TeamID === team && p.Subject !== api.puuid).map(seatOf);
+  const rivals = seats.filter((p) => p.TeamID !== team).map(seatOf);
+  const [reports, maps] = await Promise.all([analyzeSeats(deps, [...allies, ...rivals]), content.maps()]);
+  const enemies = reports.slice(allies.length);
+  if (base) return { ...base, enemies, text: formatMatch(base.map, base.queue, base.players, enemies) };
+  const players = reports.slice(0, allies.length);
+  const map = mapName(maps, match.MapID);
+  const queue = queueLabel(match.MatchmakingData?.QueueID ?? "");
+  return { matchId: match.MatchID, map, queue, players, enemies, text: formatMatch(map, queue, players, enemies), mapUrl: match.MapID, analyzedAt: Date.now() };
 }

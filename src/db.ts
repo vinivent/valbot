@@ -64,6 +64,11 @@ export function saveMatch(db: Db, report: { matchId: string; analyzedAt?: number
   ).run(report.matchId, report.analyzedAt ?? Date.now(), JSON.stringify(report));
 }
 
+export function getMatch<T>(db: Db, matchId: string): T | null {
+  const row = db.prepare("SELECT report FROM matches WHERE match_id = ?").get(matchId) as { report: string } | undefined;
+  return row ? (JSON.parse(row.report) as T) : null;
+}
+
 export function listMatches<T>(db: Db, limit = 50): T[] {
   const rows = db.prepare("SELECT report FROM matches ORDER BY analyzed_at DESC LIMIT ?").all(limit) as { report: string }[];
   return rows.map((r) => JSON.parse(r.report) as T);
