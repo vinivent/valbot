@@ -32,7 +32,7 @@ Os nomes das skins vêm em inglês (como no jogo em inglês). A busca aceita ing
 
 ## Plataforma (/painel)
 
-O site `https://valbot.vinivent.dev` mostra a loja com as imagens, as favoritas, a coleção e as partidas analisadas.
+O site `https://valbot.vinivent.dev` mostra a loja com as imagens, as favoritas, a coleção e a partida atual analisada.
 `POST /panel/link` devolve um `link` de acesso único: quem abrir entra no site por 30 dias naquele navegador.
 Mande o link só pro usuário, nunca em grupo.
 

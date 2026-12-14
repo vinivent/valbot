@@ -7,11 +7,13 @@ Bot pessoal de Valorant que fala pelo chat do OpenBot:
 - **Análise da partida**: na seleção de agentes, elo e histórico recente de cada aliado, com alerta de risco
   (troll ou feeder recente, saiu no meio, subiu de elo agora, sequência, possível smurf). Quando a partida carrega,
   o time inimigo entra na mesma análise. Cada jogador mostra as últimas 5 competitivas (V/D/E, com RR e K/D/A), o
-  pico da vida e um botão que abre o perfil no tracker.gg.
+  pico da vida e um botão que abre o perfil no tracker.gg. Clicando no nome abre um modal com o rank atual, o pico, o
+  ato e as últimas 5 competitivas (mapa, agente, placar, K/D/A, ACS e RR), consultados na hora. Fica guardada só a
+  partida atual: quando a próxima é analisada, a anterior sai do banco.
 - **Plataforma web** em `https://valbot.vinivent.dev`: loja com as imagens e a contagem, pacote em destaque, Mercado
   Noturno, página de cada skin (variantes e vídeos dos níveis e das variantes), favoritas com o catálogo de Premium pra cima que ainda pode cair na loja (sem edições limitadas, Champions, VCT nem passe)
-  (busca, raridade, cor e paleta), coleção por arma e o histórico
-  das partidas analisadas. Pra entrar: `/painel` no chat (link de uso único) ou o `VALBOT_TOKEN`.
+  (busca, raridade, cor e paleta), coleção por arma e a
+  partida atual analisada. Pra entrar: `/painel` no chat (link de uso único) ou o `VALBOT_TOKEN`.
 - **Perfil** (`/perfil`, clicando no seu nome): rank atual com RR, pico da carreira com o ato, resumo da carreira,
   accolades, maestria de agente e as últimas 8 partidas. `/jogador/:puuid` mostra o mesmo de outra pessoa.
 - **Partida** (clicando numa partida do perfil, `/perfil/partida/:id` ou `/jogador/:puuid/partida/:id`): placar
@@ -193,7 +195,8 @@ Todas as rotas, menos `/health` e as do site, pedem `Authorization: Bearer $VALB
 | `GET /skill` | O `openbot/SKILL.md`, pro agente do OpenBot criar a skill. |
 | `PUT /openbot/webhook` `{url, secret}` | Registra a rotina webhook do OpenBot e manda um teste por ela. |
 | `POST /panel/link` | Link de acesso único pro site (10 min), usado pelo `/painel` do chat. |
-| `GET /api/overview`, `/api/store`, `/api/skins`, `/api/skins/:id`, `/api/favs`, `/api/collection`, `/api/matches` | Dados do site. `/api/matches` traz `live` (conta, estado, partida, analisando). |
+| `GET /api/overview`, `/api/store`, `/api/skins`, `/api/skins/:id`, `/api/favs`, `/api/collection`, `/api/matches` | Dados do site. `/api/matches` traz a `match` atual (ou `null`) e o `live` (conta, estado, partida, analisando). |
+| `GET /api/matches/players/:puuid` | Só do dono, e só pra jogador visível da partida atual (404 pro resto, oculto nunca tem puuid salvo): rank, pico, ato e as últimas 5 competitivas com mapa, agente, placar e RR. |
 | `GET /api/live` | Só o `live`: o site consulta a cada 8 s pra acender o aviso no menu Partidas. |
 | `POST /api/favs` `{uuid}`, `DELETE /api/favs/:uuid` | Favoritar e desfavoritar pelo site, na conta ativa. |
 | `POST /api/login/start` `{add}` | Abre um login: devolve a `url` da Riot e grava o cookie `vb_login`. Sem sessão. |

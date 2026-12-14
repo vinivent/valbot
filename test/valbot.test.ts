@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { test } from "node:test";
 import { parseLockfile, sessionLoopState } from "../agent/presence.ts";
 import type { Content, Level, Skin } from "../src/content.ts";
-import { cached, openDb } from "../src/db.ts";
+import { cached, getMatch, latestMatch, openDb, saveMatch } from "../src/db.ts";
 import { addFav, listFavs, removeFav, searchSkins } from "../src/favs.ts";
 import { analyzeGame, computeSignals, formatMatch, lastRecord, type MatchReport, type RecentGame } from "../src/match.ts";
 import { signWebhook } from "../src/openbot.ts";
@@ -239,6 +239,10 @@ test("partida carregada: analisa o time inimigo e junta na análise da seleção
     ["foe#BR1 Ouro 1", "oculto"],
   );
   assert.deepEqual(asked, ["foe"]);
+  assert.deepEqual(
+    merged?.enemies?.map((p) => (p.hidden ? null : p.puuid)),
+    ["foe", null],
+  );
   assert.match(merged?.text ?? "", /Time inimigo:\n\[ok\] foe#BR1/);
 
   const fresh = await analyzeGame(deps, "g1", null);
@@ -267,6 +271,16 @@ test("análise do jogador: últimas 5 com resultado e RR, e o pico da vida", asy
   assert.deepEqual(foe.peak, { name: "Imortal 1", icon: "peak.png", act: "E5 A3" });
   assert.equal(lastRecord(foe.last ?? []), "3V/1D/1E");
   assert.match(report?.text ?? "", /foe#BR1 · Ouro 1 \(50 RR\), pico Imortal 1 · 3V\/1D\/1E nas últimas 5/);
+});
+
+test("partidas: guarda só a atual, a próxima substitui", () => {
+  const db = openDb(":memory:");
+  saveMatch(db, { matchId: "a", analyzedAt: 1 });
+  saveMatch(db, { matchId: "b", analyzedAt: 2 });
+  assert.equal(getMatch(db, "a"), null);
+  assert.deepEqual(latestMatch(db), { matchId: "b", analyzedAt: 2 });
+  saveMatch(db, { matchId: "b", analyzedAt: 3 });
+  assert.deepEqual(latestMatch(db), { matchId: "b", analyzedAt: 3 });
 });
 
 test("partida carregada: sem dois times (Range, mata-mata) não analisa nada", async () => {

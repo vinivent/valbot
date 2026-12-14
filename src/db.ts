@@ -62,6 +62,7 @@ export function saveMatch(db: Db, report: { matchId: string; analyzedAt?: number
   db.prepare(
     "INSERT INTO matches (match_id, analyzed_at, report) VALUES (?, ?, ?) ON CONFLICT(match_id) DO UPDATE SET analyzed_at = excluded.analyzed_at, report = excluded.report",
   ).run(report.matchId, report.analyzedAt ?? Date.now(), JSON.stringify(report));
+  db.prepare("DELETE FROM matches WHERE match_id != ?").run(report.matchId);
 }
 
 export function getMatch<T>(db: Db, matchId: string): T | null {
@@ -69,7 +70,7 @@ export function getMatch<T>(db: Db, matchId: string): T | null {
   return row ? (JSON.parse(row.report) as T) : null;
 }
 
-export function listMatches<T>(db: Db, limit = 50): T[] {
-  const rows = db.prepare("SELECT report FROM matches ORDER BY analyzed_at DESC LIMIT ?").all(limit) as { report: string }[];
-  return rows.map((r) => JSON.parse(r.report) as T);
+export function latestMatch<T>(db: Db): T | null {
+  const row = db.prepare("SELECT report FROM matches ORDER BY analyzed_at DESC LIMIT 1").get() as { report: string } | undefined;
+  return row ? (JSON.parse(row.report) as T) : null;
 }

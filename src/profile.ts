@@ -4,6 +4,7 @@ import type { Content, Tier } from "./content.ts";
 import { cached, type Db } from "./db.ts";
 import { AppError } from "./errors.ts";
 import { lineFor, type MatchSummary, type Performance, performance, type Result, rates, summarizeMatch } from "./history.ts";
+import { competitiveHistory, LIMITS } from "./match.ts";
 import { isRoundBased, queueLabel } from "./queues.ts";
 import { competitiveTotals, createTierTranslator, lifetimePeak } from "./ranks.ts";
 import type { Accolades, Mmr, RiotApi } from "./riot/api.ts";
@@ -49,6 +50,18 @@ export type Profile = {
   accolades: AccoladeView[] | null;
   mastery: MasteryView[] | null;
   matches: MatchView[] | null;
+};
+
+export type ScoutGame = MatchView & { rr: number | null };
+export type Scout = {
+  puuid: string;
+  account: Profile["account"];
+  level: number | null;
+  card: Card | null;
+  rank: CurrentRank | null;
+  peak: PeakRank | null;
+  act: Standing["act"];
+  games: ScoutGame[] | null;
 };
 
 type Deps = { db: Db; content: Content; api: () => Promise<RiotApi> };
@@ -97,11 +110,18 @@ export function createProfiles({ db, content, api }: Deps) {
     return standingFrom(await cached(db, `mmr:full:${puuid}`, TTL.mmr, () => riot.mmr(puuid)));
   }
 
+  const summaryOf = (riot: RiotApi, id: string) => settle(cached(db, `summary:v1:${id}`, null, async () => summarizeMatch(await riot.matchDetails(id))), "profile");
+
   async function summaries(riot: RiotApi, puuid: string): Promise<MatchSummary[]> {
     const history = await cached(db, `history:${puuid}`, TTL.history, () => riot.matchHistory(puuid, RECENT_MATCHES));
-    const ids = (history.History ?? []).map((h) => h.MatchID);
-    const loaded = await mapLimit(ids, 3, (id) => settle(cached(db, `summary:v1:${id}`, null, async () => summarizeMatch(await riot.matchDetails(id))), "profile"));
+    const loaded = await mapLimit((history.History ?? []).map((h) => h.MatchID), 3, (id) => summaryOf(riot, id));
     return loaded.filter((s): s is MatchSummary => s !== null);
+  }
+
+  async function competitive(riot: RiotApi, puuid: string) {
+    const updates = (await competitiveHistory(db, riot, puuid)).Matches.slice(0, LIMITS.lastGames);
+    const loaded = await mapLimit(updates, 3, (u) => summaryOf(riot, u.MatchID));
+    return { list: loaded.filter((s): s is MatchSummary => s !== null), rr: new Map(updates.map((u) => [u.MatchID, u.RankedRatingEarned ?? null])) };
   }
 
   async function matchViews(puuid: string, list: MatchSummary[], accolades: Accolades | null): Promise<MatchView[]> {
@@ -166,6 +186,29 @@ export function createProfiles({ db, content, api }: Deps) {
 
     async name(puuid: string): Promise<Profile["account"]> {
       return settle(account(await api(), puuid), "profile");
+    },
+
+    async scout(puuid: string): Promise<Scout> {
+      if (!isUuid(puuid)) throw new AppError("invalid", "Jogador inválido.");
+      const riot = await api();
+      const target = puuid.toLowerCase();
+      const [name, standing, recent] = await Promise.all([
+        settle(account(riot, target), "profile"),
+        settle(standingOf(riot, target), "profile"),
+        settle(competitive(riot, target), "profile"),
+      ]);
+      const who = await identity(riot, target, recent?.list[0]);
+      const [card, games] = await Promise.all([who.cardId ? content.playerCard(who.cardId) : null, recent ? matchViews(target, recent.list, null) : null]);
+      return {
+        puuid: target,
+        account: name,
+        level: who.level,
+        card,
+        rank: standing?.rank ?? null,
+        peak: standing?.peak ?? null,
+        act: standing?.act ?? null,
+        games: games && games.map((g) => ({ ...g, rr: recent?.rr.get(g.id) ?? null })),
+      };
     },
 
     async profile(puuid?: string): Promise<Profile> {

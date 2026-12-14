@@ -87,6 +87,7 @@ export type PlayerReport =
   | { hidden: true }
   | {
       hidden: false;
+      puuid?: string;
       name: string;
       tier: string;
       tierId?: number;
@@ -124,6 +125,17 @@ export type PlayerMatch = {
   adr: number | null;
   hs: number | null;
   accolades: string[];
+};
+export type ScoutGame = PlayerMatch & { rr: number | null };
+export type Scout = {
+  puuid: string;
+  account: { name: string; tag: string } | null;
+  level: number | null;
+  card: PlayerCard | null;
+  rank: CurrentRank | null;
+  peak: PeakRank | null;
+  act: { label: string; games: number; wins: number } | null;
+  games: ScoutGame[] | null;
 };
 export type Profile = {
   connected: true;

@@ -31,6 +31,7 @@ export type PlayerReport =
   | { hidden: true }
   | {
       hidden: false;
+      puuid?: string;
       name: string;
       tier: string;
       tierId?: number;
@@ -139,6 +140,8 @@ export function formatMatch(map: string, queue: string, players: PlayerReport[],
   return lines.join("\n");
 }
 
+export const competitiveHistory = (db: Db, api: RiotApi, puuid: string) => cached(db, `cu:${puuid}`, 5 * 60_000, () => api.competitiveUpdates(puuid, LIMITS.updatesWindow));
+
 type Deps = { api: RiotApi; db: Db; content: Content; standing?: (puuid: string) => Promise<Standing | null> };
 type Seat = Pick<PregamePlayer, "Subject" | "CompetitiveTier" | "PlayerIdentity">;
 
@@ -156,7 +159,7 @@ async function analyzeSeats(deps: Deps, seats: Seat[]): Promise<PlayerReport[]> 
     const name = names.get(p.Subject) ?? "Jogador";
     try {
       const [{ Matches: updates }, standing] = await Promise.all([
-        cached(db, `cu:${p.Subject}`, 5 * 60_000, () => api.competitiveUpdates(p.Subject, LIMITS.updatesWindow)),
+        competitiveHistory(db, api, p.Subject),
         deps.standing ? deps.standing(p.Subject) : null,
       ]);
       const games = await mapLimit(updates.slice(0, LIMITS.lastGames), 2, async (u) => {
@@ -172,9 +175,9 @@ async function analyzeSeats(deps: Deps, seats: Seat[]): Promise<PlayerReport[]> 
       const level = p.PlayerIdentity && !p.PlayerIdentity.HideAccountLevel ? p.PlayerIdentity.AccountLevel : null;
       const { flags, wins, losses } = computeSignals({ accountLevel: level, updates, recent }, tierName);
       const tier = p.CompetitiveTier || updates[0]?.TierAfterUpdate || 0;
-      return { hidden: false, name, tier: tierName(tier), tierId: tier, rr: updates[0]?.RankedRatingAfterUpdate ?? null, wins, losses, last, peak, flags };
+      return { hidden: false, puuid: p.Subject, name, tier: tierName(tier), tierId: tier, rr: updates[0]?.RankedRatingAfterUpdate ?? null, wins, losses, last, peak, flags };
     } catch (error) {
-      return { hidden: false, name, tier: tierName(p.CompetitiveTier), tierId: p.CompetitiveTier, rr: null, wins: 0, losses: 0, flags: [], error: `erro ao buscar histórico (${(error as Error).message})` };
+      return { hidden: false, puuid: p.Subject, name, tier: tierName(p.CompetitiveTier), tierId: p.CompetitiveTier, rr: null, wins: 0, losses: 0, flags: [], error: `erro ao buscar histórico (${(error as Error).message})` };
     }
   };
 

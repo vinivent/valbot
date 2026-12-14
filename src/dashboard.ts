@@ -3,7 +3,7 @@ import { settle } from "./async.ts";
 import { favoritableSkins, MIN_RARITY_RANK } from "./catalog.ts";
 import { whenConnected } from "./connection.ts";
 import type { Rarity, Skin } from "./content.ts";
-import { cached, listMatches } from "./db.ts";
+import { cached, latestMatch } from "./db.ts";
 import { listFavs } from "./favs.ts";
 import type { MatchReport, PlayerReport } from "./match.ts";
 import { createPaletteStore } from "./palette.ts";
@@ -191,13 +191,17 @@ export function createDashboard(app: App) {
 
     async matches() {
       const [maps, tiers] = await Promise.all([content.maps(), content.tiers()]);
+      const m = latestMatch<MatchReport>(db);
+      const withIcons = (players: PlayerReport[]) => players.map((p) => (p.hidden ? p : { ...p, tierIcon: (p.tierId && tiers.get(p.tierId)?.icon) || null }));
       return {
         owner: true,
-        matches: listMatches<MatchReport>(db).map((m) => {
-          const withIcons = (players: PlayerReport[]) => players.map((p) => (p.hidden ? p : { ...p, tierIcon: (p.tierId && tiers.get(p.tierId)?.icon) || null }));
-          return { ...m, mapImage: (m.mapUrl && maps.get(m.mapUrl)?.icon) || null, players: withIcons(m.players), enemies: m.enemies ? withIcons(m.enemies) : null };
-        }),
+        match: m && { ...m, mapImage: (m.mapUrl && maps.get(m.mapUrl)?.icon) || null, players: withIcons(m.players), enemies: m.enemies ? withIcons(m.enemies) : null },
       };
+    },
+
+    inMatch(puuid: string): boolean {
+      const m = latestMatch<MatchReport>(db);
+      return !!m && [...m.players, ...(m.enemies ?? [])].some((p) => !p.hidden && p.puuid === puuid);
     },
   };
 }

@@ -49,7 +49,7 @@ const handler = createHandler(
     publicRoutes(sessions, app.accounts),
     loginRoutes({ app, sessions, logins }),
     accountRoutes({ app, sessions, logins }, platformGuard),
-    platformRoutes(app, dashboard, pregame, platformGuard),
+    platformRoutes(app, dashboard, pregame, profiles, platformGuard),
     socialRoutes({ profiles, friends, party, scoreboard, login: app.login.get }, platformGuard),
     botRoutes(app, sessions, pregame, bearerOnly(config.apiToken)),
   ],
