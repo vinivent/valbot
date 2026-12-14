@@ -160,8 +160,8 @@ export function createProfiles({ db, content, api }: Deps) {
   }
 
   return {
-    async standing(puuid: string): Promise<Standing | null> {
-      return settle(standingOf(await api(), puuid), "profile");
+    async standing(puuid: string, riot?: RiotApi): Promise<Standing | null> {
+      return settle(standingOf(riot ?? (await api()), puuid), "profile");
     },
 
     async name(puuid: string): Promise<Profile["account"]> {

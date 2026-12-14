@@ -82,9 +82,23 @@ export type OwnedSkin = SkinSummary & { equipped: boolean };
 export type Collection = { connected: true; total: number; weapons: { weapon: string; category: string; skins: OwnedSkin[] }[] };
 
 export type Flag = { severity: "info" | "warn" | "danger"; text: string };
+export type GameResult = { result: "win" | "loss" | "draw"; rr: number | null; kills: number; deaths: number; assists: number };
 export type PlayerReport =
   | { hidden: true }
-  | { hidden: false; name: string; tier: string; tierId?: number; tierIcon?: string | null; rr: number | null; wins: number; losses: number; flags: Flag[]; error?: string };
+  | {
+      hidden: false;
+      name: string;
+      tier: string;
+      tierId?: number;
+      tierIcon?: string | null;
+      rr: number | null;
+      wins: number;
+      losses: number;
+      last?: GameResult[];
+      peak?: { name: string; icon: string | null; act: string | null } | null;
+      flags: Flag[];
+      error?: string;
+    };
 export type MatchReport = { matchId: string; map: string; queue: string; players: PlayerReport[]; enemies: PlayerReport[] | null; mapImage: string | null; analyzedAt?: number };
 
 export type RankBadge = { tier: number; name: string; icon: string | null; color: string | null };

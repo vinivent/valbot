@@ -4,6 +4,7 @@ import { AppError } from "./errors.ts";
 import { analyzeGame, analyzePregame, type MatchReport } from "./match.ts";
 import { sendOpenBotEvent } from "./openbot.ts";
 import { type RiotApi, RiotHttpError } from "./riot/api.ts";
+import type { Profiles } from "./profile.ts";
 import type { RiotChat } from "./riot/chat.ts";
 import { decodeValorantPresence } from "./riot/presence.ts";
 
@@ -24,7 +25,9 @@ const missing = (error: unknown): null => {
 
 type Phase = "pregame" | "game";
 
-export function createPregame(app: App, chatFor: (puuid: string) => RiotChat) {
+export function createPregame(app: App, chatFor: (puuid: string) => RiotChat, profiles: Pick<Profiles, "standing">) {
+  const depsFor = (api: RiotApi) => ({ api, db: app.db, content: app.content, standing: (puuid: string) => profiles.standing(puuid, api) });
+
   const jobs = new Map<string, Promise<MatchReport>>();
   const games = new Map<string, Promise<MatchReport | null>>();
   const live = new Map<string, LiveMatch>();
@@ -55,7 +58,7 @@ export function createPregame(app: App, chatFor: (puuid: string) => RiotChat) {
   function analyzeOnce(api: RiotApi, matchId: string): Promise<MatchReport> {
     let job = jobs.get(matchId);
     if (job) return job;
-    job = analyzePregame({ api, db: app.db, content: app.content }, matchId).then((report) => {
+    job = analyzePregame(depsFor(api), matchId).then((report) => {
       saveMatch(app.db, report);
       return report;
     });
@@ -72,7 +75,7 @@ export function createPregame(app: App, chatFor: (puuid: string) => RiotChat) {
       const pending = jobs.get(matchId) ?? (pregameId ? jobs.get(pregameId) : undefined);
       const base = (await pending?.catch(() => null)) ?? getMatch<MatchReport>(app.db, matchId) ?? (pregameId ? getMatch<MatchReport>(app.db, pregameId) : null);
       if (base?.enemies?.length) return base;
-      const report = await analyzeGame({ api, db: app.db, content: app.content }, matchId, base);
+      const report = await analyzeGame(depsFor(api), matchId, base);
       if (report) saveMatch(app.db, report);
       return report;
     })();

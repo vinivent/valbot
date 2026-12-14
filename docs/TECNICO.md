@@ -6,7 +6,8 @@ Bot pessoal de Valorant que fala pelo chat do OpenBot:
 - **Skins favoritas**: `/fav <skin>` e aviso quando uma favorita aparece na loja.
 - **Análise da partida**: na seleção de agentes, elo e histórico recente de cada aliado, com alerta de risco
   (troll ou feeder recente, saiu no meio, subiu de elo agora, sequência, possível smurf). Quando a partida carrega,
-  o time inimigo entra na mesma análise.
+  o time inimigo entra na mesma análise. Cada jogador mostra as últimas 5 competitivas (V/D/E, com RR e K/D/A), o
+  pico da vida e um botão que abre o perfil no tracker.gg.
 - **Plataforma web** em `https://valbot.vinivent.dev`: loja com as imagens e a contagem, pacote em destaque, Mercado
   Noturno, página de cada skin (variantes e vídeos dos níveis e das variantes), favoritas com o catálogo de Premium pra cima que ainda pode cair na loja (sem edições limitadas, Champions, VCT nem passe)
   (busca, raridade, cor e paleta), coleção por arma e o histórico
@@ -232,8 +233,9 @@ arquivos do site; `src/routes/` tem as rotas por área (público, site, social, 
 
 A API do client não é oficial e vai contra os termos da Riot, que tolera esse uso há anos, sem garantia. Por isso:
 jogador em modo anônimo nunca é consultado, a VPS não faz polling (a detecção é pelo status que o chat da Riot empurra), partidas antigas
-ficam em cache pra sempre e o histórico recente por 5 minutos (cerca de 20 requisições por análise). A detecção da
+ficam em cache pra sempre e o histórico recente por 5 minutos. A detecção da
 seleção de agentes usa o chat da Riot, que empurra o status; a VPS só chama a API do jogo quando a seleção começa e
-quando a partida carrega (o time inimigo custa outras ~20 requisições, uma vez por partida). O perfil
+quando a partida carrega. Cada jogador custa até 7 requisições (as atualizações de elo, o MMR pro pico e as 5 últimas
+partidas); as partidas ficam no mesmo cache do perfil, pra sempre, então jogador repetido sai quase de graça. O perfil
 guarda cada partida resumida pra sempre e o MMR por 3 minutos; o primeiro perfil de alguém custa umas 13 requisições,
 os seguintes quase nada.

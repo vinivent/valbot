@@ -41,7 +41,7 @@ const profiles = createProfiles({ db: app.db, content: app.content, api: app.api
 const friends = createFriends({ chat, profiles, content: app.content });
 const party = createParty({ api: app.api, content: app.content, profiles });
 const scoreboard = createScoreboard({ db: app.db, content: app.content, api: app.api, profiles, friends });
-const pregame = createPregame(app, chatFor);
+const pregame = createPregame(app, chatFor, profiles);
 const platformGuard = platformAccess(config.apiToken);
 
 const handler = createHandler(

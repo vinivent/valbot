@@ -5,9 +5,9 @@ import { parseLockfile, sessionLoopState } from "../agent/presence.ts";
 import type { Content, Level, Skin } from "../src/content.ts";
 import { cached, openDb } from "../src/db.ts";
 import { addFav, listFavs, removeFav, searchSkins } from "../src/favs.ts";
-import { analyzeGame, computeSignals, formatMatch, type MatchReport, type RecentGame } from "../src/match.ts";
+import { analyzeGame, computeSignals, formatMatch, lastRecord, type MatchReport, type RecentGame } from "../src/match.ts";
 import { signWebhook } from "../src/openbot.ts";
-import type { CompetitiveUpdate, CoreGameMatch, CoreGamePlayer, RiotApi, Storefront } from "../src/riot/api.ts";
+import type { CompetitiveUpdate, CoreGameMatch, CoreGamePlayer, MatchDetails, RiotApi, Storefront } from "../src/riot/api.ts";
 import { applySetCookie, AuthExpiredError, parseCookieInput, parseTokenRedirect } from "../src/riot/auth.ts";
 import { buildStoreView, formatDuration } from "../src/store.ts";
 import { createSessions } from "../src/http/sessions.ts";
@@ -182,7 +182,20 @@ test("mensagem da partida com o time inimigo no fim", () => {
   );
 });
 
-function fakeGame(players: Partial<CoreGamePlayer>[], queue = "competitive") {
+function details(id: string, winner: string | null, foe: { kills: number; deaths: number; assists: number }): MatchDetails {
+  const stats = { score: 4000, roundsPlayed: 20, ...foe };
+  return {
+    matchInfo: { matchId: id, mapId: "/Game/Maps/Ascent/Ascent", queueID: "competitive", gameStartMillis: 0, gameLengthMillis: 1, isCompleted: true },
+    players: [{ subject: "foe", teamId: "Red", characterId: "c", competitiveTier: 12, playerCard: "", playerTitle: "", accountLevel: 80, stats }],
+    teams: [
+      { teamId: "Red", won: winner === "Red", roundsPlayed: 20, roundsWon: winner === "Red" ? 13 : winner ? 7 : 10, numPoints: 0 },
+      { teamId: "Blue", won: winner === "Blue", roundsPlayed: 20, roundsWon: winner === "Blue" ? 13 : winner ? 7 : 10, numPoints: 0 },
+    ],
+    roundResults: null,
+  };
+}
+
+function fakeGame(players: Partial<CoreGamePlayer>[], queue = "competitive", history: { id: string; rr: number; winner: string | null }[] = []) {
   const asked: string[] = [];
   const match: CoreGameMatch = {
     MatchID: "g1",
@@ -197,13 +210,16 @@ function fakeGame(players: Partial<CoreGamePlayer>[], queue = "competitive") {
       asked.push(...ids);
       return ids.map((id) => ({ Subject: id, GameName: id, TagLine: "BR1" }));
     },
-    competitiveUpdates: async () => ({ Matches: [] }),
-    matchDetails: async () => {
-      throw new Error("sem detalhes");
+    competitiveUpdates: async (player: string) => ({ Matches: player === "foe" ? history.map((h) => update({ MatchID: h.id, RankedRatingEarned: h.rr })) : [] }),
+    matchDetails: async (id: string) => {
+      const h = history.find((x) => x.id === id);
+      if (!h) throw new Error("sem detalhes");
+      return details(id, h.winner, { kills: 20, deaths: 10, assists: 3 });
     },
   } as unknown as RiotApi;
   const content = { tiers: async () => new Map([[12, { name: "Ouro 1" }]]), maps: async () => new Map([["/Game/Maps/Ascent/Ascent", { name: "Ascent" }]]) } as unknown as Content;
-  return { deps: { api, db: openDb(":memory:"), content }, asked };
+  const standing = async (puuid: string) => (puuid === "foe" ? { rank: null, peak: { tier: 24, name: "Imortal 1", icon: "peak.png", color: null, act: "E5 A3" }, competitive: { games: 0, wins: 0 }, act: null } : null);
+  return { deps: { api, db: openDb(":memory:"), content, standing }, asked };
 }
 
 test("partida carregada: analisa o time inimigo e junta na análise da seleção", async () => {
@@ -229,6 +245,28 @@ test("partida carregada: analisa o time inimigo e junta na análise da seleção
   assert.deepEqual(fresh?.players.map((p) => !p.hidden && p.name), ["ally#BR1"]);
   assert.equal(fresh?.enemies?.length, 2);
   assert.equal(fresh?.map, "Ascent");
+});
+
+test("análise do jogador: últimas 5 com resultado e RR, e o pico da vida", async () => {
+  const history = [
+    { id: "a", rr: 21, winner: "Red" },
+    { id: "b", rr: -14, winner: "Blue" },
+    { id: "c", rr: 3, winner: null },
+    { id: "d", rr: 18, winner: "Red" },
+    { id: "e", rr: 16, winner: "Red" },
+    { id: "f", rr: 15, winner: "Red" },
+  ];
+  const { deps } = fakeGame([{ Subject: "me" }, { Subject: "foe", TeamID: "Red", SeasonalBadgeInfo: { Rank: 12 } }], "competitive", history);
+  const report = await analyzeGame(deps, "g1", null);
+  const foe = report?.enemies?.[0];
+  assert.ok(foe && !foe.hidden);
+  assert.deepEqual(
+    foe.last?.map((g) => `${g.result} ${g.rr}`),
+    ["win 21", "loss -14", "draw 3", "win 18", "win 16"],
+  );
+  assert.deepEqual(foe.peak, { name: "Imortal 1", icon: "peak.png", act: "E5 A3" });
+  assert.equal(lastRecord(foe.last ?? []), "3V/1D/1E");
+  assert.match(report?.text ?? "", /foe#BR1 · Ouro 1 \(50 RR\), pico Imortal 1 · 3V\/1D\/1E nas últimas 5/);
 });
 
 test("partida carregada: sem dois times (Range, mata-mata) não analisa nada", async () => {

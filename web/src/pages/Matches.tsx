@@ -1,8 +1,8 @@
-import { CircleCheck, EyeOff, LoaderCircle, ShieldAlert, ShieldQuestion, Swords, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, CircleCheck, EyeOff, LoaderCircle, ShieldAlert, ShieldQuestion, Swords, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
 import { ErrorPanel, PageTitle, Skeleton } from "../components/ui";
-import { inPregame, type LiveMatch, type MatchReport, type PlayerReport, useApi, usePolling } from "../lib/api";
+import { type GameResult, inPregame, type LiveMatch, type MatchReport, type PlayerReport, useApi, usePolling } from "../lib/api";
 import { timeAgo } from "../lib/format";
 import { Link } from "../lib/router";
 
@@ -51,6 +51,12 @@ function Verdict({ players }: { players: PlayerReport[] }) {
   );
 }
 
+const SAMPLE_GAMES: GameResult[] = [
+  { result: "win", rr: 19, kills: 22, deaths: 15, assists: 4 },
+  { result: "win", rr: 17, kills: 18, deaths: 12, assists: 9 },
+  { result: "loss", rr: -15, kills: 11, deaths: 17, assists: 5 },
+];
+
 const FAST_POLL_MS = 3_000;
 const SLOW_POLL_MS = 10_000;
 
@@ -93,30 +99,95 @@ function LivePanel({ live }: { live: LiveMatch }) {
   );
 }
 
+const RESULTS: Record<GameResult["result"], { label: string; short: string; color: string }> = {
+  win: { label: "Vitória", short: "V", color: "#3fd08f" },
+  loss: { label: "Derrota", short: "D", color: "#ff4655" },
+  draw: { label: "Empate", short: "E", color: "#959891" },
+};
+
+const trackerUrl = (name: string) => `https://tracker.gg/valorant/profile/riot/${encodeURIComponent(name)}/overview`;
+
+function LastGames({ games }: { games: GameResult[] }) {
+  const count = (r: GameResult["result"]) => games.filter((g) => g.result === r).length;
+  const draws = count("draw");
+  return (
+    <div className="flex items-center gap-2.5">
+      <ol className="flex gap-[3px]" aria-label={`Últimas ${games.length} competitivas, da mais recente pra mais antiga`}>
+        {games.map((g, i) => {
+          const r = RESULTS[g.result];
+          const detail = `${r.label}${g.rr !== null && g.rr !== 0 ? ` · ${g.rr > 0 ? "+" : ""}${g.rr} RR` : ""} · ${g.kills}/${g.deaths}/${g.assists}`;
+          return (
+            <li key={i} title={detail} className="grid size-[18px] place-items-center text-[11px] leading-none font-700 text-night-950" style={{ background: r.color }}>
+              <span aria-hidden>{r.short}</span>
+              <span className="sr-only">{detail}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <span className="num text-[13px] whitespace-nowrap text-bone-soft">
+        {count("win")}V {count("loss")}D{draws ? ` ${draws}E` : ""}
+      </span>
+    </div>
+  );
+}
+
+function TrackerLink({ name }: { name: string }) {
+  return (
+    <a
+      href={trackerUrl(name)}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Ver no tracker.gg"
+      aria-label={`Abrir ${name} no tracker.gg (nova aba)`}
+      className="grid size-7 shrink-0 place-items-center text-bone-dim ring-1 ring-bone/12 transition-colors ring-inset hover:bg-bone/8 hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red"
+    >
+      <ArrowUpRight className="size-4" aria-hidden />
+    </a>
+  );
+}
+
 function PlayerRow({ player }: { player: PlayerReport }) {
   const level = levelOf(player);
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:flex sm:gap-5 sm:px-6">
-      <Marker level={level} className="order-2 sm:order-last sm:w-[116px]" />
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 px-5 py-3.5 lg:flex lg:gap-5 lg:px-6">
+      <div className="order-2 flex items-center gap-2 lg:order-last">
+        <Marker level={level} className="lg:w-[116px]" />
+        {player.hidden ? <span className="size-7 shrink-0" aria-hidden /> : <TrackerLink name={player.name} />}
+      </div>
       {player.hidden ? (
-        <span className="order-1 flex items-center gap-3 text-[15px] text-bone-dim sm:order-none sm:flex-1">
+        <span className="order-1 flex items-center gap-3 text-[15px] text-bone-dim lg:order-none lg:flex-1">
           <span className="size-8 shrink-0" aria-hidden />
           Jogador oculto · modo anônimo, sem análise
         </span>
       ) : (
         <>
-          <div className="order-1 flex min-w-0 items-center gap-3 sm:order-none sm:w-[280px] sm:shrink-0">
+          <div className="order-1 flex min-w-0 items-center gap-3 lg:order-none lg:w-[290px] lg:shrink-0">
             {player.tierIcon ? <img src={player.tierIcon} alt="" className="size-8 shrink-0" /> : <span className="size-8 shrink-0" />}
             <div className="min-w-0">
               <p className="truncate text-[15px] font-600">{player.name}</p>
               <p className="num text-[13px] text-bone-dim">
                 {player.tier}
                 {player.rr !== null && ` · ${player.rr} RR`}
-                {player.wins + player.losses > 0 && ` · ${player.wins}V/${player.losses}D`}
+                {!player.last && player.wins + player.losses > 0 && ` · ${player.wins}V/${player.losses}D`}
               </p>
+              {player.peak && (
+                <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-bone-dim" title={player.peak.act ? `Pico em ${player.peak.act}` : "Maior elo que já pegou"}>
+                  {player.peak.icon && <img src={player.peak.icon} alt="" className="size-4 shrink-0" />}
+                  <span className="truncate">
+                    Pico <span className="text-bone-soft">{player.peak.name}</span>
+                  </span>
+                </p>
+              )}
             </div>
           </div>
-          <p className="order-3 col-span-2 flex-1 text-[14px] leading-snug text-bone-soft sm:order-none">
+          {player.last?.length ? (
+            <div className="order-3 col-span-2 lg:order-none lg:w-[160px] lg:shrink-0">
+              <LastGames games={player.last} />
+            </div>
+          ) : (
+            <span className="hidden lg:block lg:w-[160px] lg:shrink-0" aria-hidden />
+          )}
+          <p className="order-4 col-span-2 flex-1 text-[14px] leading-snug text-bone-soft lg:order-none">
             {player.error ?? (player.flags.length ? player.flags.map((f) => f.text).join(" · ") : "Estável")}
           </p>
         </>
@@ -266,6 +337,21 @@ export function MatchesPage() {
               <dd className="pt-1 text-[14px] leading-snug text-bone-soft">{LEVELS[l].hint}</dd>
             </div>
           ))}
+          <div className="flex items-start gap-3">
+            <dt className="flex h-7 w-[116px] shrink-0 items-center">
+              <LastGames games={SAMPLE_GAMES} />
+            </dt>
+            <dd className="pt-1 text-[14px] leading-snug text-bone-soft">últimas 5 competitivas, a mais recente primeiro. Passe o mouse pra ver RR e K/D/A</dd>
+          </div>
+          <div className="flex items-start gap-3">
+            <dt className="flex h-7 w-[116px] shrink-0 items-center">
+              <span className="grid size-7 place-items-center text-bone-dim ring-1 ring-bone/12 ring-inset">
+                <ArrowUpRight className="size-4" aria-hidden />
+                <span className="sr-only">Botão com seta</span>
+              </span>
+            </dt>
+            <dd className="pt-1 text-[14px] leading-snug text-bone-soft">abre o perfil do jogador no tracker.gg, numa aba nova</dd>
+          </div>
         </dl>
       </section>
     </div>

@@ -1,12 +1,15 @@
-import { mapLimit } from "./async.ts";
+import { mapLimit, settle } from "./async.ts";
 import type { Content } from "./content.ts";
 import { cached, type Db } from "./db.ts";
+import { lineFor, type Result, summarizeMatch } from "./history.ts";
+import type { Standing } from "./profile.ts";
 import { queueLabel } from "./queues.ts";
-import type { CompetitiveUpdate, CoreGamePlayer, MatchDetails, PregamePlayer, RiotApi } from "./riot/api.ts";
+import type { CompetitiveUpdate, CoreGamePlayer, PregamePlayer, RiotApi } from "./riot/api.ts";
 
 export const LIMITS = {
   updatesWindow: 15,
   recentMatches: 3,
+  lastGames: 5,
   trollAcs: 100,
   trollKd: 0.4,
   trollMinDeaths: 8,
@@ -21,6 +24,8 @@ export const LIMITS = {
 export type Severity = "info" | "warn" | "danger";
 export type Flag = { severity: Severity; text: string };
 export type RecentGame = { kills: number; deaths: number; assists: number; acs: number; roundsPlayed: number; totalRounds: number };
+export type GameResult = { result: Result; rr: number | null; kills: number; deaths: number; assists: number };
+export type PeakView = { name: string; icon: string | null; act: string | null };
 
 export type PlayerReport =
   | { hidden: true }
@@ -32,6 +37,8 @@ export type PlayerReport =
       rr: number | null;
       wins: number;
       losses: number;
+      last?: GameResult[];
+      peak?: PeakView | null;
       flags: Flag[];
       error?: string;
     };
@@ -111,10 +118,17 @@ function marker(report: PlayerReport): string {
   return "[ok]";
 }
 
+export function lastRecord(last: GameResult[]): string {
+  const count = (r: Result) => last.filter((g) => g.result === r).length;
+  const draws = count("draw");
+  return `${count("win")}V/${count("loss")}D${draws ? `/${draws}E` : ""}`;
+}
+
 function formatPlayer(p: PlayerReport): string {
   if (p.hidden) return `${marker(p)} Jogador oculto · modo anônimo, sem análise`;
-  const tier = p.rr === null ? p.tier : `${p.tier} (${p.rr} RR)`;
-  const record = p.wins + p.losses ? ` · ${p.wins}V/${p.losses}D` : "";
+  const peak = p.peak && p.peak.name !== p.tier ? `, pico ${p.peak.name}` : "";
+  const tier = (p.rr === null ? p.tier : `${p.tier} (${p.rr} RR)`) + peak;
+  const record = p.last?.length ? ` · ${lastRecord(p.last)} nas últimas ${p.last.length}` : p.wins + p.losses ? ` · ${p.wins}V/${p.losses}D` : "";
   const details = p.error ? [p.error] : p.flags.map((f) => f.text);
   return `${marker(p)} ${p.name} · ${tier}${record}${details.length ? ` · ${details.join("; ")}` : " · estável"}`;
 }
@@ -125,14 +139,7 @@ export function formatMatch(map: string, queue: string, players: PlayerReport[],
   return lines.join("\n");
 }
 
-type SlimMatch = { totalRounds: number; players: { subject: string; stats: MatchDetails["players"][number]["stats"] }[] };
-
-function slimMatch(m: MatchDetails): SlimMatch {
-  const totalRounds = m.roundResults?.length ?? Math.max(0, ...(m.teams ?? []).map((t) => t.roundsPlayed));
-  return { totalRounds, players: m.players.map((p) => ({ subject: p.subject, stats: p.stats })) };
-}
-
-type Deps = { api: RiotApi; db: Db; content: Content };
+type Deps = { api: RiotApi; db: Db; content: Content; standing?: (puuid: string) => Promise<Standing | null> };
 type Seat = Pick<PregamePlayer, "Subject" | "CompetitiveTier" | "PlayerIdentity">;
 
 const mapName = (maps: Map<string, { name: string }>, mapId: string) => maps.get(mapId)?.name ?? mapId.split("/").at(-1) ?? "?";
@@ -148,18 +155,24 @@ async function analyzeSeats(deps: Deps, seats: Seat[]): Promise<PlayerReport[]> 
     if (p.PlayerIdentity?.Incognito) return { hidden: true };
     const name = names.get(p.Subject) ?? "Jogador";
     try {
-      const { Matches: updates } = await cached(db, `cu:${p.Subject}`, 5 * 60_000, () => api.competitiveUpdates(p.Subject, LIMITS.updatesWindow));
-      const recent: RecentGame[] = [];
-      for (const u of updates.slice(0, LIMITS.recentMatches)) {
-        const m = await cached(db, `md:${u.MatchID}`, null, async () => slimMatch(await api.matchDetails(u.MatchID)));
-        const s = m.players.find((x) => x.subject === p.Subject)?.stats;
-        if (!s || !s.roundsPlayed) continue;
-        recent.push({ kills: s.kills, deaths: s.deaths, assists: s.assists, acs: Math.round(s.score / s.roundsPlayed), roundsPlayed: s.roundsPlayed, totalRounds: m.totalRounds });
-      }
+      const [{ Matches: updates }, standing] = await Promise.all([
+        cached(db, `cu:${p.Subject}`, 5 * 60_000, () => api.competitiveUpdates(p.Subject, LIMITS.updatesWindow)),
+        deps.standing ? deps.standing(p.Subject) : null,
+      ]);
+      const games = await mapLimit(updates.slice(0, LIMITS.lastGames), 2, async (u) => {
+        const summary = await settle(cached(db, `summary:v1:${u.MatchID}`, null, async () => summarizeMatch(await api.matchDetails(u.MatchID))), "partida");
+        const line = summary && lineFor(summary, p.Subject);
+        return line ? { line, rr: u.RankedRatingEarned ?? null, totalRounds: summary.teams.reduce((n, t) => n + t.rounds, 0) } : null;
+      });
+      const recent: RecentGame[] = games
+        .slice(0, LIMITS.recentMatches)
+        .flatMap((g) => (g && g.line.rounds ? [{ kills: g.line.kills, deaths: g.line.deaths, assists: g.line.assists, acs: Math.round(g.line.score / g.line.rounds), roundsPlayed: g.line.rounds, totalRounds: g.totalRounds }] : []));
+      const last: GameResult[] = games.flatMap((g) => (g ? [{ result: g.line.result, rr: g.rr, kills: g.line.kills, deaths: g.line.deaths, assists: g.line.assists }] : []));
+      const peak = standing?.peak ? { name: standing.peak.name, icon: standing.peak.icon, act: standing.peak.act } : null;
       const level = p.PlayerIdentity && !p.PlayerIdentity.HideAccountLevel ? p.PlayerIdentity.AccountLevel : null;
       const { flags, wins, losses } = computeSignals({ accountLevel: level, updates, recent }, tierName);
       const tier = p.CompetitiveTier || updates[0]?.TierAfterUpdate || 0;
-      return { hidden: false, name, tier: tierName(tier), tierId: tier, rr: updates[0]?.RankedRatingAfterUpdate ?? null, wins, losses, flags };
+      return { hidden: false, name, tier: tierName(tier), tierId: tier, rr: updates[0]?.RankedRatingAfterUpdate ?? null, wins, losses, last, peak, flags };
     } catch (error) {
       return { hidden: false, name, tier: tierName(p.CompetitiveTier), tierId: p.CompetitiveTier, rr: null, wins: 0, losses: 0, flags: [], error: `erro ao buscar histórico (${(error as Error).message})` };
     }
