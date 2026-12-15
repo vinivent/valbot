@@ -1,7 +1,7 @@
 import { MessageSquare } from "lucide-react";
 import { PlayerProfile } from "../components/PlayerProfile";
 import { Button, ErrorPanel, RiotDisconnected, Skeleton } from "../components/ui";
-import { type Disconnected, type FriendsList, type Profile, useApi } from "../lib/api";
+import { type Disconnected, type FriendsList, type Profile, useApi, usePolling } from "../lib/api";
 import { openChat } from "../lib/chat";
 
 function ProfileSkeleton() {
@@ -28,8 +28,11 @@ function MessageButton({ puuid }: { puuid: string }) {
   );
 }
 
+const ARSENAL_POLL_MS = 5_000;
+
 export function ProfilePage({ puuid }: { puuid?: string }) {
   const { data, error, loading, reload } = useApi<Profile | Disconnected>(puuid ? `/api/players/${puuid}` : "/api/profile", 2 * 60_000);
+  usePolling(reload, ARSENAL_POLL_MS, !!data?.connected && !!data.arsenal?.filling);
 
   if (loading) return <ProfileSkeleton />;
   if (error) return <ErrorPanel message={error.message} onRetry={reload} />;

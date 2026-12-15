@@ -18,7 +18,11 @@ Bot pessoal de Valorant que fala pelo chat do OpenBot:
   partida atual analisada. Pra entrar: `/painel` no chat (link de uso único) ou o `VALBOT_TOKEN`.
 - **Perfil** (`/perfil`, clicando no seu nome): rank atual com RR, pico da carreira com o ato, resumo da carreira,
   accolades, maestria de agente, top 6 armas e as últimas 8 partidas. As armas somam as partidas com rounds: abates
-  pela arma que deu o abate, HS% e mortes pela arma comprada no round (aproximação, a Riot não separa tiro por arma). `/jogador/:puuid` mostra o mesmo de outra pessoa.
+  pela arma que deu o abate, HS% e mortes pela arma comprada no round (aproximação, a Riot não separa tiro por arma).
+  A Riot só guarda umas 100 partidas (umas 4 semanas), então não existe "vida toda" na API: o VPS guarda as armas de
+  cada partida no `kv` (`arsenal:v1:<puuid>`) pra sempre, puxa todo o histórico que a Riot ainda tem na primeira visita
+  (em segundo plano, de 30 em 30 min no máximo, e o site atualiza sozinho enquanto soma) e, pra sua conta ativa, a cada
+  6 h mesmo sem abrir o perfil. O total só cresce. `/jogador/:puuid` mostra o mesmo de outra pessoa.
 - **Partida** (clicando numa partida do perfil, `/perfil/partida/:id` ou `/jogador/:puuid/partida/:id`): placar
   final, os dois times com agente, elo na época, K/D/A, ACS, ADR e HS, e os rounds (quem ganhou e como). Mata-mata
   vira classificação. Nome só aparece de quem é você, do grupo do jogador ou seu amigo; o resto aparece pelo agente,

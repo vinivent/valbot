@@ -3,11 +3,12 @@ import { createHmac } from "node:crypto";
 import { test } from "node:test";
 import { parseLockfile, sessionLoopState } from "../agent/presence.ts";
 import type { Content, Level, Skin } from "../src/content.ts";
-import { cached, getMatch, latestMatch, openDb, saveMatch } from "../src/db.ts";
+import { cached, getMatch, kvDelete, kvGet, latestMatch, openDb, saveMatch } from "../src/db.ts";
 import { addFav, listFavs, removeFav, searchSkins } from "../src/favs.ts";
-import { weaponsBySubject } from "../src/history.ts";
+import { sumWeapons, weaponsBySubject } from "../src/history.ts";
 import { analyzeGame, computeSignals, formatMatch, lastRecord, type MatchReport, type RecentGame } from "../src/match.ts";
 import { signWebhook } from "../src/openbot.ts";
+import { createProfiles } from "../src/profile.ts";
 import type { CompetitiveUpdate, CoreGameMatch, CoreGamePlayer, MatchDetails, RiotApi, Storefront } from "../src/riot/api.ts";
 import { applySetCookie, AuthExpiredError, parseCookieInput, parseTokenRedirect } from "../src/riot/auth.ts";
 import { buildStoreView, formatDuration } from "../src/store.ts";
@@ -297,6 +298,30 @@ test("armas: abates pela arma que matou, tiros e mortes pela arma do round", () 
     [VANDAL.toLowerCase()]: { kills: 0, deaths: 1, head: 2, body: 6, leg: 0 },
   });
   assert.deepEqual(stats.b, { [VANDAL.toLowerCase()]: { kills: 1, deaths: 2, head: 0, body: 0, leg: 0 } });
+});
+
+test("armas: soma todo o histórico da Riot, só modos por round, sem contar a mesma partida duas vezes", async () => {
+  const db = openDb(":memory:");
+  const VANDAL = "9C82E19D-4575-0200-1A81-3EACF00CF872";
+  const history = Array.from({ length: 30 }, (_, i) => ({ MatchID: `m${i}`, GameStartTime: 1_000 + i, QueueID: i % 3 === 0 ? "deathmatch" : "competitive" }));
+  let fetched = 0;
+  const riot = {
+    puuid: "me",
+    matchHistory: async (_player: string, count: number, start = 0) => ({ Total: history.length, History: history.slice(start, start + count) }),
+    matchDetails: async () => {
+      fetched++;
+      return { roundResults: [{ playerStats: [{ subject: "me", economy: { weapon: VANDAL }, kills: [{ victim: "x", finishingDamage: { damageType: "Weapon", damageItem: VANDAL } }], damage: [] }] }] };
+    },
+  } as unknown as RiotApi;
+  const profiles = createProfiles({ db, content: {} as Content, api: async () => riot });
+  await profiles.keepArsenal();
+  kvDelete(db, "arsenal:filled:me");
+  await profiles.keepArsenal();
+  const log = JSON.parse(kvGet(db, "arsenal:v1:me") ?? "{}") as Record<string, { at: number; lines: Record<string, { kills: number; deaths: number; head: number; body: number; leg: number }> }>;
+  assert.equal(Object.keys(log).length, 20);
+  assert.equal(fetched, 20);
+  assert.equal(log.m0, undefined);
+  assert.equal(sumWeapons(Object.values(log).map((e) => e.lines)).get(VANDAL.toLowerCase())?.kills, 20);
 });
 
 test("partidas: guarda só a atual, a próxima substitui", () => {

@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { motion } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
-import { type Accolade, type MasteryEntry, matchApi, type PlayerMatch, type Profile, prefetch, type WeaponEntry } from "../lib/api";
+import { type Accolade, type Arsenal, type MasteryEntry, matchApi, type PlayerMatch, type Profile, prefetch, type WeaponEntry } from "../lib/api";
 import { formatNumber, formatPercent, formatRatio, plural, timeAgo } from "../lib/format";
 import { Link } from "../lib/router";
 import { RankPlate } from "./Player";
@@ -274,10 +274,20 @@ function Mastery({ mastery }: { mastery: MasteryEntry[] | null }) {
   );
 }
 
-function Weapons({ weapons, matches }: { weapons: WeaponEntry[] | null; matches: number | null }) {
+const DAY_MONTH = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
+
+function ArsenalNote({ arsenal }: { arsenal: Arsenal }) {
+  return (
+    <span className="num text-[14px] text-bone-dim" aria-live="polite">
+      {arsenal.filling ? `somando o histórico, ${plural(arsenal.matches, "partida", "partidas")}…` : `${plural(arsenal.matches, "partida", "partidas")}${arsenal.since ? ` desde ${DAY_MONTH.format(arsenal.since)}` : ""}`}
+    </span>
+  );
+}
+
+function Weapons({ weapons, arsenal }: { weapons: WeaponEntry[] | null; arsenal: Arsenal | null }) {
   return (
     <section aria-labelledby="armas">
-      <SectionHeader title="Armas" id="armas" aside={matches ? <span className="text-[14px] text-bone-dim">últimas {plural(matches, "partida", "partidas")}</span> : undefined} />
+      <SectionHeader title="Armas" id="armas" aside={arsenal?.matches ? <ArsenalNote arsenal={arsenal} /> : undefined} />
       {!weapons ? (
         <Unavailable>As armas não carregaram agora.</Unavailable>
       ) : !weapons.length ? (
@@ -342,7 +352,7 @@ export function PlayerProfile({ profile, actions }: { profile: Profile; actions?
         <Matches matches={profile.matches} profile={profile} />
         <div className="grid items-start gap-12 lg:grid-cols-2 lg:gap-10">
           <Mastery mastery={profile.mastery} />
-          {profile.weapons !== undefined && <Weapons weapons={profile.weapons} matches={profile.career.recent?.matches ?? null} />}
+          {profile.weapons !== undefined && <Weapons weapons={profile.weapons} arsenal={profile.arsenal ?? null} />}
         </div>
         <Accolades accolades={profile.accolades} />
       </div>

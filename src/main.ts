@@ -21,6 +21,7 @@ import { socialRoutes } from "./routes/social.ts";
 import { createScoreboard } from "./scoreboard.ts";
 
 const PALETTE_WARMUP_DELAY_MS = 5_000;
+const ARSENAL_KEEP_MS = 6 * 60 * 60_000;
 
 const app = createApp();
 const dashboard = createDashboard(app);
@@ -63,6 +64,10 @@ app.accounts
   .catch((e) => console.error("[contas] não deu pra migrar o cookie antigo:", (e as Error).message));
 
 pregame.watch();
+
+const keepArsenal = () => profiles.keepArsenal().catch(() => {});
+setTimeout(keepArsenal, 60_000).unref();
+setInterval(keepArsenal, ARSENAL_KEEP_MS).unref();
 
 setTimeout(() => dashboard.warmPalettes().catch((e) => console.error("[palette]", (e as Error).message)), PALETTE_WARMUP_DELAY_MS).unref();
 

@@ -69,6 +69,22 @@ export function weaponsBySubject(details: MatchDetails): WeaponStats {
   return out;
 }
 
+export function sumWeapons(matches: Record<string, WeaponLine>[]): Map<string, WeaponLine> {
+  const totals = new Map<string, WeaponLine>();
+  for (const match of matches) {
+    for (const [uuid, l] of Object.entries(match)) {
+      const t = totals.get(uuid) ?? { kills: 0, deaths: 0, head: 0, body: 0, leg: 0 };
+      t.kills += l.kills;
+      t.deaths += l.deaths;
+      t.head += l.head;
+      t.body += l.body;
+      t.leg += l.leg;
+      totals.set(uuid, t);
+    }
+  }
+  return totals;
+}
+
 export function shotsBySubject(details: MatchDetails): Map<string, Shots> {
   const shots = new Map<string, Shots>();
   for (const round of details.roundResults ?? []) {

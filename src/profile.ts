@@ -1,9 +1,9 @@
 import { type AccoladeView, accoladesByMatch, lifetimeAccolades } from "./accolades.ts";
 import { mapLimit, settle } from "./async.ts";
 import type { Content, Tier } from "./content.ts";
-import { cached, type Db } from "./db.ts";
+import { cached, type Db, kvGet, kvSet } from "./db.ts";
 import { AppError } from "./errors.ts";
-import { lineFor, type MatchSummary, type Performance, performance, type Result, rates, summarizeMatch, type WeaponLine, weaponsBySubject } from "./history.ts";
+import { lineFor, type MatchSummary, type Performance, performance, type Result, rates, summarizeMatch, sumWeapons, type WeaponLine, type WeaponStats, weaponsBySubject } from "./history.ts";
 import { competitiveHistory, LIMITS } from "./match.ts";
 import { isRoundBased, queueLabel } from "./queues.ts";
 import { competitiveTotals, createTierTranslator, lifetimePeak } from "./ranks.ts";
@@ -38,6 +38,8 @@ export type MatchView = {
   accolades: string[];
 };
 export type WeaponView = { uuid: string; name: string; icon: string | null; kills: number; deaths: number; kd: number; hs: number | null };
+export type Arsenal = { matches: number; since: number | null; filling: boolean };
+type ArsenalLog = Record<string, { at: number; lines: Record<string, WeaponLine> }>;
 export type Profile = {
   puuid: string;
   self: boolean;
@@ -51,6 +53,7 @@ export type Profile = {
   accolades: AccoladeView[] | null;
   mastery: MasteryView[] | null;
   weapons: WeaponView[] | null;
+  arsenal: Arsenal | null;
   matches: MatchView[] | null;
 };
 
@@ -72,6 +75,8 @@ const TTL = { names: 60 * 60_000, mmr: 3 * 60_000, accolades: 10 * 60_000, maste
 const RECENT_MATCHES = 8;
 const TOP_AGENTS = 6;
 const TOP_WEAPONS = 6;
+const HISTORY_PAGE = 25;
+const ARSENAL_REFILL_MS = 30 * 60_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const isUuid = (value: string): boolean => UUID.test(value);
@@ -124,22 +129,46 @@ export function createProfiles({ db, content, api }: Deps) {
     );
   const weaponsOf = (riot: RiotApi, id: string) => settle(cached(db, `weapons:v1:${id}`, null, async () => weaponsBySubject(await riot.matchDetails(id))), "profile");
 
-  async function weaponViews(riot: RiotApi, puuid: string, list: MatchSummary[]): Promise<WeaponView[] | null> {
-    const [stats, weapons] = await Promise.all([mapLimit(list, 3, (s) => weaponsOf(riot, s.id)), content.weapons()]);
-    if (list.length && stats.every((s) => s === null)) return null;
-    const totals = new Map<string, WeaponLine>();
-    for (const match of stats) {
-      for (const [uuid, l] of Object.entries(match?.[puuid] ?? {})) {
-        const t = totals.get(uuid) ?? { kills: 0, deaths: 0, head: 0, body: 0, leg: 0 };
-        t.kills += l.kills;
-        t.deaths += l.deaths;
-        t.head += l.head;
-        t.body += l.body;
-        t.leg += l.leg;
-        totals.set(uuid, t);
-      }
+  const filling = new Set<string>();
+  const logKey = (puuid: string) => `arsenal:v1:${puuid}`;
+  const readLog = (puuid: string): ArsenalLog => JSON.parse(kvGet(db, logKey(puuid)) ?? "{}") as ArsenalLog;
+
+  function remember(puuid: string, found: { id: string; at: number; stats: WeaponStats | null }[]): void {
+    const log = readLog(puuid);
+    const fresh = found.filter((f) => f.stats && !log[f.id]);
+    if (!fresh.length) return;
+    for (const f of fresh) log[f.id] = { at: f.at, lines: f.stats?.[puuid] ?? {} };
+    kvSet(db, logKey(puuid), JSON.stringify(log));
+  }
+
+  async function fillArsenal(riot: RiotApi, puuid: string): Promise<void> {
+    for (let start = 0; ; start += HISTORY_PAGE) {
+      const page = await riot.matchHistory(puuid, HISTORY_PAGE, start);
+      const seen = readLog(puuid);
+      const missing = (page.History ?? []).filter((h) => isRoundBased(h.QueueID) && !seen[h.MatchID]);
+      await mapLimit(missing, 2, async (h) => remember(puuid, [{ id: h.MatchID, at: h.GameStartTime, stats: await weaponsOf(riot, h.MatchID) }]));
+      if (!page.History?.length || start + HISTORY_PAGE >= (page.Total ?? 0)) return;
     }
-    return [...totals]
+  }
+
+  function refill(riot: RiotApi, puuid: string): Promise<void> | undefined {
+    const key = `arsenal:filled:${puuid}`;
+    if (filling.has(puuid) || Date.now() - Number(kvGet(db, key) ?? 0) < ARSENAL_REFILL_MS) return;
+    kvSet(db, key, String(Date.now()));
+    filling.add(puuid);
+    return fillArsenal(riot, puuid)
+      .catch((e) => console.error("[armas]", (e as Error).message))
+      .finally(() => filling.delete(puuid));
+  }
+
+  async function arsenalOf(riot: RiotApi, puuid: string, recent: MatchSummary[]): Promise<{ weapons: WeaponView[] | null; arsenal: Arsenal }> {
+    const [stats, weapons] = await Promise.all([mapLimit(recent, 3, (s) => weaponsOf(riot, s.id)), content.weapons()]);
+    remember(puuid, recent.map((s, i) => ({ id: s.id, at: s.startedAt, stats: stats[i] ?? null })));
+    refill(riot, puuid);
+    const log = Object.values(readLog(puuid));
+    const arsenal = { matches: log.length, since: log.length ? Math.min(...log.map((e) => e.at)) : null, filling: filling.has(puuid) };
+    if (!log.length && recent.length && stats.every((s) => s === null)) return { weapons: null, arsenal };
+    const list = [...sumWeapons(log.map((e) => e.lines))]
       .flatMap(([uuid, t]) => {
         const weapon = weapons.get(uuid);
         const shots = t.head + t.body + t.leg;
@@ -147,6 +176,7 @@ export function createProfiles({ db, content, api }: Deps) {
       })
       .sort((a, b) => b.kills - a.kills || b.kd - a.kd)
       .slice(0, TOP_WEAPONS);
+    return { weapons: list, arsenal };
   }
 
   async function summaries(riot: RiotApi, puuid: string): Promise<MatchSummary[]> {
@@ -221,6 +251,11 @@ export function createProfiles({ db, content, api }: Deps) {
       return settle(standingOf(riot ?? (await api()), puuid), "profile");
     },
 
+    async keepArsenal(): Promise<void> {
+      const riot = await api();
+      await refill(riot, riot.puuid);
+    },
+
     async name(puuid: string): Promise<Profile["account"]> {
       return settle(account(await api(), puuid), "profile");
     },
@@ -261,11 +296,11 @@ export function createProfiles({ db, content, api }: Deps) {
       ]);
       const who = await identity(riot, target, recent?.[0]);
       const roundBased = (recent ?? []).filter((s) => isRoundBased(s.queueId));
-      const [card, title, matches, weapons] = await Promise.all([
+      const [card, title, matches, arms] = await Promise.all([
         who.cardId ? content.playerCard(who.cardId) : null,
         who.titleId ? content.playerTitle(who.titleId) : null,
         recent ? matchViews(target, recent, accolades) : null,
-        recent ? weaponViews(riot, target, roundBased) : null,
+        recent ? arsenalOf(riot, target, roundBased) : null,
       ]);
       const lines = roundBased.flatMap((s) => lineFor(s, target) ?? []);
       return {
@@ -280,7 +315,8 @@ export function createProfiles({ db, content, api }: Deps) {
         career: { competitive: standing?.competitive ?? null, act: standing?.act ?? null, recent: performance(lines) },
         accolades: accolades ? lifetimeAccolades(accolades) : null,
         mastery,
-        weapons,
+        weapons: arms?.weapons ?? null,
+        arsenal: arms?.arsenal ?? null,
         matches,
       };
     },

@@ -157,7 +157,7 @@ export type Mmr = {
   QueueSkills: { competitive?: { SeasonalInfoBySeasonID: Record<string, SeasonalInfo> | null } } | null;
 };
 
-export type MatchHistory = { History: { MatchID: string; GameStartTime: number; QueueID: string }[] | null };
+export type MatchHistory = { Total?: number; History: { MatchID: string; GameStartTime: number; QueueID: string }[] | null };
 
 export type AccoladeRecord = { id: string; tempC: number; tempB: number };
 export type Accolades = {
@@ -254,7 +254,8 @@ export function createRiotApi(session: Session, clientVersion: string, region: s
     entitlements: (itemType: string) =>
       call<{ Entitlements: { TypeID: string; ItemID: string }[] | null }>("GET", `${pd}/store/v1/entitlements/${puuid}/${itemType}`),
     mmr: (player: string) => call<Mmr>("GET", `${pd}/mmr/v1/players/${player}`),
-    matchHistory: (player: string, count: number) => call<MatchHistory>("GET", `${pd}/match-history/v1/history/${player}?startIndex=0&endIndex=${count}`),
+    matchHistory: (player: string, count: number, start = 0) =>
+      call<MatchHistory>("GET", `${pd}/match-history/v1/history/${player}?startIndex=${start}&endIndex=${start + count}`),
     accolades: (player: string) => call<Accolades>("GET", `${pd}/accolades/v1/players/${player}`),
     mastery: (player: string) => call<Mastery>("GET", `${pd}/bloomline/v0/players/${player}`),
     currentParty: () => call<{ CurrentPartyID: string }>("GET", `${glz}/parties/v1/players/${puuid}`),
