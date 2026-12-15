@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronRight, CircleCheck, EyeOff, LoaderCircle, ShieldAlert, ShieldQuestion, Swords, TriangleAlert, X } from "lucide-react";
+import { ArrowUpRight, ChevronRight, CircleCheck, EyeOff, Info, LoaderCircle, ShieldAlert, ShieldQuestion, Swords, TriangleAlert, X } from "lucide-react";
 import { motion } from "motion/react";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { RankPlate } from "../components/Player";
@@ -54,12 +54,6 @@ function Verdict({ players }: { players: PlayerReport[] }) {
   );
 }
 
-const SAMPLE_GAMES: GameResult[] = [
-  { result: "win", rr: 19, kills: 22, deaths: 15, assists: 4 },
-  { result: "win", rr: 17, kills: 18, deaths: 12, assists: 9 },
-  { result: "loss", rr: -15, kills: 11, deaths: 17, assists: 5 },
-];
-
 const FAST_POLL_MS = 3_000;
 const SLOW_POLL_MS = 10_000;
 
@@ -110,9 +104,9 @@ const RESULTS: Record<GameResult["result"], { label: string; short: string; colo
 
 const trackerUrl = (name: string) => `https://tracker.gg/valorant/profile/riot/${encodeURIComponent(name)}/overview`;
 
-function LastGames({ games, count: showCount = true }: { games: GameResult[]; count?: boolean }) {
-  const count = (r: GameResult["result"]) => games.filter((g) => g.result === r).length;
-  const draws = count("draw");
+function LastGames({ games, count = "" }: { games: GameResult[]; count?: string | false }) {
+  const total = (r: GameResult["result"]) => games.filter((g) => g.result === r).length;
+  const draws = total("draw");
   return (
     <div className="flex items-center gap-2.5">
       <ol className="flex gap-[3px]" aria-label={`Últimas ${games.length} competitivas, da mais recente pra mais antiga`}>
@@ -127,9 +121,9 @@ function LastGames({ games, count: showCount = true }: { games: GameResult[]; co
           );
         })}
       </ol>
-      {showCount && (
-        <span className="num text-[13px] whitespace-nowrap text-bone-soft">
-          {count("win")}V {count("loss")}D{draws ? ` ${draws}E` : ""}
+      {count !== false && (
+        <span className={`num text-[13px] whitespace-nowrap text-bone-soft ${count ? `hidden ${count}` : ""}`}>
+          {total("win")}V {total("loss")}D{draws ? ` ${draws}E` : ""}
         </span>
       )}
     </div>
@@ -322,73 +316,138 @@ function TrackerLink({ name }: { name: string }) {
   );
 }
 
+const GRID = "lg:grid-cols-[44px_minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)_104px_minmax(0,1.4fr)_28px] xl:grid-cols-[44px_minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)_172px_minmax(0,1.4fr)_28px]";
+
+const STRIPE: Partial<Record<Level, string>> = { danger: LEVELS.danger.color, warn: LEVELS.warn.color };
+
+function AgentTile({ agent, className = "" }: { agent?: { name: string; icon: string | null } | null; className?: string }) {
+  return (
+    <span className={`grid size-11 shrink-0 place-items-center overflow-hidden bg-night-800 ring-1 ring-bone/6 ring-inset ${className}`} title={agent?.name}>
+      {agent?.icon ? <img src={agent.icon} alt={agent.name} className="size-11" loading="lazy" /> : <span className="text-[13px] font-600 text-bone-dim" aria-hidden>?</span>}
+    </span>
+  );
+}
+
+function Missing({ label }: { label: string }) {
+  return (
+    <span className="text-[14px] text-bone-dim" title={label}>
+      –<span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
 function PlayerRow({ player, onOpen }: { player: PlayerReport; onOpen: (target: Target) => void }) {
   const level = levelOf(player);
+  const stripe = STRIPE[level];
+  const base = `relative grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-3 px-4 py-3.5 sm:px-6 lg:gap-x-5 ${GRID}`;
+  if (player.hidden)
+    return (
+      <li className={base}>
+        <AgentTile agent={player.agent} />
+        <div className="min-w-0 lg:col-span-4">
+          <p className="text-[15px] font-600 text-bone-soft">Jogador oculto</p>
+          <p className="text-[13px] text-bone-dim">Modo anônimo. O VALBOT não consulta nem mostra quem é.</p>
+        </div>
+        <Marker level="hidden" className="lg:w-[104px]" />
+        <span className="hidden lg:block" aria-hidden />
+      </li>
+    );
+  const old = player.last === undefined;
+  const flags = player.error ?? (player.flags.length ? player.flags.map((f) => f.text).join(" · ") : null);
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 px-5 py-3.5 lg:flex lg:gap-5 lg:px-6">
-      <div className="order-2 flex items-center gap-2 lg:order-last">
-        <Marker level={level} className="lg:w-[116px]" />
-        {player.hidden ? <span className="size-7 shrink-0" aria-hidden /> : <TrackerLink name={player.name} />}
+    <li className={base}>
+      {stripe && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: stripe }} />}
+      <AgentTile agent={player.agent} className="self-start lg:self-center" />
+      <div className="min-w-0">
+        {player.puuid ? (
+          <button
+            type="button"
+            onClick={() => onOpen({ puuid: player.puuid!, name: player.name })}
+            aria-haspopup="dialog"
+            title="Ver últimas partidas e pico"
+            className="block max-w-full truncate text-left text-[15px] font-600 underline decoration-bone/30 underline-offset-4 transition-colors hover:text-white hover:decoration-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red"
+          >
+            {player.name}
+          </button>
+        ) : (
+          <p className="truncate text-[15px] font-600">{player.name}</p>
+        )}
+        <p className="num text-[13px] text-bone-dim">{player.level ? `Nível ${player.level}` : "Nível oculto"}</p>
       </div>
-      {player.hidden ? (
-        <span className="order-1 flex items-center gap-3 text-[15px] text-bone-dim lg:order-none lg:flex-1">
-          <span className="size-8 shrink-0" aria-hidden />
-          Jogador oculto · modo anônimo, sem análise
-        </span>
-      ) : (
-        <>
-          <div className="order-1 flex min-w-0 items-center gap-3 lg:order-none lg:w-[290px] lg:shrink-0">
-            {player.tierIcon ? <img src={player.tierIcon} alt="" className="size-8 shrink-0" /> : <span className="size-8 shrink-0" />}
-            <div className="min-w-0">
-              {player.puuid ? (
-                <button
-                  type="button"
-                  onClick={() => onOpen({ puuid: player.puuid!, name: player.name })}
-                  aria-haspopup="dialog"
-                  title="Ver últimas partidas e pico"
-                  className="block max-w-full truncate text-left text-[15px] font-600 underline decoration-bone/30 underline-offset-4 transition-colors hover:text-white hover:decoration-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red"
-                >
-                  {player.name}
-                </button>
-              ) : (
-                <p className="truncate text-[15px] font-600">{player.name}</p>
-              )}
-              <p className="num text-[13px] text-bone-dim">
-                {player.tier}
-                {player.rr !== null && ` · ${player.rr} RR`}
-                {!player.last && player.wins + player.losses > 0 && ` · ${player.wins}V/${player.losses}D`}
+      <div className="flex items-center gap-2 lg:hidden">
+        <Marker level={level} />
+        <TrackerLink name={player.name} />
+      </div>
+      <div className="col-span-2 col-start-2 flex flex-wrap gap-x-6 gap-y-2 lg:contents">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {player.tierIcon ? <img src={player.tierIcon} alt="" className="size-8 shrink-0" /> : <span className="size-8 shrink-0" aria-hidden />}
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-[14px] font-600">{player.tier}</p>
+            <p className="num text-[13px] text-bone-dim">{player.rr !== null ? `${player.rr} RR` : "RR oculto"}</p>
+          </div>
+        </div>
+        {player.peak ? (
+          <div className="flex min-w-0 items-center gap-2.5" title={player.peak.act ? `Pico no ${player.peak.act}` : undefined}>
+            <span className="grid size-8 shrink-0 place-items-center">{player.peak.icon && <img src={player.peak.icon} alt="" className="size-7" />}</span>
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-[14px] font-600">
+                <span className="text-bone-dim lg:hidden">Pico </span>
+                {player.peak.name}
               </p>
-              {player.peak && (
-                <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-bone-dim" title={player.peak.act ? `Pico em ${player.peak.act}` : "Maior elo que já pegou"}>
-                  {player.peak.icon && <img src={player.peak.icon} alt="" className="size-4 shrink-0" />}
-                  <span className="truncate">
-                    Pico <span className="text-bone-soft">{player.peak.name}</span>
-                  </span>
-                </p>
-              )}
+              {player.peak.act && <p className="truncate text-[12px] text-bone-dim">{player.peak.act}</p>}
             </div>
           </div>
-          {player.last?.length ? (
-            <div className="order-3 col-span-2 lg:order-none lg:w-[160px] lg:shrink-0">
-              <LastGames games={player.last} />
-            </div>
-          ) : (
-            <span className="hidden lg:block lg:w-[160px] lg:shrink-0" aria-hidden />
-          )}
-          <p className="order-4 col-span-2 flex-1 text-[14px] leading-snug text-bone-soft lg:order-none">
-            {player.error ?? (player.flags.length ? player.flags.map((f) => f.text).join(" · ") : "Estável")}
-          </p>
-        </>
-      )}
+        ) : (
+          <div className="hidden items-center lg:flex">
+            <Missing label={old ? "análise antiga, sem pico" : "sem pico"} />
+          </div>
+        )}
+      </div>
+      <div className="col-span-2 col-start-2 lg:col-span-1 lg:col-start-auto">
+        {player.last?.length ? <LastGames games={player.last} count="max-lg:inline xl:inline" /> : <Missing label={old ? "análise antiga, sem as últimas 5" : "sem competitivas recentes"} />}
+      </div>
+      <div className={`col-span-2 col-start-2 min-w-0 lg:col-span-1 lg:col-start-auto ${flags ? "" : "max-lg:hidden"}`}>
+        <span className="hidden lg:block">
+          <Marker level={level} />
+        </span>
+        {flags && <p className="text-[13px] leading-snug text-bone-soft lg:mt-1.5">{flags}</p>}
+      </div>
+      <div className="hidden lg:block">
+        <TrackerLink name={player.name} />
+      </div>
     </li>
   );
 }
 
-function TeamLabel({ id, children }: { id: string; children: ReactNode }) {
+function ColumnHeads() {
   return (
-    <h3 id={id} className="border-y border-bone/6 bg-night-900/50 px-5 py-2.5 text-[13px] font-600 tracking-[0.1em] text-bone-dim uppercase sm:px-6">
+    <div className={`hidden gap-x-5 px-6 pt-3 pb-2 text-[12px] font-600 tracking-[0.1em] text-bone-dim uppercase lg:grid ${GRID}`} aria-hidden>
+      <span className="col-span-2">Jogador</span>
+      <span>Rank</span>
+      <span>Pico</span>
+      <span>Últimas 5</span>
+      <span>Alerta</span>
+    </div>
+  );
+}
+
+function TeamPanel({ id, title, average, children }: { id: string; title: string; average?: { name: string; icon: string | null } | null; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="chamfer overflow-hidden bg-night-850 ring-1 ring-bone/8 ring-inset" style={{ "--cut": "16px" } as CSSProperties}>
+      <header className="flex items-center justify-between gap-4 border-b border-bone/6 px-4 py-3 sm:px-6">
+        <h3 id={id} className="font-display text-[20px] leading-none font-700 tracking-[0.04em] uppercase">
+          {title}
+        </h3>
+        {average && (
+          <p className="flex items-center gap-2 text-[13px] text-bone-dim" title="Média do rank dos jogadores visíveis">
+            Média
+            {average.icon && <img src={average.icon} alt="" className="size-5" />}
+            <span className="font-600 text-bone-soft">{average.name}</span>
+          </p>
+        )}
+      </header>
       {children}
-    </h3>
+    </section>
   );
 }
 
@@ -400,66 +459,59 @@ function EnemyPending({ now, error }: { now: string; error: string | null }) {
         ? [TriangleAlert, `Não deu pra analisar o time inimigo: ${error}`]
         : [LoaderCircle, "Analisando o time inimigo. Fica pronto em alguns segundos."];
   return (
-    <p className="flex items-center gap-3 px-5 py-4 text-[15px] text-bone-soft sm:px-6" aria-live="polite">
+    <p className="flex items-center gap-3 px-4 py-5 text-[15px] text-bone-soft sm:px-6" aria-live="polite">
       <Icon className={`size-5 shrink-0 ${Icon === LoaderCircle ? "animate-spin text-red" : Icon === TriangleAlert ? "text-[#f5b544]" : "text-bone-dim"}`} aria-hidden />
       {text}
     </p>
   );
 }
 
-function MatchCard({ match, now, error, onOpen }: { match: MatchReport; now: string | null; error: string | null; onOpen: (target: Target) => void }) {
+function MatchView({ match, now, error, onOpen }: { match: MatchReport; now: string | null; error: string | null; onOpen: (target: Target) => void }) {
   const enemies = match.enemies?.length ? match.enemies : null;
-  const split = !!enemies || !!now;
+  const old = [...match.players, ...(enemies ?? [])].some((p) => !p.hidden && p.last === undefined);
+  const rows = (players: PlayerReport[]) => (
+    <>
+      <ColumnHeads />
+      <ul className="divide-y divide-bone/6">
+        {players.map((p, i) => (
+          <PlayerRow key={i} player={p} onOpen={onOpen} />
+        ))}
+      </ul>
+    </>
+  );
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="chamfer overflow-hidden bg-night-850 ring-1 ring-bone/8 ring-inset"
-      style={{ "--cut": "20px" } as CSSProperties}
-    >
-      <header className="relative flex min-h-[112px] flex-col items-start justify-end gap-3 overflow-hidden px-5 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-        {match.mapImage && <img src={match.mapImage} alt="" className="absolute inset-0 size-full object-cover opacity-60" />}
-        <div className="absolute inset-0 bg-linear-to-r from-night-850 via-night-850/70 to-night-850/20" />
-        <div className="relative">
-          {now && (
-            <div className="mb-2">
-              <LiveTag state={now} />
-            </div>
-          )}
-          <h2 className="font-display text-[36px] leading-none font-700 tracking-[0.02em] uppercase">{match.map}</h2>
-          <p className="mt-1.5 text-[14px] text-bone-soft">
-            {match.queue}
-            {match.analyzedAt && <span className="text-bone-dim"> · {timeAgo(match.analyzedAt)}</span>}
-          </p>
-        </div>
-        <div className="relative">
+    <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="flex flex-col gap-4">
+      <section aria-label={`Partida em ${match.map}`} className="chamfer relative overflow-hidden bg-night-850 ring-1 ring-bone/8 ring-inset" style={{ "--cut": "24px" } as CSSProperties}>
+        {match.mapImage && <img src={match.mapImage} alt="" className="absolute inset-0 size-full object-cover opacity-80" />}
+        <div className="absolute inset-0 bg-linear-to-r from-night-900/95 via-night-900/60 to-night-900/10" />
+        <div className="absolute inset-0 bg-linear-to-t from-night-900/80 to-transparent" />
+        <div className="relative flex min-h-[188px] flex-col justify-end gap-5 px-5 py-5 sm:min-h-[220px] sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-7">
+          <div className="min-w-0">
+            {now ? <LiveTag state={now} /> : <p className="text-[13px] font-600 tracking-[0.1em] text-bone-soft uppercase">Última partida analisada</p>}
+            <h2 className="mt-2 font-display text-[56px] leading-[0.88] font-700 tracking-[0.01em] uppercase sm:text-[76px]">{match.map}</h2>
+            <p className="mt-2 text-[15px] text-bone-soft">
+              {match.queue}
+              {match.analyzedAt && <span className="text-bone-dim"> · analisada {timeAgo(match.analyzedAt)}</span>}
+            </p>
+          </div>
           <Verdict players={match.players} />
         </div>
-      </header>
-      <section aria-labelledby={split ? `${match.matchId}-allies` : undefined}>
-        {split && <TeamLabel id={`${match.matchId}-allies`}>Seu time</TeamLabel>}
-        <ul className="divide-y divide-bone/6">
-          {match.players.map((p, i) => (
-            <PlayerRow key={i} player={p} onOpen={onOpen} />
-          ))}
-        </ul>
       </section>
-      {split && (
-        <section aria-labelledby={`${match.matchId}-enemies`}>
-          <TeamLabel id={`${match.matchId}-enemies`}>Time inimigo</TeamLabel>
-          {enemies ? (
-            <ul className="divide-y divide-bone/6">
-              {enemies.map((p, i) => (
-                <PlayerRow key={i} player={p} onOpen={onOpen} />
-              ))}
-            </ul>
-          ) : (
-            now && <EnemyPending now={now} error={error} />
-          )}
-        </section>
+      {old && (
+        <p className="flex items-start gap-3 border border-dashed border-bone/12 px-4 py-3 text-[14px] leading-snug text-bone-soft sm:px-5">
+          <Info className="mt-0.5 size-4 shrink-0 text-bone-dim" aria-hidden />
+          Essa análise é de antes das últimas 5, do pico e do modal de cada jogador. Eles aparecem a partir da próxima seleção de agentes.
+        </p>
       )}
-    </motion.article>
+      <TeamPanel id={`${match.matchId}-allies`} title="Seu time" average={match.average?.allies}>
+        {rows(match.players)}
+      </TeamPanel>
+      {(enemies || now) && (
+        <TeamPanel id={`${match.matchId}-enemies`} title="Time inimigo" average={match.average?.enemies}>
+          {enemies ? rows(enemies) : now && <EnemyPending now={now} error={error} />}
+        </TeamPanel>
+      )}
+    </motion.div>
   );
 }
 
@@ -474,14 +526,17 @@ export function MatchesPage() {
 
   return (
     <div>
-      <PageTitle title="Partidas">
+      <PageTitle title="Partida">
         <p className="max-w-[52ch] text-[15px] leading-relaxed text-bone">
-          Na seleção de agentes, o VALBOT olha o histórico de cada aliado e marca quem merece atenção. Quando a partida carrega, entra o time inimigo. Fica só a partida atual: a próxima substitui. A decisão de jogar é sua.
+          Na seleção de agentes, o VALBOT olha o histórico de cada aliado e marca quem merece atenção. O time inimigo entra quando a partida carrega.
         </p>
       </PageTitle>
 
       {loading ? (
-        <Skeleton className="chamfer h-[420px]" />
+        <div className="flex flex-col gap-4">
+          <Skeleton className="chamfer h-[220px]" />
+          <Skeleton className="chamfer h-[380px]" />
+        </div>
       ) : error ? (
         <ErrorPanel message={error.message} onRetry={reload} />
       ) : data && !data.owner ? (
@@ -498,7 +553,7 @@ export function MatchesPage() {
       ) : pending ? (
         <LivePanel live={pending} />
       ) : match ? (
-        <MatchCard key={match.matchId} match={match} now={now} error={now ? (live?.error ?? null) : null} onOpen={setTarget} />
+        <MatchView key={match.matchId} match={match} now={now} error={now ? (live?.error ?? null) : null} onOpen={setTarget} />
       ) : (
         <div className="border border-dashed border-bone/12 px-6 py-8">
           <h2 className="font-display text-[24px] leading-tight font-700 uppercase">Nenhuma partida analisada ainda</h2>
@@ -525,24 +580,9 @@ export function MatchesPage() {
           ))}
           <div className="flex items-start gap-3">
             <dt className="flex h-7 w-[116px] shrink-0 items-center">
-              <LastGames games={SAMPLE_GAMES} />
-            </dt>
-            <dd className="pt-1 text-[14px] leading-snug text-bone-soft">últimas 5 competitivas, a mais recente primeiro. Passe o mouse pra ver RR e K/D/A</dd>
-          </div>
-          <div className="flex items-start gap-3">
-            <dt className="flex h-7 w-[116px] shrink-0 items-center">
-              <span className="grid size-7 place-items-center text-bone-dim ring-1 ring-bone/12 ring-inset">
-                <ArrowUpRight className="size-4" aria-hidden />
-                <span className="sr-only">Botão com seta</span>
-              </span>
-            </dt>
-            <dd className="pt-1 text-[14px] leading-snug text-bone-soft">abre o perfil do jogador no tracker.gg, numa aba nova</dd>
-          </div>
-          <div className="flex items-start gap-3">
-            <dt className="flex h-7 w-[116px] shrink-0 items-center">
               <span className="truncate text-[15px] font-600 underline decoration-bone/30 underline-offset-4">Nome#TAG</span>
             </dt>
-            <dd className="pt-1 text-[14px] leading-snug text-bone-soft">clique no nome pra ver as últimas competitivas com mapa, placar e RR, o rank e o pico da carreira</dd>
+            <dd className="pt-1 text-[14px] leading-snug text-bone-soft">abre o rank, o pico e as últimas competitivas com mapa, placar e RR. A seta abre o tracker.gg</dd>
           </div>
         </dl>
       </section>

@@ -62,7 +62,7 @@ A resposta de erro tem `{"error": "..."}`. Repasse em uma linha.
 - **Loja diária** (agendada): chame `GET /store` e mande o `text`, com o destaque de favorita se houver.
 
 Essa é a única mensagem que o bot manda sem ser chamado. A análise da partida aparece sozinha no site
-(`/partidas`) e o bot só responde quando o usuário pergunta.
+(`/partida`) e o bot só responde quando o usuário pergunta.
 
 ## Como ler a análise
 

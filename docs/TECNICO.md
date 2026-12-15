@@ -2,12 +2,14 @@
 
 Bot pessoal de Valorant que fala pelo chat do OpenBot:
 
-- **Loja diária**: as 4 skins do dia e o Mercado Noturno, com preço.
+- **Loja diária**: as 4 skins do dia, o Mercado Noturno e, no site, a loja de acessórios (card, spray, chaveiro,
+  título) com o preço em Kingdom Credits e a contagem até virar.
 - **Skins favoritas**: `/fav <skin>` e aviso quando uma favorita aparece na loja.
 - **Análise da partida**: na seleção de agentes, elo e histórico recente de cada aliado, com alerta de risco
   (troll ou feeder recente, saiu no meio, subiu de elo agora, sequência, possível smurf). Quando a partida carrega,
   o time inimigo entra na mesma análise. Cada jogador mostra as últimas 5 competitivas (V/D/E, com RR e K/D/A), o
-  pico da vida e um botão que abre o perfil no tracker.gg. Clicando no nome abre um modal com o rank atual, o pico, o
+  pico da vida, o agente (quando a partida carrega) e um botão que abre o perfil no tracker.gg. A página `/partida`
+  (o `/partidas` antigo continua abrindo) mostra o mapa e uma tabela por time, com a média do rank dos visíveis. Clicando no nome abre um modal com o rank atual, o pico, o
   ato e as últimas 5 competitivas (mapa, agente, placar, K/D/A, ACS e RR), consultados na hora. Fica guardada só a
   partida atual: quando a próxima é analisada, a anterior sai do banco.
 - **Plataforma web** em `https://valbot.vinivent.dev`: loja com as imagens e a contagem, pacote em destaque, Mercado
@@ -15,7 +17,8 @@ Bot pessoal de Valorant que fala pelo chat do OpenBot:
   (busca, raridade, cor e paleta), coleção por arma e a
   partida atual analisada. Pra entrar: `/painel` no chat (link de uso único) ou o `VALBOT_TOKEN`.
 - **Perfil** (`/perfil`, clicando no seu nome): rank atual com RR, pico da carreira com o ato, resumo da carreira,
-  accolades, maestria de agente e as últimas 8 partidas. `/jogador/:puuid` mostra o mesmo de outra pessoa.
+  accolades, maestria de agente, top 6 armas e as últimas 8 partidas. As armas somam as partidas com rounds: abates
+  pela arma que deu o abate, HS% e mortes pela arma comprada no round (aproximação, a Riot não separa tiro por arma). `/jogador/:puuid` mostra o mesmo de outra pessoa.
 - **Partida** (clicando numa partida do perfil, `/perfil/partida/:id` ou `/jogador/:puuid/partida/:id`): placar
   final, os dois times com agente, elo na época, K/D/A, ACS, ADR e HS, e os rounds (quem ganhou e como). Mata-mata
   vira classificação. Nome só aparece de quem é você, do grupo do jogador ou seu amigo; o resto aparece pelo agente,
@@ -34,7 +37,7 @@ Os nomes das skins ficam em inglês; a busca aceita o nome em português também
  chat da Riot (XMPP)                 VALBOT (Docker, 127.0.0.1:8787)       agente "Valorant"
    seu status muda pra PREGAME ────→   analisa os aliados e salva     ←──── skill: GET /store, /favs, /match
    seu status muda pra INGAME  ────→   analisa o time inimigo e junta
-                                       site /partidas mostra ao vivo        rotina agendada "Loja diária" → GET /store
+                                       site /partida mostra ao vivo         rotina agendada "Loja diária" → GET /store
  PC (opcional)
  valbot-agent.exe ──POST /pregame──→   mesma análise, com os tokens do client
 ```

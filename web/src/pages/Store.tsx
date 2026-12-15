@@ -5,7 +5,7 @@ import { rarityText } from "../components/Mesh";
 import { RankPlate } from "../components/Player";
 import { StoreSkinCard, WeaponImage } from "../components/SkinCard";
 import { Countdown, ErrorPanel, Price, RiotDisconnected, SectionHeader, Skeleton } from "../components/ui";
-import { type Bundle, type Disconnected, type Overview, prefetch, rememberSkin, type Store, type StoreItem, useApi, useCountdown } from "../lib/api";
+import { type AccessoryItem, type Bundle, type Disconnected, type Overview, prefetch, rememberSkin, type Store, type StoreItem, useApi, useCountdown } from "../lib/api";
 import { formatClock, formatNumber } from "../lib/format";
 import { Link } from "../lib/router";
 
@@ -123,6 +123,47 @@ function BundleFeature({ bundle, vpIcon }: { bundle: Bundle; vpIcon: string }) {
   );
 }
 
+const KINDS: Record<NonNullable<AccessoryItem["kind"]>, string> = { spray: "Spray", buddy: "Chaveiro", card: "Card", title: "Título", flex: "Flex" };
+
+function AccessoryCard({ item, kcIcon, index, animateIn }: { item: AccessoryItem; kcIcon: string; index: number; animateIn: boolean }) {
+  return (
+    <motion.article
+      initial={animateIn ? { opacity: 0, y: 14 } : false}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: index * 0.06, ease: [0.16, 1, 0.3, 1] }}
+      className="chamfer group flex flex-col overflow-hidden bg-night-850 ring-1 ring-bone/8 ring-inset"
+      style={{ "--cut": "16px" } as CSSProperties}
+    >
+      <div className="relative grid h-[200px] place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_center,rgb(236_232_225/0.07),transparent_70%)] px-5 py-4">
+        {item.kind === "title" || !item.icon ? (
+          <p className="text-center font-display text-[26px] leading-tight font-700 tracking-[0.02em] uppercase">{item.text ?? item.name}</p>
+        ) : (
+          <img
+            src={item.icon}
+            alt=""
+            loading="lazy"
+            className={`w-auto object-contain drop-shadow-[0_10px_24px_rgb(7_12_17/0.6)] transition-transform duration-500 ease-out-expo group-hover:scale-[1.04] ${item.kind === "card" ? "h-[168px] ring-1 ring-bone/10" : item.kind === "buddy" ? "max-h-[112px]" : "max-h-[150px]"}`}
+          />
+        )}
+        {item.quantity > 1 && (
+          <span className="num absolute top-3 right-3 bg-night-950/70 px-2 py-0.5 text-[13px] font-600 text-bone-soft" title={`Vem ${item.quantity} unidades`}>
+            ×{item.quantity}
+          </span>
+        )}
+      </div>
+      <div className="flex items-end justify-between gap-3 border-t border-bone/8 px-4 py-3.5">
+        <div className="min-w-0">
+          <p className="text-[12px] font-600 tracking-[0.1em] text-bone-dim uppercase">{item.kind ? KINDS[item.kind] : "Item"}</p>
+          <p className="truncate font-display text-[18px] leading-tight font-600 tracking-[0.02em] uppercase" title={item.name}>
+            {item.name}
+          </p>
+        </div>
+        <Price amount={item.price} icon={kcIcon} unit="Kingdom Credits" className="shrink-0 font-display text-[18px] font-600" />
+      </div>
+    </motion.article>
+  );
+}
+
 function warmSkin(s: StoreItem) {
   if (!s.skinUuid) return {};
   const skin = { uuid: s.skinUuid, name: s.name, weapon: s.weapon, rarity: s.rarity, icon: s.icon };
@@ -153,6 +194,7 @@ export function StorePage() {
   const [fresh] = useState(store.loading);
   const daily = useCountdown(store.data?.connected ? store.data.dailyResetsInSeconds : null);
   const night = useCountdown(store.data?.connected ? store.data.nightMarketEndsInSeconds : null);
+  const accessories = useCountdown(store.data?.connected ? store.data.accessoriesEndInSeconds : null);
 
   if (store.loading) return <StoreSkeleton />;
   if (store.error) return <ErrorPanel message={store.error.message} onRetry={store.reload} />;
@@ -231,6 +273,17 @@ export function StorePage() {
           </div>
         )}
       </section>
+
+      {data.accessories && data.accessories.length > 0 && (
+        <section aria-labelledby="acessorios" className="mt-16 mb-8">
+          <SectionHeader id="acessorios" title="Loja de acessórios" aside={<Countdown seconds={accessories} total={7 * 86_400} label="Vira em" />} />
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {data.accessories.map((item, i) => (
+              <AccessoryCard key={`${item.uuid}-${i}`} item={item} kcIcon={data.kcIcon} index={i} animateIn={fresh} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

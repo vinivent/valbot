@@ -14,7 +14,7 @@ export const NAV = [
   { href: "/", label: "Loja", icon: ShoppingBag, match: (p: string) => p === "/" || p.startsWith("/loja") },
   { href: "/favoritas", label: "Favoritas", icon: Star, match: (p: string) => p.startsWith("/favoritas") },
   { href: "/colecao", label: "Coleção", icon: LayoutGrid, match: (p: string) => p.startsWith("/colecao") },
-  { href: "/partidas", label: "Partidas", icon: Swords, match: (p: string) => p.startsWith("/partidas") },
+  { href: "/partida", label: "Partida", icon: Swords, match: (p: string) => /^\/partidas?(\/|$)/.test(p) },
   { href: "/amigos", label: "Amigos", icon: Users, match: (p: string) => p.startsWith("/amigos") || p.startsWith("/jogador/") },
 ];
 
@@ -97,7 +97,7 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
                     className={`relative flex items-center px-4 font-display text-[16px] font-600 tracking-[0.08em] uppercase transition-colors duration-150 ${active ? "text-bone" : "text-bone-dim hover:text-bone"}`}
                   >
                     {item.label}
-                    {live && item.href === "/partidas" && <LiveDot className="ml-2" />}
+                    {live && item.href === "/partida" && <LiveDot className="ml-2" />}
                     {active && (
                       <motion.span layoutId="nav-active" className="absolute inset-x-4 bottom-0 h-[3px] bg-red" transition={{ type: "spring", stiffness: 500, damping: 40 }} />
                     )}
@@ -161,7 +161,7 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
                   {active && <motion.span layoutId="tab-active" className="absolute inset-x-4 top-0 h-[3px] bg-red" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
                   <span className="relative">
                     <Icon className={`size-5 ${active ? "text-red" : ""}`} aria-hidden />
-                    {live && item.href === "/partidas" && <LiveDot className="absolute -top-1 -right-2" />}
+                    {live && item.href === "/partida" && <LiveDot className="absolute -top-1 -right-2" />}
                   </span>
                   {item.label}
                 </Link>

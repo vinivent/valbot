@@ -40,6 +40,35 @@ export type Rates = { acs: number | null; adr: number | null; hs: number | null 
 
 export const NO_SHOTS: Shots = { damage: 0, head: 0, body: 0, leg: 0 };
 
+export type WeaponLine = { kills: number; deaths: number; head: number; body: number; leg: number };
+export type WeaponStats = Record<string, Record<string, WeaponLine>>;
+
+export function weaponsBySubject(details: MatchDetails): WeaponStats {
+  const out: WeaponStats = {};
+  const line = (puuid: string, weapon: string) => ((out[puuid] ??= {})[weapon] ??= { kills: 0, deaths: 0, head: 0, body: 0, leg: 0 });
+  for (const round of details.roundResults ?? []) {
+    const held = new Map((round.playerStats ?? []).map((s) => [s.subject, s.economy?.weapon?.toLowerCase() || null]));
+    for (const stat of round.playerStats ?? []) {
+      const weapon = held.get(stat.subject);
+      if (weapon) {
+        for (const hit of stat.damage ?? []) {
+          const l = line(stat.subject, weapon);
+          l.head += hit.headshots;
+          l.body += hit.bodyshots;
+          l.leg += hit.legshots;
+        }
+      }
+      for (const kill of stat.kills ?? []) {
+        const item = kill.finishingDamage?.damageType === "Weapon" ? kill.finishingDamage.damageItem?.toLowerCase() : null;
+        if (item) line(stat.subject, item).kills++;
+        const lost = held.get(kill.victim);
+        if (lost) line(kill.victim, lost).deaths++;
+      }
+    }
+  }
+  return out;
+}
+
 export function shotsBySubject(details: MatchDetails): Map<string, Shots> {
   const shots = new Map<string, Shots>();
   for (const round of details.roundResults ?? []) {

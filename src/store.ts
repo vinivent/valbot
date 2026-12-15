@@ -2,6 +2,7 @@ import type { Skin } from "./content.ts";
 import { ITEM_TYPES, type Offer, type Storefront } from "./riot/api.ts";
 
 const VP = "85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741";
+const KC = "85ca954a-41f2-ce94-9b45-8ca3dd39a00d";
 
 export type StoreItem = {
   skinUuid: string | null;
@@ -22,8 +23,11 @@ export type BundleView = {
   skins: StoreItem[];
   otherItems: number;
 };
+export type AccessoryOffer = { type: string; itemId: string; quantity: number; price: number | null };
 export type StoreView = {
   bundles: BundleView[];
+  accessories: AccessoryOffer[] | null;
+  accessoriesEndInSeconds: number | null;
   daily: StoreItem[];
   dailyResetsInSeconds: number;
   nightMarket: NightItem[] | null;
@@ -86,9 +90,17 @@ export function buildStoreView(sf: Storefront, skinsByLevel: Map<string, Skin>, 
     };
   });
 
+  const accessories =
+    sf.AccessoryStore?.AccessoryStoreOffers.flatMap(({ Offer }) => {
+      const reward = Offer.Rewards?.[0];
+      return reward ? [{ type: reward.ItemTypeID, itemId: reward.ItemID, quantity: reward.Quantity, price: Offer.Cost[KC] ?? null }] : [];
+    }) ?? null;
+
   const favoritesFound = [...daily, ...(nightMarket ?? [])].filter((i) => i.favorite).map((i) => i.name);
   const view = {
     bundles,
+    accessories,
+    accessoriesEndInSeconds: sf.AccessoryStore?.AccessoryStoreRemainingDurationInSeconds ?? null,
     daily,
     dailyResetsInSeconds: panel.SingleItemOffersRemainingDurationInSeconds,
     nightMarket,

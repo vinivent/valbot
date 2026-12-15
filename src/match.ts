@@ -28,10 +28,12 @@ export type GameResult = { result: Result; rr: number | null; kills: number; dea
 export type PeakView = { name: string; icon: string | null; act: string | null };
 
 export type PlayerReport =
-  | { hidden: true }
+  | { hidden: true; agentId?: string | null }
   | {
       hidden: false;
       puuid?: string;
+      agentId?: string | null;
+      level?: number | null;
       name: string;
       tier: string;
       tierId?: number;
@@ -143,7 +145,9 @@ export function formatMatch(map: string, queue: string, players: PlayerReport[],
 export const competitiveHistory = (db: Db, api: RiotApi, puuid: string) => cached(db, `cu:${puuid}`, 5 * 60_000, () => api.competitiveUpdates(puuid, LIMITS.updatesWindow));
 
 type Deps = { api: RiotApi; db: Db; content: Content; standing?: (puuid: string) => Promise<Standing | null> };
-type Seat = Pick<PregamePlayer, "Subject" | "CompetitiveTier" | "PlayerIdentity">;
+type Seat = Pick<PregamePlayer, "Subject" | "CharacterID" | "CompetitiveTier" | "PlayerIdentity">;
+
+const agentOf = (p: Seat) => p.CharacterID?.toLowerCase() || null;
 
 const mapName = (maps: Map<string, { name: string }>, mapId: string) => maps.get(mapId)?.name ?? mapId.split("/").at(-1) ?? "?";
 
@@ -155,8 +159,9 @@ async function analyzeSeats(deps: Deps, seats: Seat[]): Promise<PlayerReport[]> 
   const tierName = (t: number) => tiers.get(t)?.name ?? (t ? `Tier ${t}` : "Sem elo");
 
   const report = async (p: Seat): Promise<PlayerReport> => {
-    if (p.PlayerIdentity?.Incognito) return { hidden: true };
+    if (p.PlayerIdentity?.Incognito) return { hidden: true, agentId: agentOf(p) };
     const name = names.get(p.Subject) ?? "Jogador";
+    const level = p.PlayerIdentity && !p.PlayerIdentity.HideAccountLevel ? p.PlayerIdentity.AccountLevel : null;
     try {
       const [{ Matches: updates }, standing] = await Promise.all([
         competitiveHistory(db, api, p.Subject),
@@ -172,12 +177,11 @@ async function analyzeSeats(deps: Deps, seats: Seat[]): Promise<PlayerReport[]> 
         .flatMap((g) => (g && g.line.rounds ? [{ kills: g.line.kills, deaths: g.line.deaths, assists: g.line.assists, acs: Math.round(g.line.score / g.line.rounds), roundsPlayed: g.line.rounds, totalRounds: g.totalRounds }] : []));
       const last: GameResult[] = games.flatMap((g) => (g ? [{ result: g.line.result, rr: g.rr, kills: g.line.kills, deaths: g.line.deaths, assists: g.line.assists }] : []));
       const peak = standing?.peak ? { name: standing.peak.name, icon: standing.peak.icon, act: standing.peak.act } : null;
-      const level = p.PlayerIdentity && !p.PlayerIdentity.HideAccountLevel ? p.PlayerIdentity.AccountLevel : null;
       const { flags, wins, losses } = computeSignals({ accountLevel: level, updates, recent }, tierName);
       const tier = p.CompetitiveTier || updates[0]?.TierAfterUpdate || 0;
-      return { hidden: false, puuid: p.Subject, name, tier: tierName(tier), tierId: tier, rr: updates[0]?.RankedRatingAfterUpdate ?? null, wins, losses, last, peak, flags };
+      return { hidden: false, puuid: p.Subject, agentId: agentOf(p), level, name, tier: tierName(tier), tierId: tier, rr: updates[0]?.RankedRatingAfterUpdate ?? null, wins, losses, last, peak, flags };
     } catch (error) {
-      return { hidden: false, puuid: p.Subject, name, tier: tierName(p.CompetitiveTier), tierId: p.CompetitiveTier, rr: null, wins: 0, losses: 0, flags: [], error: `erro ao buscar histórico (${(error as Error).message})` };
+      return { hidden: false, puuid: p.Subject, agentId: agentOf(p), level, name, tier: tierName(p.CompetitiveTier), tierId: p.CompetitiveTier, rr: null, wins: 0, losses: 0, flags: [], error: `erro ao buscar histórico (${(error as Error).message})` };
     }
   };
 
@@ -196,7 +200,13 @@ export async function analyzePregame(deps: Deps, matchId?: string): Promise<Matc
   return { matchId: id, map, queue, players, text: formatMatch(map, queue, players), mapUrl: match.MapID, analyzedAt: Date.now() };
 }
 
-const seatOf = (p: CoreGamePlayer): Seat => ({ Subject: p.Subject, CompetitiveTier: p.SeasonalBadgeInfo?.Rank ?? 0, PlayerIdentity: p.PlayerIdentity });
+const seatOf = (p: CoreGamePlayer): Seat => ({ Subject: p.Subject, CharacterID: p.CharacterID, CompetitiveTier: p.SeasonalBadgeInfo?.Rank ?? 0, PlayerIdentity: p.PlayerIdentity });
+
+function withAgents(players: PlayerReport[], seats: Seat[]): PlayerReport[] {
+  const bySubject = new Map(seats.map((s) => [s.Subject, agentOf(s)]));
+  const hidden = seats.filter((s) => s.PlayerIdentity?.Incognito).map(agentOf);
+  return players.map((p) => (p.hidden ? { ...p, agentId: hidden.shift() ?? p.agentId ?? null } : { ...p, agentId: (p.puuid && bySubject.get(p.puuid)) || p.agentId || null }));
+}
 
 export async function analyzeGame(deps: Deps, matchId: string, base: MatchReport | null): Promise<MatchReport | null> {
   const { api, content } = deps;
@@ -204,11 +214,12 @@ export async function analyzeGame(deps: Deps, matchId: string, base: MatchReport
   const seats = match.Players.filter((p) => !p.IsCoach);
   const team = seats.find((p) => p.Subject === api.puuid)?.TeamID;
   if (!team || new Set(seats.map((p) => p.TeamID)).size !== 2) return null;
-  const allies = base ? [] : seats.filter((p) => p.TeamID === team && p.Subject !== api.puuid).map(seatOf);
+  const teammates = seats.filter((p) => p.TeamID === team && p.Subject !== api.puuid).map(seatOf);
+  const allies = base ? [] : teammates;
   const rivals = seats.filter((p) => p.TeamID !== team).map(seatOf);
   const [reports, maps] = await Promise.all([analyzeSeats(deps, [...allies, ...rivals]), content.maps()]);
   const enemies = reports.slice(allies.length);
-  if (base) return { ...base, enemies, text: formatMatch(base.map, base.queue, base.players, enemies) };
+  if (base) return { ...base, players: withAgents(base.players, teammates), enemies, text: formatMatch(base.map, base.queue, base.players, enemies) };
   const players = reports.slice(0, allies.length);
   const map = mapName(maps, match.MapID);
   const queue = queueLabel(match.MatchmakingData?.QueueID ?? "");

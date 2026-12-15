@@ -18,6 +18,7 @@ function ageStorefront(sf: Storefront, seconds: number): Storefront {
     ...sf,
     SkinsPanelLayout: { ...panel, SingleItemOffersRemainingDurationInSeconds: minus(panel.SingleItemOffersRemainingDurationInSeconds) },
     BonusStore: sf.BonusStore && { ...sf.BonusStore, BonusStoreRemainingDurationInSeconds: minus(sf.BonusStore.BonusStoreRemainingDurationInSeconds) },
+    AccessoryStore: sf.AccessoryStore && { ...sf.AccessoryStore, AccessoryStoreRemainingDurationInSeconds: minus(sf.AccessoryStore.AccessoryStoreRemainingDurationInSeconds) },
     FeaturedBundle: sf.FeaturedBundle && {
       ...sf.FeaturedBundle,
       Bundles: sf.FeaturedBundle.Bundles?.map((b) => ({ ...b, DurationRemainingInSeconds: minus(b.DurationRemainingInSeconds) })),

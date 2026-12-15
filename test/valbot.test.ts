@@ -5,6 +5,7 @@ import { parseLockfile, sessionLoopState } from "../agent/presence.ts";
 import type { Content, Level, Skin } from "../src/content.ts";
 import { cached, getMatch, latestMatch, openDb, saveMatch } from "../src/db.ts";
 import { addFav, listFavs, removeFav, searchSkins } from "../src/favs.ts";
+import { weaponsBySubject } from "../src/history.ts";
 import { analyzeGame, computeSignals, formatMatch, lastRecord, type MatchReport, type RecentGame } from "../src/match.ts";
 import { signWebhook } from "../src/openbot.ts";
 import type { CompetitiveUpdate, CoreGameMatch, CoreGamePlayer, MatchDetails, RiotApi, Storefront } from "../src/riot/api.ts";
@@ -230,18 +231,18 @@ test("partida carregada: analisa o time inimigo e junta na análise da seleção
     { Subject: "ghost", TeamID: "Red", PlayerIdentity: { Subject: "ghost", AccountLevel: 90, Incognito: true, HideAccountLevel: false } },
     { Subject: "coach", TeamID: "Red", IsCoach: true },
   ]);
-  const base: MatchReport = { matchId: "g1", map: "Ascent", queue: "Competitivo", players: [{ hidden: false, name: "ally#BR1", tier: "Ouro 1", rr: 10, wins: 1, losses: 0, flags: [] }], text: "", analyzedAt: 5 };
+  const base: MatchReport = { matchId: "g1", map: "Ascent", queue: "Competitivo", players: [{ hidden: false, puuid: "ally", name: "ally#BR1", tier: "Ouro 1", rr: 10, wins: 1, losses: 0, flags: [] }], text: "", analyzedAt: 5 };
   const merged = await analyzeGame(deps, "g1", base);
   assert.equal(merged?.analyzedAt, 5);
-  assert.deepEqual(merged?.players, base.players);
+  assert.deepEqual(merged?.players, [{ ...base.players[0], agentId: "c" }]);
   assert.deepEqual(
     merged?.enemies?.map((p) => (p.hidden ? "oculto" : `${p.name} ${p.tier}`)),
     ["foe#BR1 Ouro 1", "oculto"],
   );
   assert.deepEqual(asked, ["foe"]);
   assert.deepEqual(
-    merged?.enemies?.map((p) => (p.hidden ? null : p.puuid)),
-    ["foe", null],
+    merged?.enemies?.map((p) => (p.hidden ? `oculto ${p.agentId}` : `${p.puuid} ${p.agentId}`)),
+    ["foe c", "oculto c"],
   );
   assert.match(merged?.text ?? "", /Time inimigo:\n\[ok\] foe#BR1/);
 
@@ -271,6 +272,31 @@ test("análise do jogador: últimas 5 com resultado e RR, e o pico da vida", asy
   assert.deepEqual(foe.peak, { name: "Imortal 1", icon: "peak.png", act: "E5 A3" });
   assert.equal(lastRecord(foe.last ?? []), "3V/1D/1E");
   assert.match(report?.text ?? "", /foe#BR1 · Ouro 1 \(50 RR\), pico Imortal 1 · 3V\/1D\/1E nas últimas 5/);
+});
+
+test("armas: abates pela arma que matou, tiros e mortes pela arma do round", () => {
+  const VANDAL = "9C82E19D-4575-0200-1A81-3EACF00CF872";
+  const SHERIFF = "E336C6B8-418D-9340-D77F-7A9E4CFE0702";
+  const round = (a: string, b: string, kills: { killer: string; victim: string; item: string; type?: string }[], hits: { subject: string; head: number; body: number }[]) => ({
+    playerStats: ["a", "b"].map((subject) => ({
+      subject,
+      economy: { weapon: subject === "a" ? a : b },
+      kills: kills.filter((k) => k.killer === subject).map((k) => ({ victim: k.victim, finishingDamage: { damageType: k.type ?? "Weapon", damageItem: k.item } })),
+      damage: hits.filter((h) => h.subject === subject).map((h) => ({ legshots: 0, bodyshots: h.body, headshots: h.head, damage: 100 })),
+    })),
+  });
+  const details = {
+    roundResults: [
+      round(SHERIFF, VANDAL, [{ killer: "a", victim: "b", item: SHERIFF }], [{ subject: "a", head: 1, body: 1 }]),
+      round(VANDAL, VANDAL, [{ killer: "b", victim: "a", item: VANDAL }, { killer: "a", victim: "b", item: "Ultimate", type: "Ability" }], [{ subject: "a", head: 2, body: 6 }]),
+    ],
+  } as unknown as MatchDetails;
+  const stats = weaponsBySubject(details);
+  assert.deepEqual(stats.a, {
+    [SHERIFF.toLowerCase()]: { kills: 1, deaths: 0, head: 1, body: 1, leg: 0 },
+    [VANDAL.toLowerCase()]: { kills: 0, deaths: 1, head: 2, body: 6, leg: 0 },
+  });
+  assert.deepEqual(stats.b, { [VANDAL.toLowerCase()]: { kills: 1, deaths: 2, head: 0, body: 0, leg: 0 } });
 });
 
 test("partidas: guarda só a atual, a próxima substitui", () => {

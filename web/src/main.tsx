@@ -18,7 +18,7 @@ import { StorePage } from "./pages/Store";
 const TITLES: [RegExp, string][] = [
   [/^\/favoritas/, "Favoritas"],
   [/^\/colecao/, "Coleção"],
-  [/^\/partidas/, "Partidas"],
+  [/^\/partidas?(\/|$)/, "Partida"],
   [/^\/skin\//, "Skin"],
   [/\/partida\//, "Partida"],
   [/^\/perfil/, "Perfil"],
@@ -32,7 +32,7 @@ function page(path: string) {
   if (skin) return <SkinPage uuid={skin[1]!} />;
   if (path.startsWith("/favoritas")) return <FavoritesPage />;
   if (path.startsWith("/colecao")) return <CollectionPage />;
-  if (path.startsWith("/partidas")) return <MatchesPage />;
+  if (/^\/partidas?(\/|$)/.test(path)) return <MatchesPage />;
   const match = path.match(/^\/(?:perfil|jogador\/([\w-]+))\/partida\/([\w-]+)/);
   if (match) return <MatchPage id={match[2]!} puuid={match[1]} />;
   const player = path.match(/^\/jogador\/([\w-]+)/);

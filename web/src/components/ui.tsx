@@ -33,13 +33,13 @@ export function Button({
   );
 }
 
-export function Price({ amount, icon, className = "", strike }: { amount: number | null; icon: string; className?: string; strike?: boolean }) {
+export function Price({ amount, icon, className = "", strike, unit = "VP" }: { amount: number | null; icon: string; className?: string; strike?: boolean; unit?: string }) {
   if (amount === null) return <span className={`text-bone-dim ${className}`}>Preço indisponível</span>;
   return (
     <span className={`num inline-flex items-center gap-1.5 ${strike ? "text-bone-dim line-through decoration-bone-dim/70" : ""} ${className}`}>
       {!strike && <img src={icon} alt="" className="size-[1em] opacity-90" />}
       {amount === 0 ? "Grátis" : formatNumber(amount)}
-      <span className="sr-only">VP</span>
+      <span className="sr-only">{unit}</span>
     </span>
   );
 }

@@ -25,6 +25,12 @@ export type Act = { uuid: string; label: string; start: number; end: number; tie
 export type Agent = { uuid: string; name: string; icon: string | null; role: string | null };
 export type MapInfo = { name: string; splash: string | null; icon: string | null };
 export type Bundle = { uuid: string; name: string; image: string | null };
+export type WeaponInfo = { uuid: string; name: string; icon: string | null };
+export type AccessoryKind = "spray" | "buddy" | "card" | "title" | "flex";
+export type Accessory = { kind: AccessoryKind; name: string; icon: string | null; text: string | null };
+
+type RawAccessory = { displayName: string; displayIcon?: string | null; fullTransparentIcon?: string | null; largeArt?: string | null; titleText?: string | null };
+const ACCESSORY_PATHS: Record<AccessoryKind, string> = { spray: "sprays", buddy: "buddies/levels", card: "playercards", title: "playertitles", flex: "flex" };
 
 const CATEGORIES: Record<string, string> = {
   "EEquippableCategory::Sidearm": "Sidearm",
@@ -217,6 +223,11 @@ export class Content {
     );
   });
 
+  weapons = memo(12 * 60 * 60_000, async () => {
+    const raw = await this.#get<{ uuid: string; displayName: string; displayIcon: string | null }[]>("/weapons");
+    return new Map<string, WeaponInfo>(raw.map((w) => [w.uuid.toLowerCase(), { uuid: w.uuid, name: w.displayName, icon: w.displayIcon }]));
+  });
+
   agents = memo(12 * 60 * 60_000, async () => {
     type Raw = { uuid: string; displayName: string; displayIcon: string | null; displayIconSmall: string | null; role: { displayName: string } | null };
     const agents = await this.#get<Raw[]>("/agents?isPlayableCharacter=true");
@@ -248,6 +259,19 @@ export class Content {
         .then((c) => ({ wide: c.wideArt, small: c.smallArt, large: c.largeArt }))
         .catch(() => null);
       this.#cards.set(uuid, found);
+    }
+    return found;
+  }
+
+  #accessories = new Map<string, Promise<Accessory | null>>();
+  accessory(kind: AccessoryKind, uuid: string): Promise<Accessory | null> {
+    const key = `${kind}:${uuid}`;
+    let found = this.#accessories.get(key);
+    if (!found) {
+      found = this.#get<RawAccessory>(`/${ACCESSORY_PATHS[kind]}/${uuid}`)
+        .then((a) => ({ kind, name: a.displayName, icon: a.largeArt ?? a.fullTransparentIcon ?? a.displayIcon ?? null, text: a.titleText ?? null }))
+        .catch(() => null);
+      this.#accessories.set(key, found);
     }
     return found;
   }

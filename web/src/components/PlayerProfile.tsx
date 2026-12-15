@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { motion } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
-import { type Accolade, type MasteryEntry, matchApi, type PlayerMatch, type Profile, prefetch } from "../lib/api";
+import { type Accolade, type MasteryEntry, matchApi, type PlayerMatch, type Profile, prefetch, type WeaponEntry } from "../lib/api";
 import { formatNumber, formatPercent, formatRatio, plural, timeAgo } from "../lib/format";
 import { Link } from "../lib/router";
 import { RankPlate } from "./Player";
@@ -264,6 +264,47 @@ function Mastery({ mastery }: { mastery: MasteryEntry[] | null }) {
   );
 }
 
+function Weapons({ weapons, matches }: { weapons: WeaponEntry[] | null; matches: number | null }) {
+  return (
+    <section aria-labelledby="armas">
+      <SectionHeader title="Armas" id="armas" aside={matches ? <span className="text-[14px] text-bone-dim">últimas {plural(matches, "partida", "partidas")}</span> : undefined} />
+      {!weapons ? (
+        <Unavailable>As armas não carregaram agora.</Unavailable>
+      ) : !weapons.length ? (
+        <Unavailable>Nenhum abate com arma nas partidas recentes.</Unavailable>
+      ) : (
+        <ol className="chamfer divide-y divide-bone/6 bg-night-850 ring-1 ring-bone/8 ring-inset" style={{ "--cut": "14px" } as CSSProperties}>
+          {weapons.map((w, i) => (
+            <motion.li key={w.uuid} {...rise(i)} className="flex items-center gap-4 px-4 py-3">
+              <span className="grid h-12 w-[92px] shrink-0 place-items-center bg-night-800 px-2.5">
+                {w.icon && <img src={w.icon} alt="" className="max-h-8 w-full object-contain" loading="lazy" />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-display text-[20px] leading-tight font-700 tracking-[0.02em] uppercase">{w.name}</p>
+                <p className="num truncate text-[13px] text-bone-dim">
+                  <span className="font-600 text-bone-soft">{formatNumber(w.kills)}</span> {w.kills === 1 ? "abate" : "abates"}
+                </p>
+              </div>
+              <dl className="flex shrink-0 gap-4 text-right">
+                <div>
+                  <dt className="text-[12px] font-600 tracking-[0.1em] text-bone-dim uppercase" title="Headshots com a arma do round">
+                    HS
+                  </dt>
+                  <dd className="num font-display text-[22px] leading-none font-600">{w.hs === null ? "–" : formatPercent(w.hs)}</dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] font-600 tracking-[0.1em] text-bone-dim uppercase">K/D</dt>
+                  <dd className="num font-display text-[22px] leading-none font-600">{formatRatio(w.kd)}</dd>
+                </div>
+              </dl>
+            </motion.li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 function Accolades({ accolades }: { accolades: Accolade[] | null }) {
   return (
     <section aria-labelledby="accolades">
@@ -297,7 +338,10 @@ export function PlayerProfile({ profile, actions }: { profile: Profile; actions?
       <Career career={profile.career} />
       <div className="mt-12 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
         <Matches matches={profile.matches} profile={profile} />
-        <Mastery mastery={profile.mastery} />
+        <div className="flex flex-col gap-12">
+          <Mastery mastery={profile.mastery} />
+          {profile.weapons !== undefined && <Weapons weapons={profile.weapons} matches={profile.career.recent?.matches ?? null} />}
+        </div>
       </div>
       <div className="mt-12">
         <Accolades accolades={profile.accolades} />

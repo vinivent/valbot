@@ -54,6 +54,18 @@ export type Store = {
   dailyResetsInSeconds: number;
   nightMarket: NightItem[] | null;
   nightMarketEndsInSeconds: number | null;
+  kcIcon: string;
+  accessories: AccessoryItem[] | null;
+  accessoriesEndInSeconds: number | null;
+};
+export type AccessoryItem = {
+  uuid: string;
+  kind: "spray" | "buddy" | "card" | "title" | "flex" | null;
+  name: string;
+  icon: string | null;
+  text: string | null;
+  quantity: number;
+  price: number | null;
 };
 
 export type Overview = {
@@ -83,11 +95,14 @@ export type Collection = { connected: true; total: number; weapons: { weapon: st
 
 export type Flag = { severity: "info" | "warn" | "danger"; text: string };
 export type GameResult = { result: "win" | "loss" | "draw"; rr: number | null; kills: number; deaths: number; assists: number };
+export type AgentBadge = { name: string; icon: string | null };
 export type PlayerReport =
-  | { hidden: true }
+  | { hidden: true; agent?: AgentBadge | null }
   | {
       hidden: false;
       puuid?: string;
+      agent?: AgentBadge | null;
+      level?: number | null;
       name: string;
       tier: string;
       tierId?: number;
@@ -100,7 +115,16 @@ export type PlayerReport =
       flags: Flag[];
       error?: string;
     };
-export type MatchReport = { matchId: string; map: string; queue: string; players: PlayerReport[]; enemies: PlayerReport[] | null; mapImage: string | null; analyzedAt?: number };
+export type MatchReport = {
+  matchId: string;
+  map: string;
+  queue: string;
+  players: PlayerReport[];
+  enemies: PlayerReport[] | null;
+  mapImage: string | null;
+  analyzedAt?: number;
+  average?: { allies: AgentBadge | null; enemies: AgentBadge | null };
+};
 
 export type RankBadge = { tier: number; name: string; icon: string | null; color: string | null };
 export type CurrentRank = RankBadge & { rr: number; act: string | null; thisAct: boolean };
@@ -137,6 +161,7 @@ export type Scout = {
   act: { label: string; games: number; wins: number } | null;
   games: ScoutGame[] | null;
 };
+export type WeaponEntry = { uuid: string; name: string; icon: string | null; kills: number; deaths: number; kd: number; hs: number | null };
 export type Profile = {
   connected: true;
   puuid: string;
@@ -154,6 +179,7 @@ export type Profile = {
   };
   accolades: Accolade[] | null;
   mastery: MasteryEntry[] | null;
+  weapons?: WeaponEntry[] | null;
   matches: PlayerMatch[] | null;
 };
 

@@ -46,6 +46,7 @@ export type Storefront = {
     BonusStoreOffers: { BonusOfferID: string; Offer: Offer; DiscountPercent: number; DiscountCosts: Record<string, number> }[];
     BonusStoreRemainingDurationInSeconds: number;
   };
+  AccessoryStore?: { AccessoryStoreOffers: { Offer: Offer; ContractID?: string }[]; AccessoryStoreRemainingDurationInSeconds: number };
 };
 
 export type PregamePlayer = {
@@ -114,7 +115,14 @@ export type MatchRound = {
   roundResultCode?: string;
   winningTeam?: string;
   winningTeamRole?: string;
-  playerStats: { subject: string; damage: RoundDamage[] | null }[] | null;
+  playerStats:
+    | {
+        subject: string;
+        damage: RoundDamage[] | null;
+        kills?: { victim: string; finishingDamage?: { damageType: string; damageItem: string } | null }[] | null;
+        economy?: { weapon?: string | null } | null;
+      }[]
+    | null;
 };
 
 export type MatchDetails = {
@@ -186,7 +194,15 @@ export type Loadout = {
   Identity: { PlayerCardID: string; PlayerTitleID: string; AccountLevel: number; HideAccountLevel: boolean };
 };
 
-export const ITEM_TYPES = { skinLevel: "e7c63390-eda7-46e0-bb7a-a6abdacd2433", skinChroma: "3ad1b2b2-acdb-4524-852f-954a76ddae0a" };
+export const ITEM_TYPES = {
+  skinLevel: "e7c63390-eda7-46e0-bb7a-a6abdacd2433",
+  skinChroma: "3ad1b2b2-acdb-4524-852f-954a76ddae0a",
+  spray: "d5f120f8-ff8c-4aac-92ea-f2b5acbe9475",
+  buddy: "dd3bf334-87f3-40bd-b043-682a57a8dc3a",
+  card: "3f296c07-64c3-494c-923b-fe692a4fa1bd",
+  title: "de7caa6b-adf7-4588-bbd1-143831e786c6",
+  flex: "03a572de-4234-31ed-d344-ababa488f981",
+};
 
 export function createRiotApi(session: Session, clientVersion: string, region: string, shard: string) {
   const pd = `https://pd.${shard}.a.pvp.net`;

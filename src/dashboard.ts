@@ -2,7 +2,7 @@ import type { App } from "./app.ts";
 import { settle } from "./async.ts";
 import { favoritableSkins, MIN_RARITY_RANK } from "./catalog.ts";
 import { whenConnected } from "./connection.ts";
-import type { Rarity, Skin } from "./content.ts";
+import type { AccessoryKind, Rarity, Skin } from "./content.ts";
 import { cached, latestMatch } from "./db.ts";
 import { listFavs } from "./favs.ts";
 import type { MatchReport, PlayerReport } from "./match.ts";
@@ -12,6 +12,7 @@ import { AuthExpiredError } from "./riot/auth.ts";
 import type { StoreItem } from "./store.ts";
 
 const CURRENCY = { vp: "85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741", rp: "e59aa87c-4cbf-517a-5983-6e81511be9b7", kc: "85ca954a-41f2-ce94-9b45-8ca3dd39a00d" };
+const ACCESSORY_KINDS = new Set<string>(["spray", "buddy", "card", "title", "flex"] satisfies AccessoryKind[]);
 const VP_ICON = `https://media.valorant-api.com/currencies/${CURRENCY.vp}/displayicon.png`;
 const RP_ICON = `https://media.valorant-api.com/currencies/${CURRENCY.rp}/displayicon.png`;
 const KC_ICON = `https://media.valorant-api.com/currencies/${CURRENCY.kc}/displayicon.png`;
@@ -91,6 +92,16 @@ export function createDashboard(app: App) {
         const bundles = await Promise.all(
           view.bundles.map(async (b) => ({ ...b, ...((await content.bundle(b.uuid)) ?? { name: "Pacote em destaque", image: null }), skins: b.skins.map(item) })),
         );
+        const kinds = Object.entries(ITEM_TYPES).filter((e): e is [AccessoryKind, string] => ACCESSORY_KINDS.has(e[0]));
+        const accessories =
+          view.accessories &&
+          (await Promise.all(
+            view.accessories.map(async (a) => {
+              const kind = kinds.find(([, id]) => id === a.type)?.[0];
+              const found = kind ? await content.accessory(kind, a.itemId) : null;
+              return { uuid: a.itemId, kind: kind ?? null, name: found?.name ?? "Item desconhecido", icon: found?.icon ?? null, text: found?.text ?? null, quantity: a.quantity, price: a.price };
+            }),
+          ));
         return {
           connected: true as const,
           vpIcon: VP_ICON,
@@ -99,6 +110,9 @@ export function createDashboard(app: App) {
           dailyResetsInSeconds: view.dailyResetsInSeconds,
           nightMarket: view.nightMarket?.map(item) ?? null,
           nightMarketEndsInSeconds: view.nightMarketEndsInSeconds,
+          kcIcon: KC_ICON,
+          accessories,
+          accessoriesEndInSeconds: view.accessoriesEndInSeconds,
         };
       }),
 
@@ -190,12 +204,28 @@ export function createDashboard(app: App) {
       }),
 
     async matches() {
-      const [maps, tiers] = await Promise.all([content.maps(), content.tiers()]);
+      const [maps, tiers, agents] = await Promise.all([content.maps(), content.tiers(), content.agents()]);
       const m = latestMatch<MatchReport>(db);
-      const withIcons = (players: PlayerReport[]) => players.map((p) => (p.hidden ? p : { ...p, tierIcon: (p.tierId && tiers.get(p.tierId)?.icon) || null }));
+      const agent = (id?: string | null) => {
+        const a = id ? agents.get(id) : undefined;
+        return a ? { name: a.name, icon: a.icon } : null;
+      };
+      const decorate = (players: PlayerReport[]) =>
+        players.map((p) => (p.hidden ? { ...p, agent: agent(p.agentId) } : { ...p, agent: agent(p.agentId), tierIcon: (p.tierId && tiers.get(p.tierId)?.icon) || null }));
+      const average = (players: PlayerReport[] | undefined) => {
+        const ids = (players ?? []).flatMap((p) => (!p.hidden && p.tierId ? [p.tierId] : []));
+        const tier = ids.length ? tiers.get(Math.round(ids.reduce((a, b) => a + b, 0) / ids.length)) : undefined;
+        return tier ? { name: tier.name, icon: tier.icon } : null;
+      };
       return {
         owner: true,
-        match: m && { ...m, mapImage: (m.mapUrl && maps.get(m.mapUrl)?.icon) || null, players: withIcons(m.players), enemies: m.enemies ? withIcons(m.enemies) : null },
+        match: m && {
+          ...m,
+          mapImage: (m.mapUrl && maps.get(m.mapUrl)?.icon) || null,
+          players: decorate(m.players),
+          enemies: m.enemies ? decorate(m.enemies) : null,
+          average: { allies: average(m.players), enemies: average(m.enemies) },
+        },
       };
     },
 
