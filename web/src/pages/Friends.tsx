@@ -110,10 +110,10 @@ export function FriendsPage() {
     <div>
       <PageTitle title="Amigos">
         {data?.connected && (
-          <p className="flex items-baseline gap-2.5">
-            <span className="num font-display text-[40px] leading-none font-700">{formatNumber(onlineCount)}</span>
-            <span className="text-[13px] font-600 tracking-[0.1em] text-bone-soft uppercase">online de {formatNumber(friends.length)}</span>
-          </p>
+          <>
+            <span className="num font-600 text-bone">{formatNumber(onlineCount)}</span> online de {formatNumber(friends.length)}{" "}
+            {friends.length === 1 ? "amigo" : "amigos"}.
+          </>
         )}
       </PageTitle>
 

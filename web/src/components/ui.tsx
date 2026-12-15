@@ -5,7 +5,6 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 import type { Disconnected } from "../lib/api";
 import { formatClock, formatNumber } from "../lib/format";
 import { navigate } from "../lib/router";
-import { HOUSE_MESH, Mesh } from "./Mesh";
 
 export function Button({
   variant = "primary",
@@ -47,7 +46,7 @@ export function Price({ amount, icon, className = "", strike, unit = "VP" }: { a
 export function SectionHeader({ title, aside, id }: { title: string; aside?: ReactNode; id?: string }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-      <h2 id={id} className="font-display text-[28px] leading-none font-700 tracking-[0.02em] text-bone uppercase sm:text-[32px]">
+      <h2 id={id} className="text-[22px] leading-tight font-600 tracking-[-0.02em] text-bone sm:text-[24px]">
         {title}
       </h2>
       {aside}
@@ -57,13 +56,9 @@ export function SectionHeader({ title, aside, id }: { title: string; aside?: Rea
 
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <header className="chamfer relative mb-8 overflow-hidden sm:mb-10" style={{ "--cut": "24px" } as CSSProperties}>
-      <Mesh colors={HOUSE_MESH.colors} base={HOUSE_MESH.base} />
-      <div className="absolute inset-0 bg-linear-to-t from-night-900/85 via-night-900/35 to-transparent" />
-      <div className="relative flex min-h-[140px] flex-wrap items-end justify-between gap-x-8 gap-y-3 px-5 py-6 sm:px-8 sm:py-7">
-        <h1 className="font-display text-[44px] leading-[0.9] font-700 tracking-[0.01em] uppercase sm:text-[60px]">{title}</h1>
-        {children}
-      </div>
+    <header className="mb-10 border-b border-bone/8 pt-2 pb-8 sm:mb-12 sm:pt-6 sm:pb-10">
+      <h1 className="text-[40px] leading-[1.04] font-600 tracking-[-0.03em] text-balance text-bone sm:text-[56px]">{title}</h1>
+      {children && <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-pretty text-bone-soft sm:mt-4 sm:text-[17px]">{children}</p>}
     </header>
   );
 }

@@ -98,9 +98,4 @@ function mixHex(a: string, b: string, t: number): string {
   return `#${[0, 1, 2].map((i) => Math.round(channel(a, i) * (1 - t) + channel(b, i) * t).toString(16).padStart(2, "0")).join("")}`;
 }
 
-export const HOUSE_MESH = {
-  base: "#0f1923",
-  colors: ["#ff4655", "#6b2d5c", "#ff8a4c", "#0b131a"],
-};
-
 export const rarityText = (color: string | undefined) => (color ? `color-mix(in oklab, ${color} 72%, #ece8e1)` : undefined);

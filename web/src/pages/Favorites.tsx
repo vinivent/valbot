@@ -216,16 +216,18 @@ export function FavoritesPage() {
   return (
     <div>
       <PageTitle title="Favoritas">
-        <p className="max-w-[46ch] text-[15px] leading-relaxed text-bone">
-          {list.length ? `${list.length} ${list.length === 1 ? "skin" : "skins"} na mira. ` : ""}
-          {me.data?.owner ? "O bot avisa no chat quando uma delas aparecer na sua loja." : "Quando uma delas cair na sua loja, ela aparece em destaque aqui em cima."}
-        </p>
+        {list.length > 0 && (
+          <>
+            <span className="num font-600 text-bone">{list.length}</span> {list.length === 1 ? "skin" : "skins"} na mira.{" "}
+          </>
+        )}
+        {me.data?.owner ? "O bot avisa no chat quando uma delas aparecer na sua loja." : "Quando uma delas cair na sua loja, ela aparece em destaque aqui em cima."}
       </PageTitle>
 
       <AnimatePresence>
         {today.length > 0 && (
           <motion.section initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} aria-labelledby="na-loja" className="mb-12">
-            <h2 id="na-loja" className="mb-5 font-display text-[28px] leading-none font-700 uppercase sm:text-[32px]">
+            <h2 id="na-loja" className="mb-5 text-[22px] leading-tight font-600 tracking-[-0.02em] sm:text-[24px]">
               <span className="text-red">Na loja</span> agora
             </h2>
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">

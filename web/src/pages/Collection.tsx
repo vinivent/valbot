@@ -45,9 +45,7 @@ export function CollectionPage() {
   return (
     <div>
       <PageTitle title="Coleção">
-        <p className="text-[15px] text-bone">
-          <span className="num font-display text-[28px] font-700 text-bone">{data.total}</span> skins na conta
-        </p>
+        <span className="num font-600 text-bone">{data.total}</span> {data.total === 1 ? "skin" : "skins"} na conta, separadas por arma.
       </PageTitle>
 
       <div className="sticky top-16 z-20 -mx-4 mb-8 flex flex-col gap-3 border-b border-bone/8 bg-night-900 px-4 py-3 sm:-mx-8 sm:px-8">

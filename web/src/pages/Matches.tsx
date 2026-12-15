@@ -435,7 +435,7 @@ function TeamPanel({ id, title, average, children }: { id: string; title: string
   return (
     <section aria-labelledby={id} className="chamfer overflow-hidden bg-night-850 ring-1 ring-bone/8 ring-inset" style={{ "--cut": "16px" } as CSSProperties}>
       <header className="flex items-center justify-between gap-4 border-b border-bone/6 px-4 py-3 sm:px-6">
-        <h3 id={id} className="font-display text-[20px] leading-none font-700 tracking-[0.04em] uppercase">
+        <h3 id={id} className="text-[17px] leading-tight font-600 tracking-[-0.01em]">
           {title}
         </h3>
         {average && (
@@ -487,7 +487,7 @@ function MatchView({ match, now, error, onOpen }: { match: MatchReport; now: str
         <div className="absolute inset-0 bg-linear-to-t from-night-900/80 to-transparent" />
         <div className="relative flex min-h-[188px] flex-col justify-end gap-5 px-5 py-5 sm:min-h-[220px] sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-7">
           <div className="min-w-0">
-            {now ? <LiveTag state={now} /> : <p className="text-[13px] font-600 tracking-[0.1em] text-bone-soft uppercase">Última partida analisada</p>}
+            {now && <LiveTag state={now} />}
             <h2 className="mt-2 font-display text-[56px] leading-[0.88] font-700 tracking-[0.01em] uppercase sm:text-[76px]">{match.map}</h2>
             <p className="mt-2 text-[15px] text-bone-soft">
               {match.queue}
@@ -527,9 +527,7 @@ export function MatchesPage() {
   return (
     <div>
       <PageTitle title="Partida">
-        <p className="max-w-[52ch] text-[15px] leading-relaxed text-bone">
-          Na seleção de agentes, o VALBOT olha o histórico de cada aliado e marca quem merece atenção. O time inimigo entra quando a partida carrega.
-        </p>
+        Na seleção de agentes, o VALBOT olha o histórico de cada aliado e marca quem merece atenção. O time inimigo entra quando a partida carrega.
       </PageTitle>
 
       {loading ? (

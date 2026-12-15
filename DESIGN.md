@@ -30,12 +30,18 @@ typography:
     fontWeight: 700
     lineHeight: 0.9
     letterSpacing: "0.01em"
+  page-title:
+    fontFamily: "Barlow, ui-sans-serif, sans-serif"
+    fontSize: "56px"
+    fontWeight: 600
+    lineHeight: 1.04
+    letterSpacing: "-0.03em"
   headline:
-    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, sans-serif"
-    fontSize: "32px"
-    fontWeight: 700
-    lineHeight: 1
-    letterSpacing: "0.02em"
+    fontFamily: "Barlow, ui-sans-serif, sans-serif"
+    fontSize: "24px"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "-0.02em"
   title:
     fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, sans-serif"
     fontSize: "24px"
@@ -171,12 +177,12 @@ components:
 
 A quiet night-blue shell that holds still so the skins can move. Every weapon is staged on its own living gradient mesh in the colour of its rarity, drifting slowly under a film of grain; everything around it (navigation, wallet, lists, analysis) is flat night, bone text and thin hairlines. The interface reads as a store you own rather than an admin dashboard: big condensed uppercase names, prices set like scoreboard figures, and one cut corner repeated on every piece.
 
-Red is not decoration. It is the one voice that says "act now, time is running, this is risky, this is selected", and it appears nowhere else in the chrome. Colour richness lives in the meshes, where rarity palettes and the house mesh (red, plum and ember on night) carry the atmosphere. The system is dense but calm: the 80-second agent-select read on the matches page and the 21h store reset are both served by tabular numbers and a draining red bar, not by alarm styling.
+Red is not decoration. It is the one voice that says "act now, time is running, this is risky, this is selected", and it appears nowhere else in the chrome. Colour richness lives in the skins and their rarity meshes; the chrome around them stays quiet, type-led and almost monochrome, the way Linear or Apple frame their product. The system is dense but calm: the 80-second agent-select read on the matches page and the 21h store reset are both served by tabular numbers and a draining red bar, not by alarm styling.
 
 **Key Characteristics:**
 - Night ground in six steps, bone text in three, no white and no grey-neutral greys.
 - Red restricted to action, countdown, risk and selection.
-- Melted-paint meshes with moving contour lines as the only rich colour on pieces; per-rarity palettes and one house mesh, over a matte grainy night ground with slow soft glows.
+- Melted-paint meshes with moving contour lines as the only rich colour on pieces; per-rarity palettes only (page titles are plain type, never a mesh band), over a matte grainy night ground with slow soft glows.
 - Barlow Condensed uppercase for names, titles, prices and numbers; Barlow for UI copy.
 - A single top-right chamfer on cards, buttons, bands and panels.
 - 1px bone hairlines at 8-12% for structure; depth comes from meshes and gradients, not shadows.
@@ -189,7 +195,7 @@ Cold, low-chroma night with warm bone text and a single hot red; all saturated c
 - **Valorant Red** (red): the action colour. Primary buttons, the favourite badge, the countdown bar, the nav and tab-bar active underline, selected-state rings (chroma swatch, highlighted tile, focused input), the focus outline, text selection, the input caret, risk markers, error text and the error toast icon, and the video player's accent (played progress, volume fill, hovered or focused controls). Hover lifts to **Red Hover** (red-hover); press sinks to **Red Deep** (red-deep).
 
 ### Secondary
-- **Ember** (ember) and **Plum** (plum): mesh-only colours. Together with red they make the house mesh behind the page title bands. Never used as text, fill or border in the chrome.
+- **Ember** (ember) and **Plum** (plum): mesh-only colours. They live only in the rarity meshes. Never used as text, fill or border in the chrome.
 
 ### Tertiary
 - **Rarity colours** (rarity-select, rarity-deluxe, rarity-premium, rarity-exclusive, rarity-ultra): the Riot-supplied tier colours. Each owns a mesh palette for its skin stages (see Components). As small text they are never used pure: the **rarityText** tint mixes the rarity colour 72% with bone in oklab (`color-mix(in oklab, <rarity> 72%, #ece8e1)`) to hold 4.5:1 on night. The pure colour appears only as mesh, and as the fill of an active rarity filter chip with night-950 text.
@@ -221,8 +227,9 @@ Cold, low-chroma night with warm bone text and a single hot red; all saturated c
 **Character:** A tall, compressed uppercase display that reads like a scoreboard or a weapon plate, paired with the same family's regular width for calm, legible UI copy. Lining numerals everywhere; tabular numerals wherever a number can change.
 
 ### Hierarchy
-- **Display** (700, 44px mobile / 60-64px desktop, 0.9, uppercase): page title bands and the account name; 48/72px for the featured bundle name only.
-- **Headline** (700, 28px / 32px, 1, uppercase, 0.02em): section headers ("Loja do dia"), weapon group headers at 26px, map names at 36px.
+- **Page title** (Barlow 600, 40px mobile / 56px desktop, 1.04, -0.03em, sentence case): the page's name, alone on the night ground. The chrome speaks in the sans; the condensed uppercase face is kept for the names of things (skins, maps, agents, Riot IDs, bundles).
+- **Display** (700, 44px mobile / 60-64px desktop, 0.9, uppercase): the account name and the map in the match hero; 48/72px for the featured bundle name only.
+- **Headline** (Barlow 600, 22px / 24px, 1.25, -0.02em, sentence case): section headers ("Loja do dia", "Mercado Noturno"); team panel headers at 17px.
 - **Title** (700, 24px lg card / 20px md card, 1.02, uppercase): skin names on store cards; 17px 600 on collection tiles; 18px 600 in video lists.
 - **Numeral** (600-700, 18-30px, tabular): prices, wallet, countdown clock (26px, 0.04em), RR and counts. Display face, always `num` (tabular + lining).
 - **Body** (400, 15px, 1.625, max 44-60ch): explanations, empty states, panel copy.
@@ -236,7 +243,7 @@ Cold, low-chroma night with warm bone text and a single hot red; all saturated c
 
 ## Layout
 
-Operate-style product shell: a sticky 64px top bar (wordmark, five nav links, wallet, rank and Riot ID linking to the profile, the Grupo button, exit) over a content column capped at 1440px with 16px gutters on mobile and 32px from `sm`. Pages open with a hero band (account banner on the store, PageTitle elsewhere), then stacked sections 48px apart, each led by a SectionHeader with the title left and a complement (countdown, count, action) right-aligned on the baseline.
+Operate-style product shell: a sticky 64px top bar (wordmark, five nav links, wallet, rank and Riot ID linking to the profile, the Grupo button, exit) over a content column capped at 1440px with 16px gutters on mobile and 32px from `sm`. Pages open with the account banner on the store and the profile hero on profiles; everywhere else with a PageTitle, then stacked sections 48px apart, each led by a SectionHeader with the title left and a complement (countdown, count, action) right-aligned on the baseline.
 
 Grids: store and favourite cards 1 / 2 (`sm`) / 4 (`xl`) columns at 20px gaps, so the four daily skins sit in one row at 1440; collection tiles 2 / 3 / 4 / 6 columns at 16px. The skin detail page uses a fluid stage plus a 400px side column from `lg`. Bundle contents use a 1px-gap grid on a bone/8 ground, so hairlines appear as gaps.
 
@@ -255,7 +262,7 @@ Flat by default. Depth comes from the meshes, from bottom-up night gradients tha
 
 ## Shapes
 
-One corner, cut: the top-right corner of a piece is chamfered with a 45° clip-path; the other three stay square. The cut scales with the piece: 8px on buttons, badges, swatches and inputs; 12px on collection tiles and md cards; 14px default; 18px on large store cards; 20px on match cards; 24px on page title bands, the bundle feature and the login card; 28px on the account banner. The VALBOT mark is the same shape (a red plate with an 8/32 cut and a crosshair).
+One corner, cut: the top-right corner of a piece is chamfered with a 45° clip-path; the other three stay square. The cut scales with the piece: 8px on buttons, badges, swatches and inputs; 12px on collection tiles and md cards; 14px default; 18px on large store cards; 20px on match cards; 24px on the match hero, the bundle feature and the login card; 28px on the account banner. The VALBOT mark is the same shape (a red plate with an 8/32 cut and a crosshair).
 
 Everything else is square: filter chips, icon wells, markers, error and empty-state panels, toasts and the video player frame. A 4px radius appears only on the quiet button, the header icon buttons (Grupo and the account menu) and the toast action button; the video player's own controls, tooltips and menus keep the library's rounded shapes. Circles are reserved for status dots. Because the chamfer is a clip-path, borders are drawn as inset rings on an overlay span, never as CSS borders, so the hairline follows the cut.
 
@@ -312,8 +319,8 @@ A melted-paint field drawn by one shared WebGL shader (`web/src/lib/melt.ts`): d
 ### Grain field (page ground)
 The page ground is a different material from the pieces on it: matte and grainy where the meshes are glossy, with no warping and no contour lines. A fixed layer behind every page, kept super discreet: night-900 with four very soft radial glows (plum top-left at 30%, red top-right at 13%, a night-blue #21405c low-left at 40%, ember low-right at 8%). Each travels a looping three-point path of 30-38vw and 20-48vh, scaling between 0.88 and 1.18, over 19-27s, out of sync, so the motion is noticeable while the light stays faint. Over them, per-pixel monochrome noise drawn once into a 200px tile at the screen's resolution: 3% normal blend and 20% overlay (2% and 14% on 1x screens). It never scrolls and never carries content. Reduced motion stops the drift. The login sits on the same ground.
 
-### PageTitle band
-The house mesh in a 24px-chamfer band at least 140px tall, darkened by a night-900 gradient from the bottom (85% to 35% to clear), the Display title bottom-left and an optional complement (count, countdown) bottom-right.
+### PageTitle
+No band, no mesh, no motion: the Page title on the night ground with one bone-soft line under it (16-17px, 62ch max) that carries the page's count inline in tabular bone ("132 skins na conta, separadas por arma."). A bone/8 hairline closes it, 32-40px below the text and 40-48px above the content. Quiet like a document title, so the content below is the first thing with colour.
 
 ### StoreSkinCard
 A rarity-mesh stage (16:10, 4:3 from `sm` on lg) with the weapon centred at 62% max height, a night-850 fade over the lower third, an optional red Favorita badge top-left, then name (Title), weapon and RarityTag below with the Price right-aligned in the display face. Enters with a 14px rise and fade, staggered 50ms per index, only when its data has just arrived (from cache the page transition does the work). On hover the mesh scales 1.06 and brightens, the gun springs 6px right, -2° and 1.04 scale, and with a fine pointer the whole card tilts toward the cursor (up to 5° by 7°, spring 260/26, 1100px perspective) under a soft-light white sheen that follows the pointer.
