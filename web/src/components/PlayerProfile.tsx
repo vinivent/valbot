@@ -146,7 +146,7 @@ function MatchRow({ match, index, href, api }: { match: PlayerMatch; index: numb
         href={href}
         onMouseEnter={warm}
         onFocus={warm}
-        className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-3.5 pr-10 pl-5 focus-visible:outline-offset-[-2px] sm:pr-12 lg:grid-cols-[auto_minmax(0,1fr)_88px_92px_repeat(3,56px)_minmax(0,180px)]"
+        className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-3.5 pr-10 pl-5 focus-visible:outline-offset-[-2px] sm:pr-12 lg:grid-cols-[auto_minmax(0,1fr)_88px_104px_repeat(3,64px)_minmax(0,1fr)]"
       >
         <span className="grid size-11 place-items-center bg-night-800">
           {match.agent?.icon ? <img src={match.agent.icon} alt={match.agent.name} className="size-11" loading="lazy" /> : <span className="text-[12px] text-bone-dim">?</span>}
@@ -231,10 +231,21 @@ function Matches({ matches, profile }: { matches: PlayerMatch[] | null; profile:
   );
 }
 
+function Figure({ label, value, title }: { label: string; value: string; title?: string }) {
+  return (
+    <div className="min-w-[44px]">
+      <dt className="text-[12px] font-600 tracking-[0.1em] text-bone-dim uppercase" title={title}>
+        {label}
+      </dt>
+      <dd className="num font-display text-[24px] leading-none font-600">{value}</dd>
+    </div>
+  );
+}
+
 function Mastery({ mastery }: { mastery: MasteryEntry[] | null }) {
   return (
     <section aria-labelledby="maestria">
-      <SectionHeader title="Maestria de agente" id="maestria" />
+      <SectionHeader title="Maestria de agente" id="maestria" aside={<span className="text-[14px] text-bone-dim">desde sempre</span>} />
       {!mastery ? (
         <Unavailable>A maestria não carregou agora.</Unavailable>
       ) : !mastery.length ? (
@@ -252,10 +263,9 @@ function Mastery({ mastery }: { mastery: MasteryEntry[] | null }) {
                   {m.agent.role ?? "Agente"} · {formatNumber(m.points)} pts
                 </p>
               </div>
-              <div className="text-right">
-                <p className="text-[12px] font-600 tracking-[0.1em] text-bone-dim uppercase">Nível</p>
-                <p className="num font-display text-[28px] leading-none font-600">{m.level}</p>
-              </div>
+              <dl className="flex shrink-0 text-right">
+                <Figure label="Nível" value={String(m.level)} />
+              </dl>
             </motion.li>
           ))}
         </ol>
@@ -285,17 +295,9 @@ function Weapons({ weapons, matches }: { weapons: WeaponEntry[] | null; matches:
                   <span className="font-600 text-bone-soft">{formatNumber(w.kills)}</span> {w.kills === 1 ? "abate" : "abates"}
                 </p>
               </div>
-              <dl className="flex shrink-0 gap-4 text-right">
-                <div>
-                  <dt className="text-[12px] font-600 tracking-[0.1em] text-bone-dim uppercase" title="Headshots com a arma do round">
-                    HS
-                  </dt>
-                  <dd className="num font-display text-[22px] leading-none font-600">{w.hs === null ? "–" : formatPercent(w.hs)}</dd>
-                </div>
-                <div>
-                  <dt className="text-[12px] font-600 tracking-[0.1em] text-bone-dim uppercase">K/D</dt>
-                  <dd className="num font-display text-[22px] leading-none font-600">{formatRatio(w.kd)}</dd>
-                </div>
+              <dl className="flex shrink-0 gap-5 text-right">
+                <Figure label="HS" title="Headshots com a arma do round" value={w.hs === null ? "–" : formatPercent(w.hs)} />
+                <Figure label="K/D" value={formatRatio(w.kd)} />
               </dl>
             </motion.li>
           ))}
@@ -336,14 +338,12 @@ export function PlayerProfile({ profile, actions }: { profile: Profile; actions?
     <div>
       <Hero profile={profile} actions={actions} />
       <Career career={profile.career} />
-      <div className="mt-12 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
+      <div className="mt-12 flex flex-col gap-12">
         <Matches matches={profile.matches} profile={profile} />
-        <div className="flex flex-col gap-12">
+        <div className="grid items-start gap-12 lg:grid-cols-2 lg:gap-10">
           <Mastery mastery={profile.mastery} />
           {profile.weapons !== undefined && <Weapons weapons={profile.weapons} matches={profile.career.recent?.matches ?? null} />}
         </div>
-      </div>
-      <div className="mt-12">
         <Accolades accolades={profile.accolades} />
       </div>
     </div>
