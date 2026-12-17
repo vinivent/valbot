@@ -161,7 +161,7 @@ export type Scout = {
   act: { label: string; games: number; wins: number } | null;
   games: ScoutGame[] | null;
 };
-export type Arsenal = { matches: number; since: number | null; filling: boolean };
+export type Arsenal = { matches: number; since: number | null; filling: boolean; lifetime: number | null };
 export type WeaponEntry = { uuid: string; name: string; icon: string | null; kills: number; deaths: number; kd: number; hs: number | null };
 export type Profile = {
   connected: true;

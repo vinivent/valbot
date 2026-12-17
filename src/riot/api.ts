@@ -154,7 +154,7 @@ export type SeasonalInfo = {
 
 export type Mmr = {
   LatestCompetitiveUpdate: (CompetitiveUpdate & { SeasonID: string; QueueID: string }) | null;
-  QueueSkills: { competitive?: { SeasonalInfoBySeasonID: Record<string, SeasonalInfo> | null } } | null;
+  QueueSkills: Record<string, { SeasonalInfoBySeasonID: Record<string, SeasonalInfo> | null } | undefined> | null;
 };
 
 export type MatchHistory = { Total?: number; History: { MatchID: string; GameStartTime: number; QueueID: string }[] | null };

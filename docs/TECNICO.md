@@ -22,7 +22,11 @@ Bot pessoal de Valorant que fala pelo chat do OpenBot:
   A Riot só guarda umas 100 partidas (umas 4 semanas), então não existe "vida toda" na API: o VPS guarda as armas de
   cada partida no `kv` (`arsenal:v1:<puuid>`) pra sempre, puxa todo o histórico que a Riot ainda tem na primeira visita
   (em segundo plano, de 30 em 30 min no máximo, e o site atualiza sozinho enquanto soma) e, pra sua conta ativa, a cada
-  6 h mesmo sem abrir o perfil. O total só cresce. `/jogador/:puuid` mostra o mesmo de outra pessoa.
+  6 h mesmo sem abrir o perfil. O total só cresce. Os abates mostrados são uma estimativa da vida toda: o `mmr` dá o
+  número de partidas de cada fila desde sempre (competitivo, sem classificação, premier e frenético, que vale 0,4 por
+  ser curto; as outras filas vêm com número repetido e ficam de fora), e os abates de cada arma nas partidas guardadas
+  são multiplicados por (partidas da vida toda / partidas guardadas), com no mínimo 10 guardadas. HS e K/D vêm só das
+  guardadas. O site marca com ≈ e explica num ícone de info. `/jogador/:puuid` mostra o mesmo de outra pessoa.
 - **Partida** (clicando numa partida do perfil, `/perfil/partida/:id` ou `/jogador/:puuid/partida/:id`): placar
   final, os dois times com agente, elo na época, K/D/A, ACS, ADR e HS, e os rounds (quem ganhou e como). Mata-mata
   vira classificação. Nome só aparece de quem é você, do grupo do jogador ou seu amigo; o resto aparece pelo agente,

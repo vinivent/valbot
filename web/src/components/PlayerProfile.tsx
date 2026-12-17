@@ -5,7 +5,7 @@ import { type Accolade, type Arsenal, type MasteryEntry, matchApi, type PlayerMa
 import { formatNumber, formatPercent, formatRatio, plural, timeAgo } from "../lib/format";
 import { Link } from "../lib/router";
 import { RankPlate } from "./Player";
-import { SectionHeader } from "./ui";
+import { InfoTip, SectionHeader } from "./ui";
 
 export const RESULT = {
   win: { label: "Vitória", text: "text-ok", stripe: "bg-ok" },
@@ -277,14 +277,27 @@ function Mastery({ mastery }: { mastery: MasteryEntry[] | null }) {
 const DAY_MONTH = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
 
 function ArsenalNote({ arsenal }: { arsenal: Arsenal }) {
+  const recorded = `${plural(arsenal.matches, "partida registrada", "partidas registradas")}${arsenal.since ? ` desde ${DAY_MONTH.format(arsenal.since)}` : ""}`;
   return (
-    <span className="num text-[14px] text-bone-dim" aria-live="polite">
-      {arsenal.filling ? `somando o histórico, ${plural(arsenal.matches, "partida", "partidas")}…` : `${plural(arsenal.matches, "partida", "partidas")}${arsenal.since ? ` desde ${DAY_MONTH.format(arsenal.since)}` : ""}`}
+    <span className="flex items-center gap-2">
+      <span className="num text-[14px] text-bone-dim" aria-live="polite">
+        {arsenal.filling
+          ? `somando o histórico, ${plural(arsenal.matches, "partida", "partidas")}…`
+          : arsenal.lifetime
+            ? `vida toda, ${plural(arsenal.lifetime, "partida", "partidas")}`
+            : `${plural(arsenal.matches, "partida", "partidas")}${arsenal.since ? ` desde ${DAY_MONTH.format(arsenal.since)}` : ""}`}
+      </span>
+      <InfoTip label="Como as armas são contadas">
+        {arsenal.lifetime
+          ? `Estimativa. A Riot só libera as últimas ~100 partidas, então os abates da vida toda saem do seu ritmo com cada arma nas ${recorded}, aplicado às ${formatNumber(arsenal.lifetime)} partidas com rounds da conta. HS e K/D vêm só das partidas registradas. Os números podem ser imprecisos.`
+          : `Soma das ${recorded}. A Riot só libera as últimas ~100 partidas, e o valbot guarda cada partida nova daqui pra frente. HS e mortes contam pela arma comprada no round, então os números podem ser imprecisos.`}
+      </InfoTip>
     </span>
   );
 }
 
 function Weapons({ weapons, arsenal }: { weapons: WeaponEntry[] | null; arsenal: Arsenal | null }) {
+  const estimated = !!arsenal?.lifetime;
   return (
     <section aria-labelledby="armas">
       <SectionHeader title="Armas" id="armas" aside={arsenal?.matches ? <ArsenalNote arsenal={arsenal} /> : undefined} />
@@ -302,7 +315,11 @@ function Weapons({ weapons, arsenal }: { weapons: WeaponEntry[] | null; arsenal:
               <div className="min-w-0 flex-1">
                 <p className="truncate font-display text-[20px] leading-tight font-700 tracking-[0.02em] uppercase">{w.name}</p>
                 <p className="num truncate text-[13px] text-bone-dim">
-                  <span className="font-600 text-bone-soft">{formatNumber(w.kills)}</span> {w.kills === 1 ? "abate" : "abates"}
+                  <span className="font-600 text-bone-soft">
+                    {estimated && <span className="font-400 text-bone-dim">≈</span>}
+                    {formatNumber(w.kills)}
+                  </span>{" "}
+                  {w.kills === 1 ? "abate" : "abates"}
                 </p>
               </div>
               <dl className="flex shrink-0 gap-5 text-right">

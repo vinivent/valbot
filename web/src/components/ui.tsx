@@ -1,6 +1,6 @@
 import { CircleCheck, Info, LoaderCircle, OctagonX, Plug, RefreshCw, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
+import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useId, useState } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 import type { Disconnected } from "../lib/api";
 import { formatClock, formatNumber } from "../lib/format";
@@ -51,6 +51,36 @@ export function SectionHeader({ title, aside, id }: { title: string; aside?: Rea
       </h2>
       {aside}
     </div>
+  );
+}
+
+export function InfoTip({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <span className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-describedby={id}
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+        className="-m-1 grid size-7 place-items-center text-bone-dim transition-colors duration-150 hover:text-bone focus-visible:text-bone"
+      >
+        <Info className="size-4" aria-hidden />
+      </button>
+      <span
+        role="tooltip"
+        id={id}
+        hidden={!open}
+        className="absolute top-full right-0 z-30 mt-2 w-[min(320px,calc(100vw-32px))] bg-night-800 px-4 py-3 text-left text-[13px] leading-relaxed font-400 tracking-normal text-pretty text-bone-soft normal-case shadow-[0_12px_32px_rgb(0_0_0/0.45)] ring-1 ring-bone/12"
+      >
+        {children}
+      </span>
+    </span>
   );
 }
 

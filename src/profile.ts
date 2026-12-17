@@ -38,8 +38,8 @@ export type MatchView = {
   accolades: string[];
 };
 export type WeaponView = { uuid: string; name: string; icon: string | null; kills: number; deaths: number; kd: number; hs: number | null };
-export type Arsenal = { matches: number; since: number | null; filling: boolean };
-type ArsenalLog = Record<string, { at: number; lines: Record<string, WeaponLine> }>;
+export type Arsenal = { matches: number; since: number | null; filling: boolean; lifetime: number | null };
+type ArsenalLog = Record<string, { at: number; queue?: string; lines: Record<string, WeaponLine> }>;
 export type Profile = {
   puuid: string;
   self: boolean;
@@ -77,6 +77,28 @@ const TOP_AGENTS = 6;
 const TOP_WEAPONS = 6;
 const HISTORY_PAGE = 25;
 const ARSENAL_REFILL_MS = 30 * 60_000;
+const LIFETIME_QUEUES = ["competitive", "unrated", "premier", "swiftplay"];
+const QUEUE_WEIGHT: Record<string, number> = { competitive: 1, unrated: 1, premier: 1, newmap: 1, swiftplay: 0.4, spikerush: 0.35 };
+const MIN_SAMPLE = 10;
+
+const weightOf = (queue: string | undefined) => QUEUE_WEIGHT[queue ?? "competitive"] ?? 1;
+
+export function lifetimeGames(mmr: Mmr): { games: number; weight: number } {
+  let games = 0;
+  let weight = 0;
+  for (const queue of LIFETIME_QUEUES) {
+    for (const season of Object.values(mmr.QueueSkills?.[queue]?.SeasonalInfoBySeasonID ?? {})) {
+      games += season.NumberOfGames ?? 0;
+      weight += (season.NumberOfGames ?? 0) * weightOf(queue);
+    }
+  }
+  return { games, weight };
+}
+
+export function arsenalScale(lifetimeWeight: number, archived: (string | undefined)[]): number | null {
+  const sample = archived.reduce((sum, queue) => sum + weightOf(queue), 0);
+  return sample >= MIN_SAMPLE && lifetimeWeight > sample ? lifetimeWeight / sample : null;
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const isUuid = (value: string): boolean => UUID.test(value);
@@ -133,11 +155,11 @@ export function createProfiles({ db, content, api }: Deps) {
   const logKey = (puuid: string) => `arsenal:v1:${puuid}`;
   const readLog = (puuid: string): ArsenalLog => JSON.parse(kvGet(db, logKey(puuid)) ?? "{}") as ArsenalLog;
 
-  function remember(puuid: string, found: { id: string; at: number; stats: WeaponStats | null }[]): void {
+  function remember(puuid: string, found: { id: string; at: number; queue: string; stats: WeaponStats | null }[]): void {
     const log = readLog(puuid);
     const fresh = found.filter((f) => f.stats && !log[f.id]);
     if (!fresh.length) return;
-    for (const f of fresh) log[f.id] = { at: f.at, lines: f.stats?.[puuid] ?? {} };
+    for (const f of fresh) log[f.id] = { at: f.at, queue: f.queue, lines: f.stats?.[puuid] ?? {} };
     kvSet(db, logKey(puuid), JSON.stringify(log));
   }
 
@@ -146,7 +168,7 @@ export function createProfiles({ db, content, api }: Deps) {
       const page = await riot.matchHistory(puuid, HISTORY_PAGE, start);
       const seen = readLog(puuid);
       const missing = (page.History ?? []).filter((h) => isRoundBased(h.QueueID) && !seen[h.MatchID]);
-      await mapLimit(missing, 2, async (h) => remember(puuid, [{ id: h.MatchID, at: h.GameStartTime, stats: await weaponsOf(riot, h.MatchID) }]));
+      await mapLimit(missing, 2, async (h) => remember(puuid, [{ id: h.MatchID, at: h.GameStartTime, queue: h.QueueID, stats: await weaponsOf(riot, h.MatchID) }]));
       if (!page.History?.length || start + HISTORY_PAGE >= (page.Total ?? 0)) return;
     }
   }
@@ -162,17 +184,25 @@ export function createProfiles({ db, content, api }: Deps) {
   }
 
   async function arsenalOf(riot: RiotApi, puuid: string, recent: MatchSummary[]): Promise<{ weapons: WeaponView[] | null; arsenal: Arsenal }> {
-    const [stats, weapons] = await Promise.all([mapLimit(recent, 3, (s) => weaponsOf(riot, s.id)), content.weapons()]);
-    remember(puuid, recent.map((s, i) => ({ id: s.id, at: s.startedAt, stats: stats[i] ?? null })));
+    const [stats, weapons, mmr] = await Promise.all([
+      mapLimit(recent, 3, (s) => weaponsOf(riot, s.id)),
+      content.weapons(),
+      settle(cached(db, `mmr:full:${puuid}`, TTL.mmr, () => riot.mmr(puuid)), "profile"),
+    ]);
+    remember(puuid, recent.map((s, i) => ({ id: s.id, at: s.startedAt, queue: s.queueId, stats: stats[i] ?? null })));
     refill(riot, puuid);
     const log = Object.values(readLog(puuid));
-    const arsenal = { matches: log.length, since: log.length ? Math.min(...log.map((e) => e.at)) : null, filling: filling.has(puuid) };
+    const lifetime = mmr ? lifetimeGames(mmr) : null;
+    const scale = lifetime && !filling.has(puuid) ? arsenalScale(lifetime.weight, log.map((e) => e.queue)) : null;
+    const arsenal = { matches: log.length, since: log.length ? Math.min(...log.map((e) => e.at)) : null, filling: filling.has(puuid), lifetime: scale && lifetime ? lifetime.games : null };
     if (!log.length && recent.length && stats.every((s) => s === null)) return { weapons: null, arsenal };
     const list = [...sumWeapons(log.map((e) => e.lines))]
       .flatMap(([uuid, t]) => {
         const weapon = weapons.get(uuid);
         const shots = t.head + t.body + t.leg;
-        return weapon && t.kills ? [{ uuid, name: weapon.name, icon: weapon.icon, kills: t.kills, deaths: t.deaths, kd: t.kills / Math.max(1, t.deaths), hs: shots ? t.head / shots : null }] : [];
+        return weapon && t.kills
+          ? [{ uuid, name: weapon.name, icon: weapon.icon, kills: Math.round(t.kills * (scale ?? 1)), deaths: t.deaths, kd: t.kills / Math.max(1, t.deaths), hs: shots ? t.head / shots : null }]
+          : [];
       })
       .sort((a, b) => b.kills - a.kills || b.kd - a.kd)
       .slice(0, TOP_WEAPONS);

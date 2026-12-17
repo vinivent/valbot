@@ -8,8 +8,8 @@ import { addFav, listFavs, removeFav, searchSkins } from "../src/favs.ts";
 import { sumWeapons, weaponsBySubject } from "../src/history.ts";
 import { analyzeGame, computeSignals, formatMatch, lastRecord, type MatchReport, type RecentGame } from "../src/match.ts";
 import { signWebhook } from "../src/openbot.ts";
-import { createProfiles } from "../src/profile.ts";
-import type { CompetitiveUpdate, CoreGameMatch, CoreGamePlayer, MatchDetails, RiotApi, Storefront } from "../src/riot/api.ts";
+import { arsenalScale, createProfiles, lifetimeGames } from "../src/profile.ts";
+import type { CompetitiveUpdate, CoreGameMatch, CoreGamePlayer, MatchDetails, Mmr, RiotApi, Storefront } from "../src/riot/api.ts";
 import { applySetCookie, AuthExpiredError, parseCookieInput, parseTokenRedirect } from "../src/riot/auth.ts";
 import { buildStoreView, formatDuration } from "../src/store.ts";
 import { createSessions } from "../src/http/sessions.ts";
@@ -322,6 +322,16 @@ test("armas: soma todo o histórico da Riot, só modos por round, sem contar a m
   assert.equal(fetched, 20);
   assert.equal(log.m0, undefined);
   assert.equal(sumWeapons(Object.values(log).map((e) => e.lines)).get(VANDAL.toLowerCase())?.kills, 20);
+});
+
+test("armas: estimativa da vida toda pelas partidas com rounds da Riot, rápida vale menos e filas sem número confiável ficam de fora", () => {
+  const seasons = (...games: number[]) => ({ SeasonalInfoBySeasonID: Object.fromEntries(games.map((g, i) => [`s${i}`, { NumberOfGames: g }])) });
+  const mmr = { LatestCompetitiveUpdate: null, QueueSkills: { competitive: seasons(100, 50), unrated: seasons(40), swiftplay: seasons(10), deathmatch: seasons(201), spikerush: seasons(201) } } as unknown as Mmr;
+  assert.deepEqual(lifetimeGames(mmr), { games: 200, weight: 194 });
+  assert.equal(arsenalScale(194, Array.from({ length: 20 }, () => "competitive")), 9.7);
+  assert.equal(arsenalScale(194, Array.from({ length: 9 }, () => "competitive")), null);
+  assert.equal(arsenalScale(5, Array.from({ length: 20 }, () => "competitive")), null);
+  assert.ok(Math.abs((arsenalScale(100, [...Array.from({ length: 10 }, () => undefined), ...Array.from({ length: 10 }, () => "swiftplay")]) ?? 0) - 100 / 14) < 1e-9);
 });
 
 test("partidas: guarda só a atual, a próxima substitui", () => {
